@@ -1,61 +1,167 @@
 import { db } from '@/lib/db';
 import { handle, ok } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth/session';
+import { ensureFeedStarted, getAllQuotes } from '@/lib/market/feed';
+import { computeMetrics } from '@/lib/trading/engine';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = handle(async () => {
+  await ensureFeedStarted();
   await requireAdmin();
 
-  const [users, pendingKyc, pendingTx, recentTx, openPositionsCount, settings] = await Promise.all([
+  const [
+    users,
+    pendingKyc,
+    allKyc,
+    pendingTx,
+    recentTx,
+    accounts,
+    openPositionsRaw,
+    instruments,
+    paymentMethods,
+    tickets,
+    commissions,
+    auditLogs,
+    settings,
+  ] = await Promise.all([
     db.user.findMany({
       include: {
         wallet: true,
-        accounts: { select: { id: true, number: true, mode: true, balanceCents: true } },
+        accounts: { select: { id: true, number: true, type: true, mode: true, leverage: true, balanceCents: true, status: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: 200,
     }),
     db.kycDocument.findMany({
       where: { status: 'PENDING' },
       include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
       orderBy: { createdAt: 'asc' },
     }),
+    db.kycDocument.findMany({
+      include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
     db.transaction.findMany({
       where: { status: 'PENDING' },
-      include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
+      include: { user: { select: { email: true, firstName: true, lastName: true } } },
       orderBy: { createdAt: 'asc' },
     }),
     db.transaction.findMany({
       include: { user: { select: { email: true, firstName: true, lastName: true } } },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: 150,
     }),
-    db.position.count({ where: { status: 'OPEN' } }),
+    db.tradingAccount.findMany({
+      include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    }),
+    db.position.findMany({
+      where: { status: 'OPEN' },
+      include: {
+        account: {
+          select: {
+            id: true,
+            number: true,
+            type: true,
+            mode: true,
+            user: { select: { id: true, email: true, firstName: true, lastName: true } },
+          },
+        },
+      },
+      orderBy: { openedAt: 'desc' },
+    }),
+    db.instrument.findMany({ orderBy: { sortOrder: 'asc' } }),
+    db.paymentMethod.findMany({ orderBy: { sortOrder: 'asc' } }),
+    db.supportTicket.findMany({
+      include: {
+        user: { select: { email: true, firstName: true, lastName: true } },
+        messages: {
+          include: { author: { select: { firstName: true, lastName: true, role: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: 100,
+    }),
+    db.referralCommission.findMany({
+      include: {
+        partner: { select: { id: true, email: true, firstName: true, lastName: true, referralCode: true } },
+        referredUser: { select: { email: true, firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
+    db.auditLog.findMany({
+      include: { user: { select: { email: true, firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
     db.setting.findMany(),
   ]);
+
+  const quotes = getAllQuotes('STANDARD');
+  const quoteMap = new Map(quotes.map((q) => [q.symbol, q]));
+
+  const openPositions = openPositionsRaw.map((p) => {
+    const metrics = computeMetrics({ balanceCents: 0, type: p.account.type }, [p]);
+    return {
+      ...metrics.positions[0],
+      accountId: p.account.id,
+      accountNumber: p.account.number,
+      accountMode: p.account.mode,
+      userEmail: p.account.user.email,
+      userName: `${p.account.user.firstName} ${p.account.user.lastName}`,
+    };
+  });
+
+  const totalWalletCustodyCents = users.reduce((s, u) => s + (u.wallet?.balanceCents ?? 0), 0);
+  const totalRealAccountBalanceCents = accounts
+    .filter((a) => a.mode === 'REAL' && a.status === 'ACTIVE')
+    .reduce((s, a) => s + a.balanceCents, 0);
+  const completedDepositsCents = recentTx
+    .filter((t) => t.type === 'DEPOSIT' && t.status === 'COMPLETED')
+    .reduce((s, t) => s + t.amountCents, 0);
+  const completedWithdrawalsCents = recentTx
+    .filter((t) => t.type === 'WITHDRAWAL' && t.status === 'COMPLETED')
+    .reduce((s, t) => s + t.amountCents, 0);
 
   return ok({
     stats: {
       totalUsers: users.length,
+      verifiedUsers: users.filter((u) => u.kycStatus === 'APPROVED').length,
       pendingKycCount: pendingKyc.length,
       pendingDepositsCount: pendingTx.filter((t) => t.type === 'DEPOSIT').length,
       pendingWithdrawalsCount: pendingTx.filter((t) => t.type === 'WITHDRAWAL').length,
-      openPositionsCount,
+      openPositionsCount: openPositions.length,
+      openTicketsCount: tickets.filter((t) => t.status === 'OPEN').length,
+      totalWalletCustodyCents,
+      totalRealAccountBalanceCents,
+      completedDepositsCents,
+      completedWithdrawalsCents,
+      liveQuotesCount: quotes.length,
     },
     users: users.map((u) => ({
       id: u.id,
       email: u.email,
       firstName: u.firstName,
       lastName: u.lastName,
+      phone: u.phone,
+      country: u.country,
       role: u.role,
       status: u.status,
       kycStatus: u.kycStatus,
+      totpEnabled: u.totpEnabled,
+      referralCode: u.referralCode,
       walletBalanceCents: u.wallet?.balanceCents ?? 0,
+      accounts: u.accounts,
       accountsCount: u.accounts.length,
       createdAt: u.createdAt.toISOString(),
     })),
     pendingKyc,
+    allKyc,
     pendingTx: pendingTx.map((t) => ({
       ...t,
       details: (() => {
@@ -67,6 +173,21 @@ export const GET = handle(async () => {
       })(),
     })),
     recentTx,
+    accounts,
+    openPositions,
+    instruments: instruments.map((inst) => {
+      const q = quoteMap.get(inst.symbol);
+      return {
+        ...inst,
+        bid: q?.bid ?? null,
+        ask: q?.ask ?? null,
+        marketOpen: q?.marketOpen ?? false,
+      };
+    }),
+    paymentMethods,
+    tickets,
+    commissions,
+    auditLogs,
     settings: Object.fromEntries(
       settings.map((s) => {
         try {
