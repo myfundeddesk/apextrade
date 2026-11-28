@@ -91,6 +91,13 @@ export default function MyAccountsPage() {
 
   useEffect(() => {
     void loadAccounts();
+    const timer = setInterval(() => void loadAccounts(), 5000);
+    const onFocus = () => void loadAccounts();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [loadAccounts]);
 
   const counts = useMemo(() => {

@@ -66,6 +66,27 @@ function LoginForm() {
     }
   };
 
+  const handleAdminLogin = async () => {
+    setEmail('admin@apextrade.local');
+    setPassword('Admin@1234');
+    setError(null);
+    setLoading(true);
+    try {
+      await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'admin@apextrade.local',
+          password: 'Admin@1234',
+        }),
+      });
+      router.push('/admin');
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Admin sign in failed.');
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-black text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
       <PublicHeader />
@@ -158,6 +179,17 @@ function LoginForm() {
               onClick={handleDemoLogin}
             >
               Sign in as Demo Trader (1-Click)
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              className="w-full"
+              disabled={loading}
+              onClick={handleAdminLogin}
+            >
+              Sign in as Admin Console (1-Click)
             </Button>
 
             <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">

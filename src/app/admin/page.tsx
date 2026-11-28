@@ -284,6 +284,15 @@ export default function AdminConsolePage() {
   const [kycWithdraw, setKycWithdraw] = useState(true);
   const [kycTransfer, setKycTransfer] = useState(true);
 
+  // Full Account Editor & Broadcast state
+  const [editingAccount, setEditingAccount] = useState<AdminOverviewData['accounts'][number] | null>(null);
+  const [accBalanceUsd, setAccBalanceUsd] = useState('');
+  const [accLeverage, setAccLeverage] = useState('500');
+  const [accStatus, setAccStatus] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE');
+  const [broadcastTarget, setBroadcastTarget] = useState('ALL');
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastBody, setBroadcastBody] = useState('');
+
   const load = useCallback(async () => {
     try {
       const res = await apiFetch<AdminOverviewData>('/api/admin/overview');
@@ -304,6 +313,8 @@ export default function AdminConsolePage() {
 
   useEffect(() => {
     void load();
+    const timer = setInterval(() => void load(), 5000);
+    return () => clearInterval(timer);
   }, [load]);
 
   useEffect(() => {
@@ -450,6 +461,52 @@ export default function AdminConsolePage() {
     });
     flash(`Ticket marked ${status}.`);
     await load();
+  };
+
+  const handleSaveAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAccount) return;
+    await apiFetch('/api/admin/controls', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'UPDATE_TRADING_ACCOUNT',
+        accountId: editingAccount.id,
+        balanceUsd: Number(accBalanceUsd),
+        leverage: Number(accLeverage),
+        status: accStatus,
+      }),
+    });
+    flash(`Account #${editingAccount.number} updated & synced to trader.`);
+    setEditingAccount(null);
+    await load();
+  };
+
+  const handleBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!broadcastTitle.trim() || !broadcastBody.trim()) return;
+    const res = await apiFetch<{ sentCount: number }>('/api/admin/controls', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'BROADCAST_NOTIFICATION',
+        targetUserId: broadcastTarget,
+        title: broadcastTitle.trim(),
+        body: broadcastBody.trim(),
+      }),
+    });
+    flash(`Notification sent to ${res.sentCount} trader(s).`);
+    setBroadcastTitle('');
+    setBroadcastBody('');
+  };
+
+  const downloadCsv = (filename: string, headers: string[], rows: (string | number)[][]) => {
+    const csv = [headers.join(','), ...rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -757,6 +814,42 @@ export default function AdminConsolePage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <Card className="p-5">
                   <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-sm font-semibold">Broadcast Notification to Traders</h2>
+                    <Badge tone="blue">Live Sync</Badge>
+                  </div>
+                  <form onSubmit={handleBroadcast} className="space-y-2.5 text-xs">
+                    <select
+                      value={broadcastTarget}
+                      onChange={(e) => setBroadcastTarget(e.target.value)}
+                      className="w-full h-9 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none"
+                    >
+                      <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">All Traders ({data.users.length})</option>
+                      {data.users.map((u) => (
+                        <option key={u.id} value={u.id} className="bg-white dark:bg-[#1C1C1E]">{u.email}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      required
+                      value={broadcastTitle}
+                      onChange={(e) => setBroadcastTitle(e.target.value)}
+                      placeholder="Notification title"
+                      className="w-full h-9 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={broadcastBody}
+                      onChange={(e) => setBroadcastBody(e.target.value)}
+                      placeholder="Message body (appears instantly in user bell)"
+                      className="w-full h-9 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none"
+                    />
+                    <Button type="submit" size="sm" className="w-full">Send Live Notification</Button>
+                  </form>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between mb-4">
                     <h2 className="text-sm font-semibold">Completed Cashflow</h2>
                     <Badge tone="green">Live Ledger</Badge>
                   </div>
@@ -789,6 +882,42 @@ export default function AdminConsolePage() {
                       </div>
                     </div>
                   </div>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-sm font-semibold">Broadcast Notification to Traders</h2>
+                    <Badge tone="blue">Live Sync</Badge>
+                  </div>
+                  <form onSubmit={handleBroadcast} className="space-y-2.5 text-xs">
+                    <select
+                      value={broadcastTarget}
+                      onChange={(e) => setBroadcastTarget(e.target.value)}
+                      className="w-full h-9 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none"
+                    >
+                      <option value="ALL" className="bg-white dark:bg-[#1C1C1E]">All Traders ({data.users.length})</option>
+                      {data.users.map((u) => (
+                        <option key={u.id} value={u.id} className="bg-white dark:bg-[#1C1C1E]">{u.email}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      required
+                      value={broadcastTitle}
+                      onChange={(e) => setBroadcastTitle(e.target.value)}
+                      placeholder="Notification title"
+                      className="w-full h-9 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={broadcastBody}
+                      onChange={(e) => setBroadcastBody(e.target.value)}
+                      placeholder="Message body (appears instantly in user bell)"
+                      className="w-full h-9 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] outline-none"
+                    />
+                    <Button type="submit" size="sm" className="w-full">Send Live Notification</Button>
+                  </form>
                 </Card>
 
                 <Card className="p-5">
@@ -827,7 +956,30 @@ export default function AdminConsolePage() {
                   <h1 className="text-2xl font-semibold tracking-tight">Traders Directory</h1>
                   <p className="text-xs text-zinc-500 mt-1">Click any trader to open their User 360 profile and controls.</p>
                 </div>
-                <span className="text-xs text-zinc-500 tabular-nums">{filteredUsers.length} users</span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      downloadCsv(
+                        'apextrade-traders.csv',
+                        ['Email', 'Name', 'Role', 'Status', 'KYC', 'WalletUSD', 'Accounts'],
+                        filteredUsers.map((u) => [
+                          u.email,
+                          `${u.firstName} ${u.lastName}`,
+                          u.role,
+                          u.status,
+                          u.kycStatus,
+                          (u.walletBalanceCents / 100).toFixed(2),
+                          u.accountsCount,
+                        ])
+                      )
+                    }
+                  >
+                    Export CSV
+                  </Button>
+                  <span className="text-xs text-zinc-500 tabular-nums">{filteredUsers.length} users</span>
+                </div>
               </div>
 
               <Card className="overflow-hidden">
@@ -960,7 +1112,8 @@ export default function AdminConsolePage() {
                           <th className="py-3 px-3">Owner</th>
                           <th className="py-3 px-3">Mode / Tier</th>
                           <th className="py-3 px-3 text-right">Leverage</th>
-                          <th className="py-3 px-4 text-right">Balance</th>
+                          <th className="py-3 px-3 text-right">Balance</th>
+                          <th className="py-3 px-4 text-right">Full Control</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
@@ -973,8 +1126,22 @@ export default function AdminConsolePage() {
                               <span>{a.type}</span>
                             </td>
                             <td className={`${cellPy} px-3 text-right tabular-nums`}>1:{a.leverage}</td>
-                            <td className={`${cellPy} px-4 text-right font-mono tabular-nums font-semibold`}>
+                            <td className={`${cellPy} px-3 text-right font-mono tabular-nums font-semibold`}>
                               {formatUsdCents(a.balanceCents)}
+                            </td>
+                            <td className={`${cellPy} px-4 text-right`}>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => {
+                                  setEditingAccount(a);
+                                  setAccBalanceUsd((a.balanceCents / 100).toFixed(2));
+                                  setAccLeverage(String(a.leverage));
+                                  setAccStatus(a.status === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE');
+                                }}
+                              >
+                                Edit Account
+                              </Button>
                             </td>
                           </tr>
                         ))}
@@ -1414,6 +1581,55 @@ export default function AdminConsolePage() {
           </div>
         )}
       </Drawer>
+
+      {/* Edit Trading Account Modal */}
+      <Modal
+        open={!!editingAccount}
+        onClose={() => setEditingAccount(null)}
+        title={editingAccount ? `Edit Account #${editingAccount.number}` : 'Edit Account'}
+      >
+        <form onSubmit={handleSaveAccount} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-zinc-500 mb-1">Balance (USD)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={accBalanceUsd}
+              onChange={(e) => setAccBalanceUsd(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-500 mb-1">Max Leverage</label>
+            <select
+              value={accLeverage}
+              onChange={(e) => setAccLeverage(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none"
+            >
+              {[2, 10, 20, 50, 100, 200, 400, 500, 1000, 2000].map((l) => (
+                <option key={l} value={l} className="bg-white dark:bg-[#1C1C1E]">1:{l}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-500 mb-1">Status</label>
+            <select
+              value={accStatus}
+              onChange={(e) => setAccStatus(e.target.value as 'ACTIVE' | 'ARCHIVED')}
+              className="w-full h-10 px-3 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none"
+            >
+              <option value="ACTIVE" className="bg-white dark:bg-[#1C1C1E]">ACTIVE</option>
+              <option value="ARCHIVED" className="bg-white dark:bg-[#1C1C1E]">ARCHIVED</option>
+            </select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setEditingAccount(null)}>Cancel</Button>
+            <Button type="submit">Save &amp; Sync to User</Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Credit Wallet Modal */}
       <Modal

@@ -149,7 +149,14 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    loadShellData();
+    void loadShellData();
+    const timer = setInterval(() => void loadShellData(), 5000);
+    const onFocus = () => void loadShellData();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [pathname]);
 
   useEffect(() => {
