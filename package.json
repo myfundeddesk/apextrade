@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
     "start": "next start",
+    "start:railway": "npx prisma db push --skip-generate && npx tsx prisma/seed.ts && next start -H 0.0.0.0 -p ${PORT:-3080}",
     "lint": "next lint"
   },
   "dependencies": {
