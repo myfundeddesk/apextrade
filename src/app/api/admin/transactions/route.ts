@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth/session';
-import { creditAccount, creditWallet, notify } from '@/lib/ledger';
+import { audit, creditAccount, creditWallet, notify } from '@/lib/ledger';
 
 const Schema = z.object({
   transactionId: z.string().min(1),
@@ -51,6 +51,13 @@ export const POST = handle(async (req: Request) => {
           tx
         );
       }
+      await audit(
+        admin.id,
+        `ADMIN_DEPOSIT_${decision}`,
+        { transactionId: row.id, reference: row.reference, amountCents: row.amountCents, adminNote: adminNote || null },
+        undefined,
+        tx
+      );
       return;
     }
 
@@ -86,6 +93,13 @@ export const POST = handle(async (req: Request) => {
           tx
         );
       }
+      await audit(
+        admin.id,
+        `ADMIN_WITHDRAWAL_${decision}`,
+        { transactionId: row.id, reference: row.reference, amountCents: row.amountCents, adminNote: adminNote || null },
+        undefined,
+        tx
+      );
     }
   });
 

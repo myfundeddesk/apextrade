@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth/session';
-import { notify } from '@/lib/ledger';
+import { audit, notify } from '@/lib/ledger';
 
 const Schema = z.object({
   documentId: z.string().min(1),
@@ -11,7 +11,7 @@ const Schema = z.object({
 });
 
 export const POST = handle(async (req: Request) => {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { documentId, decision, note } = await parseJson(req, Schema);
 
   const doc = await db.kycDocument.findUnique({ where: { id: documentId } });
@@ -33,6 +33,13 @@ export const POST = handle(async (req: Request) => {
         ? 'Your KYC verification has been approved. Withdrawals and P2P transfers are now unlocked.'
         : `Your document was rejected${note ? `: ${note}` : '. Please re-upload a clear copy.'}`,
       '/pa/settings/verification',
+      tx
+    );
+    await audit(
+      admin.id,
+      `ADMIN_KYC_${decision}`,
+      { documentId: doc.id, userId: doc.userId, docType: doc.type, note: note || null },
+      undefined,
       tx
     );
   });

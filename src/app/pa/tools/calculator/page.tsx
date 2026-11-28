@@ -1,7 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calculator, RefreshCw } from 'lucide-react';
+import {
+  Activity,
+  Calculator,
+  Coins,
+  Percent,
+  RefreshCw,
+  Shield,
+} from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import {
   ACCOUNT_TYPES,
@@ -11,7 +18,7 @@ import {
   type AccountType,
   type InstrumentCategory,
 } from '@/lib/types';
-import { Badge, Button, Card, PageHeader } from '@/components/ui/AppleUI';
+import { Badge, Button, Card, IconBadge, PageHeader } from '@/components/ui/AppleUI';
 
 interface QuoteItem {
   symbol: string;
@@ -47,7 +54,7 @@ interface QuotesResponse {
 }
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white transition-colors';
+  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors';
 
 function pipSizeForDigits(digits: number) {
   if (digits === 5 || digits === 4) return 0.0001;
@@ -66,23 +73,26 @@ export default function CalculatorPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadQuotes = useCallback(async (acct: AccountType) => {
-    try {
-      const res = await apiFetch<QuotesResponse>(
-        `/api/market/quotes?accountType=${encodeURIComponent(acct)}`
-      );
-      setQuotes(res.quotes);
-      setInstruments(res.instruments);
-      if (res.instruments.length > 0 && !res.instruments.some((i) => i.symbol === symbol)) {
-        setSymbol(res.instruments[0].symbol);
+  const loadQuotes = useCallback(
+    async (acct: AccountType) => {
+      try {
+        const res = await apiFetch<QuotesResponse>(
+          `/api/market/quotes?accountType=${encodeURIComponent(acct)}`
+        );
+        setQuotes(res.quotes);
+        setInstruments(res.instruments);
+        if (res.instruments.length > 0 && !res.instruments.some((i) => i.symbol === symbol)) {
+          setSymbol(res.instruments[0].symbol);
+        }
+        setError(null);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to load live quotes.');
+      } finally {
+        setLoading(false);
       }
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load live quotes.');
-    } finally {
-      setLoading(false);
-    }
-  }, [symbol]);
+    },
+    [symbol]
+  );
 
   useEffect(() => {
     loadQuotes(accountType);
@@ -104,7 +114,6 @@ export default function CalculatorPage() {
     const catMax = CATEGORY_MAX_LEVERAGE[selectedInst.category] || 200;
     const effectiveLev = Math.min(leverage, ACCOUNT_TYPES[accountType].maxLeverage, catMax);
 
-    // Convert quote currency to USD using live quotes when available
     const quoteToUsd = (ccy: string): number => {
       if (ccy === 'USD' || ccy === 'USDT') return 1;
       const direct = quotes.find((q) => q.symbol === `${ccy}USD`);
@@ -122,9 +131,13 @@ export default function CalculatorPage() {
 
     const marginUsd = effectiveLev > 0 ? notionalUsd / effectiveLev : 0;
     const pipSize = pipSizeForDigits(selectedInst.digits);
-    const pipValueUsd = lotNum * selectedInst.contractSize * pipSize * quoteToUsd(selectedInst.quoteCurrency);
+    const pipValueUsd =
+      lotNum * selectedInst.contractSize * pipSize * quoteToUsd(selectedInst.quoteCurrency);
     const spreadCostUsd =
-      lotNum * selectedInst.contractSize * selectedQuote.spread * quoteToUsd(selectedInst.quoteCurrency);
+      lotNum *
+      selectedInst.contractSize *
+      selectedQuote.spread *
+      quoteToUsd(selectedInst.quoteCurrency);
     const commissionRoundTurnUsd =
       2 * lotNum * (ACCOUNT_TYPES[accountType].commissionPerLotCents / 100);
 
@@ -147,7 +160,7 @@ export default function CalculatorPage() {
         title="Margin & Pip Calculator"
         subtitle="Real-time margin, pip value, spread cost, and commission using live market quotes."
         actions={
-          <Button variant="secondary" size="sm" onClick={() => loadQuotes(accountType)}>
+          <Button variant="blue" size="sm" onClick={() => loadQuotes(accountType)}>
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh Quotes
           </Button>
@@ -155,20 +168,22 @@ export default function CalculatorPage() {
       />
 
       {error && (
-        <div className="rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 px-4 py-3 text-sm text-[#D70015] dark:text-[#FF453A]">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-600 dark:text-rose-400">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="p-6 lg:col-span-5 space-y-4">
-          <div className="flex items-center gap-2 mb-1">
-            <Calculator className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">Parameters</h2>
+          <div className="flex items-center gap-3 mb-1">
+            <IconBadge tone="blue" size="sm">
+              <Calculator className="w-4 h-4" />
+            </IconBadge>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Parameters</h2>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Account Type
             </label>
             <select
@@ -185,7 +200,7 @@ export default function CalculatorPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Instrument
             </label>
             <select
@@ -204,7 +219,7 @@ export default function CalculatorPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                 Volume (Lots)
               </label>
               <input
@@ -219,7 +234,7 @@ export default function CalculatorPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                 Leverage
               </label>
               <select
@@ -237,22 +252,22 @@ export default function CalculatorPage() {
           </div>
 
           {selectedInst && selectedQuote && (
-            <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 text-xs">
-              <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+              <div className="flex justify-between items-center text-slate-500 dark:text-slate-400">
                 <span>Category</span>
-                <span className="text-zinc-900 dark:text-white font-medium">
+                <Badge tone="cyan">
                   {CATEGORY_LABEL[selectedInst.category] || selectedInst.category}
-                </span>
+                </Badge>
               </div>
-              <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
+              <div className="flex justify-between text-slate-500 dark:text-slate-400">
                 <span>Contract Size</span>
-                <span className="text-zinc-900 dark:text-white font-medium tabular-nums">
+                <span className="text-slate-900 dark:text-white font-semibold tabular-nums">
                   {selectedInst.contractSize.toLocaleString()} {selectedInst.baseCurrency}
                 </span>
               </div>
-              <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
+              <div className="flex justify-between text-slate-500 dark:text-slate-400">
                 <span>Live Bid / Ask</span>
-                <span className="text-zinc-900 dark:text-white font-mono tabular-nums">
+                <span className="text-emerald-600 dark:text-emerald-400 font-mono font-semibold tabular-nums">
                   {selectedQuote.bid.toFixed(selectedInst.digits)} /{' '}
                   {selectedQuote.ask.toFixed(selectedInst.digits)}
                 </span>
@@ -263,8 +278,8 @@ export default function CalculatorPage() {
 
         <Card className="p-6 lg:col-span-7 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Calculation Breakdown
               </h2>
               {selectedQuote && (
@@ -275,47 +290,75 @@ export default function CalculatorPage() {
             </div>
 
             {loading || !calc ? (
-              <div className="py-12 text-center text-sm text-zinc-500">
+              <div className="py-12 text-center text-sm text-slate-500">
                 Loading live market specifications…
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08]">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Required Margin</p>
-                  <p className="text-2xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
+                <div className="p-4 rounded-2xl bg-emerald-500/6 border border-emerald-500/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      Required Margin
+                    </p>
+                    <IconBadge tone="emerald" size="xs">
+                      <Shield className="w-3.5 h-3.5" />
+                    </IconBadge>
+                  </div>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.marginUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-zinc-400 mt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     Effective leverage 1:{calc.effectiveLev} (cap 1:{calc.catMax})
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08]">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Pip Value</p>
-                  <p className="text-2xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
+                <div className="p-4 rounded-2xl bg-blue-500/6 border border-blue-500/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                      Pip Value
+                    </p>
+                    <IconBadge tone="blue" size="xs">
+                      <Activity className="w-3.5 h-3.5" />
+                    </IconBadge>
+                  </div>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.pipValueUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-zinc-400 mt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     1 pip = {calc.pipSize} price movement
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08]">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Spread Cost</p>
-                  <p className="text-xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
+                <div className="p-4 rounded-2xl bg-amber-500/6 border border-amber-500/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                      Spread Cost
+                    </p>
+                    <IconBadge tone="amber" size="xs">
+                      <Coins className="w-3.5 h-3.5" />
+                    </IconBadge>
+                  </div>
+                  <p className="text-xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.spreadCostUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-zinc-400 mt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     Live spread {selectedQuote?.spread.toFixed(selectedInst?.digits ?? 5)}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08]">
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Round-Turn Commission</p>
-                  <p className="text-xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
+                <div className="p-4 rounded-2xl bg-violet-500/6 border border-violet-500/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+                      Round-Turn Commission
+                    </p>
+                    <IconBadge tone="violet" size="xs">
+                      <Percent className="w-3.5 h-3.5" />
+                    </IconBadge>
+                  </div>
+                  <p className="text-xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.commissionRoundTurnUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-zinc-400 mt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     {ACCOUNT_TYPES[accountType].commissionPerLotCents === 0
                       ? 'Zero commission account'
                       : `${formatUsdCents(ACCOUNT_TYPES[accountType].commissionPerLotCents)} per lot / side`}
@@ -326,10 +369,18 @@ export default function CalculatorPage() {
           </div>
 
           {calc && (
-            <div className="mt-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-              <span>Notional Position Value: {formatUsdCents(Math.round(calc.notionalUsd * 100))}</span>
+            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
               <span>
-                Est. Total Execution Cost: {formatUsdCents(Math.round(calc.totalEntryCostUsd * 100))}
+                Notional Position Value:{' '}
+                <strong className="text-slate-900 dark:text-white tabular-nums">
+                  {formatUsdCents(Math.round(calc.notionalUsd * 100))}
+                </strong>
+              </span>
+              <span>
+                Est. Total Execution Cost:{' '}
+                <strong className="text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {formatUsdCents(Math.round(calc.totalEntryCostUsd * 100))}
+                </strong>
               </span>
             </div>
           )}

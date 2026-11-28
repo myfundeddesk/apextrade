@@ -1,10 +1,19 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Clock, FileCheck2, ShieldAlert, Upload, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  FileCheck2,
+  ShieldAlert,
+  ShieldCheck,
+  Upload,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
-import { Badge, Button, Card, PageHeader } from '@/components/ui/AppleUI';
+import { Badge, Button, Card, IconBadge, PageHeader } from '@/components/ui/AppleUI';
 
 interface MeResponse {
   user: {
@@ -47,14 +56,14 @@ const DOC_TYPES: { value: KycDoc['type']; label: string }[] = [
 ];
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:focus:border-white transition-colors';
+  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors';
 
 function statusBadge(status: string) {
   if (status === 'APPROVED') {
     return (
       <Badge tone="green">
         <CheckCircle2 className="w-3 h-3" />
-        Approved
+        Verified
       </Badge>
     );
   }
@@ -74,7 +83,7 @@ function statusBadge(status: string) {
       </Badge>
     );
   }
-  return <Badge tone="neutral">Not Submitted</Badge>;
+  return <Badge tone="blue">Unverified</Badge>;
 }
 
 export default function VerificationPage() {
@@ -194,47 +203,106 @@ export default function VerificationPage() {
         actions={statusBadge(kycStatus)}
       />
 
+      {/* KYC Status Banner */}
+      <Card className="p-4 relative overflow-hidden">
+        <div
+          className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${
+            kycStatus === 'APPROVED'
+              ? 'from-emerald-500 to-teal-400'
+              : kycStatus === 'PENDING'
+              ? 'from-amber-400 to-orange-500'
+              : kycStatus === 'REJECTED'
+              ? 'from-rose-500 to-red-500'
+              : 'from-blue-500 to-indigo-500'
+          }`}
+        />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <IconBadge
+              tone={
+                kycStatus === 'APPROVED'
+                  ? 'emerald'
+                  : kycStatus === 'PENDING'
+                  ? 'amber'
+                  : kycStatus === 'REJECTED'
+                  ? 'rose'
+                  : 'blue'
+              }
+              size="md"
+            >
+              <ShieldCheck className="w-5 h-5" />
+            </IconBadge>
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {kycStatus === 'APPROVED'
+                  ? 'Identity Verified'
+                  : kycStatus === 'PENDING'
+                  ? 'Verification Under Review'
+                  : kycStatus === 'REJECTED'
+                  ? 'Verification Action Needed'
+                  : 'Complete Identity Verification (KYC)'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {kycStatus === 'APPROVED'
+                  ? 'Full access enabled for deposits, withdrawals, and user transfers.'
+                  : 'Submit your personal details and a government-issued ID to unlock payouts.'}
+              </p>
+            </div>
+          </div>
+          {statusBadge(kycStatus)}
+        </div>
+      </Card>
+
       {error && (
-        <div className="rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 px-4 py-3 text-sm text-[#D70015] dark:text-[#FF453A]">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-600 dark:text-rose-400">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-[#34C759]/30 bg-[#34C759]/10 px-4 py-3 text-sm text-[#248A3D] dark:text-[#30D158]">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">
           {notice}
         </div>
       )}
 
       {kycStatus === 'REJECTED' && kycNote && (
-        <Card className="p-4 border-[#FF3B30]/30">
+        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
           <div className="flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-[#FF3B30] shrink-0 mt-0.5" />
+            <IconBadge tone="rose" size="sm">
+              <ShieldAlert className="w-4 h-4" />
+            </IconBadge>
             <div>
-              <p className="text-sm font-medium text-zinc-900 dark:text-white">Verification Note</p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{kycNote}</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">Verification Note</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{kycNote}</p>
             </div>
           </div>
         </Card>
       )}
 
       <Card className="p-6">
-        <div className="flex items-center justify-between mb-5">
-          <div>
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">Personal Information</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Must match the name and address on your government-issued documents.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-3">
+            <IconBadge tone="blue" size="md">
+              <UserCheck className="w-5 h-5" />
+            </IconBadge>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Personal Information
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Must match the name and address on your government-issued documents.
+              </p>
+            </div>
           </div>
-          {email && <span className="text-xs text-zinc-500 dark:text-zinc-400">{email}</span>}
+          {email && <Badge tone="blue">{email}</Badge>}
         </div>
 
         {loading ? (
-          <div className="py-8 text-sm text-zinc-500">Loading profile…</div>
+          <div className="py-8 text-sm text-slate-500">Loading profile…</div>
         ) : (
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   First Name
                 </label>
                 <input
@@ -246,7 +314,7 @@ export default function VerificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   Last Name
                 </label>
                 <input
@@ -258,7 +326,7 @@ export default function VerificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   Phone Number
                 </label>
                 <input
@@ -270,7 +338,7 @@ export default function VerificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   Date of Birth
                 </label>
                 <input
@@ -281,7 +349,7 @@ export default function VerificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   Country of Residence
                 </label>
                 <input
@@ -293,7 +361,7 @@ export default function VerificationPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   City
                 </label>
                 <input
@@ -306,7 +374,7 @@ export default function VerificationPage() {
               </div>
               <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                     Street Address
                   </label>
                   <input
@@ -318,7 +386,7 @@ export default function VerificationPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                     Postal Code
                   </label>
                   <input
@@ -333,7 +401,7 @@ export default function VerificationPage() {
             </div>
 
             <div className="flex justify-end pt-2">
-              <Button type="submit" disabled={savingProfile}>
+              <Button type="submit" variant="primary" disabled={savingProfile}>
                 {savingProfile ? 'Saving…' : 'Save Personal Info'}
               </Button>
             </div>
@@ -342,16 +410,23 @@ export default function VerificationPage() {
       </Card>
 
       <Card className="p-6">
-        <div className="mb-5">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-white">Upload KYC Document</h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Accepted formats: PNG, JPG, or PDF up to 10 MB.
-          </p>
+        <div className="flex items-center gap-3 mb-5">
+          <IconBadge tone="violet" size="md">
+            <Upload className="w-5 h-5" />
+          </IconBadge>
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Upload KYC Document
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Accepted formats: PNG, JPG, or PDF up to 10 MB.
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleUpload} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Document Type
             </label>
             <select
@@ -368,7 +443,7 @@ export default function VerificationPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Select File
             </label>
             <input
@@ -376,12 +451,12 @@ export default function VerificationPage() {
               type="file"
               accept="image/png,image/jpeg,application/pdf"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
-              className="block w-full text-xs text-zinc-600 dark:text-zinc-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-black/[0.06] dark:file:bg-white/[0.1] file:text-zinc-900 dark:file:text-white hover:file:bg-black/[0.1] cursor-pointer"
+              className="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-violet-500/12 file:text-violet-700 dark:file:text-violet-300 hover:file:bg-violet-500/20 cursor-pointer"
             />
           </div>
 
           <div className="flex sm:justify-end">
-            <Button type="submit" disabled={uploading || !file}>
+            <Button type="submit" variant="blue" disabled={uploading || !file}>
               <Upload className="w-4 h-4" />
               {uploading ? 'Uploading…' : 'Submit Document'}
             </Button>
@@ -390,49 +465,56 @@ export default function VerificationPage() {
       </Card>
 
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FileCheck2 className="w-4 h-4 text-zinc-500" />
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-white">Submitted Documents</h2>
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <IconBadge tone="emerald" size="sm">
+              <FileCheck2 className="w-4 h-4" />
+            </IconBadge>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Submitted Documents
+            </h2>
           </div>
-          <span className="text-xs text-zinc-500">{documents.length} total</span>
+          <Badge tone="neutral">{documents.length} total</Badge>
         </div>
 
         {documents.length === 0 ? (
-          <div className="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="px-6 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
             No documents uploaded yet. Upload your government ID and proof of address above.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-black/[0.06] dark:border-white/[0.08] text-xs text-zinc-500 dark:text-zinc-400">
+            <table className="w-full text-left text-sm min-w-[640px]">
+              <thead className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <tr>
-                  <th className="px-6 py-3 font-medium">Type</th>
-                  <th className="px-6 py-3 font-medium">File</th>
-                  <th className="px-6 py-3 font-medium">Status</th>
-                  <th className="px-6 py-3 font-medium">Review Note</th>
-                  <th className="px-6 py-3 font-medium">Uploaded</th>
+                  <th className="px-6 py-3 font-semibold">Type</th>
+                  <th className="px-6 py-3 font-semibold">File</th>
+                  <th className="px-6 py-3 font-semibold">Status</th>
+                  <th className="px-6 py-3 font-semibold">Review Note</th>
+                  <th className="px-6 py-3 font-semibold">Uploaded</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                 {documents.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
-                    <td className="px-6 py-3.5 font-medium text-zinc-900 dark:text-white">
+                  <tr
+                    key={doc.id}
+                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                  >
+                    <td className="px-6 py-3.5 font-semibold text-slate-900 dark:text-white">
                       {DOC_TYPES.find((t) => t.value === doc.type)?.label || doc.type}
                     </td>
-                    <td className="px-6 py-3.5 text-zinc-600 dark:text-zinc-300">
+                    <td className="px-6 py-3.5 text-slate-600 dark:text-slate-300">
                       <span className="truncate max-w-[200px] inline-block align-bottom">
                         {doc.originalName}
                       </span>
-                      <span className="text-xs text-zinc-400 ml-1.5">
+                      <span className="text-xs text-slate-400 ml-1.5">
                         ({Math.max(1, Math.round(doc.sizeBytes / 1024))} KB)
                       </span>
                     </td>
                     <td className="px-6 py-3.5">{statusBadge(doc.status)}</td>
-                    <td className="px-6 py-3.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    <td className="px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400">
                       {doc.reviewNote || '—'}
                     </td>
-                    <td className="px-6 py-3.5 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                    <td className="px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {formatDateTime(doc.createdAt)}
                     </td>
                   </tr>

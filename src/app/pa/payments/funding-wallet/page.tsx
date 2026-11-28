@@ -12,7 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
-import { Badge, Button, Card, PageHeader } from '@/components/ui/AppleUI';
+import { Badge, Button, Card, IconBadge, PageHeader } from '@/components/ui/AppleUI';
 import { TX_METHOD_LABEL, type TxStatus, type TxType } from '@/lib/types';
 import { formatDateTime } from '@/lib/money';
 
@@ -74,7 +74,7 @@ export default function FundingWalletPage() {
   }, [load]);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-4xl mx-auto space-y-6">
       <PageHeader
         title="Funding Wallet"
         subtitle="Central USD ledger for deposits, withdrawals, and instant account transfers."
@@ -87,47 +87,56 @@ export default function FundingWalletPage() {
       />
 
       {error && (
-        <Card className="p-4 mb-6 border-[#FF3B30]/30">
-          <p className="text-sm text-[#D70015] dark:text-[#FF453A]">{error}</p>
+        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
+          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
         </Card>
       )}
 
       {/* Balance Card */}
-      <Card className="p-6 mb-6">
+      <Card className="p-6 relative overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              <Wallet className="w-4 h-4" />
-              <span>Available Balance ({currency})</span>
-              <button
-                type="button"
-                onClick={() => setHideBalance((v) => !v)}
-                className="p-1 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
-                title={hideBalance ? 'Show balance' : 'Hide balance'}
-              >
-                {hideBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              </button>
+          <div className="flex items-start gap-4">
+            <IconBadge tone="amber" size="lg">
+              <Wallet className="w-6 h-6" />
+            </IconBadge>
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span>Available Balance ({currency})</span>
+                <button
+                  type="button"
+                  onClick={() => setHideBalance((v) => !v)}
+                  className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                  title={hideBalance ? 'Show balance' : 'Hide balance'}
+                >
+                  {hideBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <p className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                {loading ? '—' : formatUsdCents(balanceCents, { hide: hideBalance })}
+              </p>
             </div>
-            <p className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-white mt-2 tabular-nums">
-              {loading ? '—' : formatUsdCents(balanceCents, { hide: hideBalance })}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/pa/payments/deposit">
-              <Button size="sm">
+              <Button variant="gold" size="sm">
                 <ArrowDownLeft className="w-3.5 h-3.5" />
                 Deposit
               </Button>
             </Link>
             <Link href="/pa/payments/withdrawal">
-              <Button variant="outline" size="sm">
+              <Button
+                variant="outline"
+                size="sm"
+                className="hover:!border-rose-500/60 hover:!bg-rose-500/5 hover:!text-rose-600 dark:hover:!text-rose-400"
+              >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 Withdraw
               </Button>
             </Link>
             <Link href="/pa/payments/transfer">
-              <Button variant="secondary" size="sm">
+              <Button variant="blue" size="sm">
                 <ArrowLeftRight className="w-3.5 h-3.5" />
                 Transfer
               </Button>
@@ -137,26 +146,26 @@ export default function FundingWalletPage() {
       </Card>
 
       {/* Recent Wallet Activity */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
           Recent Wallet Activity
         </h2>
         <Link
           href="/pa/payments/history"
-          className="text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+          className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
         >
-          View all
+          View all →
         </Link>
       </div>
 
-      <Card className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+      <Card className="divide-y divide-slate-100 dark:divide-slate-800/80 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             Loading wallet activity...
           </div>
         ) : transactions.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               No wallet transactions yet.
             </p>
           </div>
@@ -166,31 +175,41 @@ export default function FundingWalletPage() {
             return (
               <div
                 key={tx.id}
-                className="p-4 flex items-center justify-between gap-4"
+                className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-zinc-900 dark:text-white">
-                      {TX_METHOD_LABEL[tx.method] || tx.method}
-                    </span>
-                    <Badge tone={statusTone(tx.status)}>{tx.status}</Badge>
+                <div className="flex items-center gap-3 min-w-0">
+                  <IconBadge tone={isInbound ? 'emerald' : 'rose'} size="sm">
+                    {isInbound ? (
+                      <ArrowDownLeft className="w-4 h-4" />
+                    ) : (
+                      <ArrowUpRight className="w-4 h-4" />
+                    )}
+                  </IconBadge>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {TX_METHOD_LABEL[tx.method] || tx.method}
+                      </span>
+                      <Badge tone={statusTone(tx.status)}>{tx.status}</Badge>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <span className="font-mono">{tx.reference}</span> ·{' '}
+                      {formatDateTime(tx.createdAt)}
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                    <span className="font-mono">{tx.reference}</span> · {formatDateTime(tx.createdAt)}
-                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   <p
-                    className={`text-sm font-semibold tabular-nums ${
+                    className={`text-sm font-bold tabular-nums ${
                       isInbound
-                        ? 'text-[#248A3D] dark:text-[#30D158]'
-                        : 'text-zinc-900 dark:text-white'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     {isInbound ? '+' : '-'}
                     {formatUsdCents(tx.amountCents)}
                   </p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     {tx.type}
                   </p>
                 </div>

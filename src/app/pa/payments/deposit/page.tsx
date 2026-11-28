@@ -4,7 +4,9 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
   ArrowDownLeft,
+  Bitcoin,
   Check,
+  Coins,
   Copy,
   CreditCard,
   ExternalLink,
@@ -20,7 +22,9 @@ import {
   Button,
   Card,
   Drawer,
+  IconBadge,
   PageHeader,
+  type IconTone,
 } from '@/components/ui/AppleUI';
 import { TX_METHOD_LABEL } from '@/lib/types';
 
@@ -53,17 +57,58 @@ interface MeResponse {
   wallet?: { balanceCents: number; currency: string };
 }
 
-function MethodIcon({ kind }: { kind: string }) {
-  switch (kind) {
-    case 'CARD':
-      return <CreditCard className="w-5 h-5" />;
-    case 'CRYPTO':
-      return <Wallet className="w-5 h-5" />;
-    case 'UPI':
-      return <Smartphone className="w-5 h-5" />;
-    default:
-      return <Landmark className="w-5 h-5" />;
+function getMethodVisual(method: PaymentMethod): {
+  tone: IconTone;
+  ring: string;
+  accent: string;
+  icon: React.ReactNode;
+} {
+  if (method.id === 'STRIPE_CARD' || method.kind === 'CARD') {
+    return {
+      tone: 'indigo',
+      ring: 'hover:border-indigo-500/60 hover:ring-2 hover:ring-indigo-500/15',
+      accent: 'text-indigo-600 dark:text-indigo-400',
+      icon: <CreditCard className="w-5 h-5" />,
+    };
   }
+  if (method.id === 'CRYPTO_BTC') {
+    return {
+      tone: 'orange',
+      ring: 'hover:border-orange-500/60 hover:ring-2 hover:ring-orange-500/15',
+      accent: 'text-orange-600 dark:text-orange-400',
+      icon: <Bitcoin className="w-5 h-5" />,
+    };
+  }
+  if (method.id === 'CRYPTO_USDT_ERC20') {
+    return {
+      tone: 'cyan',
+      ring: 'hover:border-cyan-500/60 hover:ring-2 hover:ring-cyan-500/15',
+      accent: 'text-cyan-600 dark:text-cyan-400',
+      icon: <Coins className="w-5 h-5" />,
+    };
+  }
+  if (method.id === 'CRYPTO_USDT_TRC20' || method.kind === 'CRYPTO') {
+    return {
+      tone: 'emerald',
+      ring: 'hover:border-emerald-500/60 hover:ring-2 hover:ring-emerald-500/15',
+      accent: 'text-emerald-600 dark:text-emerald-400',
+      icon: <Coins className="w-5 h-5" />,
+    };
+  }
+  if (method.id === 'UPI' || method.kind === 'UPI') {
+    return {
+      tone: 'violet',
+      ring: 'hover:border-violet-500/60 hover:ring-2 hover:ring-violet-500/15',
+      accent: 'text-violet-600 dark:text-violet-400',
+      icon: <Smartphone className="w-5 h-5" />,
+    };
+  }
+  return {
+    tone: 'blue',
+    ring: 'hover:border-blue-500/60 hover:ring-2 hover:ring-blue-500/15',
+    accent: 'text-blue-600 dark:text-blue-400',
+    icon: <Landmark className="w-5 h-5" />,
+  };
 }
 
 export default function DepositPage() {
@@ -196,12 +241,12 @@ export default function DepositPage() {
   const estimatedFee = selected ? (parsedAmount * selected.feePercent) / 100 : 0;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader
         title="Deposit Funds"
         subtitle="Fund your Funding Wallet or directly credit a Real trading account."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/pa/payments/history">
               <Button variant="outline" size="sm">
                 Transaction History
@@ -216,9 +261,9 @@ export default function DepositPage() {
       />
 
       {cancelledNotice && (
-        <Card className="p-4 mb-6 border-[#FF9500]/30">
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">
+        <Card className="p-4 border-amber-500/35 bg-amber-500/5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
               Card checkout was cancelled. No funds were charged.
             </p>
             <Button variant="ghost" size="sm" onClick={() => setCancelledNotice(false)}>
@@ -229,30 +274,36 @@ export default function DepositPage() {
       )}
 
       {error && (
-        <Card className="p-4 mb-6 border-[#FF3B30]/30">
-          <p className="text-sm text-[#D70015] dark:text-[#FF453A]">{error}</p>
+        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
+          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
         </Card>
       )}
 
       {/* Wallet summary strip */}
-      <Card className="p-5 mb-6">
+      <Card className="p-5 relative overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-zinc-900 dark:text-white">
+          <div className="flex items-center gap-3.5">
+            <IconBadge tone="amber" size="lg">
               <Wallet className="w-5 h-5" />
-            </div>
+            </IconBadge>
             <div>
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Funding Wallet Balance
               </p>
-              <p className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+              <p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
                 {formatUsdCents(walletCents)}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <ShieldCheck className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
-            <span>Segregated client accounts · {accounts.length} active real account{accounts.length === 1 ? '' : 's'}</span>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <IconBadge tone="emerald" size="xs">
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </IconBadge>
+            <span>
+              Segregated client accounts · {accounts.length} active real account
+              {accounts.length === 1 ? '' : 's'}
+            </span>
           </div>
         </div>
       </Card>
@@ -262,14 +313,14 @@ export default function DepositPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="p-5 h-36 animate-pulse">
-              <div className="h-4 w-32 bg-black/[0.06] dark:bg-white/[0.08] rounded mb-3" />
-              <div className="h-3 w-48 bg-black/[0.04] dark:bg-white/[0.05] rounded" />
+              <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded mb-3" />
+              <div className="h-3 w-48 bg-slate-100 dark:bg-slate-800/70 rounded" />
             </Card>
           ))}
         </div>
       ) : methods.length === 0 ? (
         <Card className="p-10 text-center">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             No deposit methods are currently enabled.
           </p>
         </Card>
@@ -277,36 +328,40 @@ export default function DepositPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {methods.map((m) => {
             const isStripe = m.id === 'STRIPE_CARD';
+            const vis = getMethodVisual(m);
+            const isSelected = selected?.id === m.id;
             return (
               <Card
                 key={m.id}
                 onClick={() => openMethod(m)}
-                className="p-5 flex flex-col justify-between gap-4"
+                className={`p-5 flex flex-col justify-between gap-4 transition-all ${vis.ring} ${
+                  isSelected ? 'ring-2 ring-emerald-500 border-emerald-500' : ''
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-zinc-900 dark:text-white shrink-0">
-                      <MethodIcon kind={m.kind} />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <IconBadge tone={vis.tone} size="lg">
+                      {vis.icon}
+                    </IconBadge>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
                         {TX_METHOD_LABEL[m.id] || m.name}
                       </h3>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         {m.processingTime}
                       </p>
                     </div>
                   </div>
-                  <Badge tone={m.feePercent === 0 ? 'green' : 'neutral'}>
+                  <Badge tone={m.feePercent === 0 ? 'green' : 'amber'}>
                     {m.feePercent === 0 ? '0% Fee' : `${m.feePercent}% Fee`}
                   </Badge>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-black/[0.06] dark:border-white/[0.08] text-xs">
-                  <span className="text-zinc-500 dark:text-zinc-400 tabular-nums">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                     Limits: {formatUsdCents(m.minCents)} – {formatUsdCents(m.maxCents)}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-zinc-900 dark:text-white">
+                  <span className={`inline-flex items-center gap-1 font-bold shrink-0 ${vis.accent}`}>
                     {isStripe && !stripeConfigured ? 'Unavailable' : 'Deposit'}
                     <ArrowDownLeft className="w-3.5 h-3.5" />
                   </span>
@@ -333,16 +388,16 @@ export default function DepositPage() {
         {selected && (
           <form onSubmit={handleSubmit} className="space-y-5">
             {successRef && (
-              <div className="p-4 rounded-xl bg-[#34C759]/10 border border-[#34C759]/25 space-y-2">
-                <p className="text-sm font-semibold text-[#248A3D] dark:text-[#30D158]">
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
+                <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                   Deposit Submitted ({successRef})
                 </p>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   Your deposit request is pending verification. You can track its status in Transaction History.
                 </p>
                 <Link
                   href="/pa/payments/history"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-zinc-900 dark:text-white underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 underline"
                 >
                   View in History <ExternalLink className="w-3 h-3" />
                 </Link>
@@ -350,28 +405,28 @@ export default function DepositPage() {
             )}
 
             {formError && (
-              <div className="p-3.5 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-xs text-[#D70015] dark:text-[#FF453A]">
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
                 {formError}
               </div>
             )}
 
             {/* Destination */}
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Destination
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setTargetType('WALLET')}
-                  className={`px-3 py-2.5 rounded-xl border text-left text-xs font-medium transition-colors ${
+                  className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all ${
                     targetType === 'WALLET'
-                      ? 'border-zinc-900 dark:border-white bg-black/[0.04] dark:bg-white/[0.08] text-zinc-900 dark:text-white'
-                      : 'border-black/[0.08] dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400'
+                      ? 'border-emerald-500 ring-2 ring-emerald-500/15 bg-emerald-500/8 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   <div>Funding Wallet</div>
-                  <div className="text-[11px] opacity-70 tabular-nums mt-0.5">
+                  <div className="text-[11px] opacity-75 tabular-nums mt-0.5">
                     {formatUsdCents(walletCents)}
                   </div>
                 </button>
@@ -379,14 +434,14 @@ export default function DepositPage() {
                   type="button"
                   disabled={accounts.length === 0}
                   onClick={() => setTargetType('ACCOUNT')}
-                  className={`px-3 py-2.5 rounded-xl border text-left text-xs font-medium transition-colors disabled:opacity-40 ${
+                  className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all disabled:opacity-40 ${
                     targetType === 'ACCOUNT'
-                      ? 'border-zinc-900 dark:border-white bg-black/[0.04] dark:bg-white/[0.08] text-zinc-900 dark:text-white'
-                      : 'border-black/[0.08] dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400'
+                      ? 'border-emerald-500 ring-2 ring-emerald-500/15 bg-emerald-500/8 text-slate-900 dark:text-white'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   <div>Trading Account</div>
-                  <div className="text-[11px] opacity-70 mt-0.5">
+                  <div className="text-[11px] opacity-75 mt-0.5">
                     {accounts.length} Real available
                   </div>
                 </button>
@@ -396,7 +451,7 @@ export default function DepositPage() {
                 <select
                   value={targetId}
                   onChange={(e) => setTargetId(e.target.value)}
-                  className="w-full mt-2 px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white focus:outline-none"
+                  className="w-full mt-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -410,10 +465,10 @@ export default function DepositPage() {
             {/* Amount */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                   Amount (USD)
                 </label>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   {formatUsdCents(selected.minCents)} – {formatUsdCents(selected.maxCents)}
                 </span>
               </div>
@@ -424,7 +479,7 @@ export default function DepositPage() {
                 max={selected.maxCents / 100}
                 value={amountUsd}
                 onChange={(e) => setAmountUsd(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-emerald-500"
                 required
               />
               <div className="flex flex-wrap gap-1.5">
@@ -433,14 +488,14 @@ export default function DepositPage() {
                     key={preset}
                     type="button"
                     onClick={() => setAmountUsd(String(preset))}
-                    className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/[0.05] dark:bg-white/[0.08] text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.09] dark:hover:bg-white/[0.14]"
+                    className="px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors"
                   >
                     ${preset}
                   </button>
                 ))}
               </div>
               {selected.feePercent > 0 && (
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Estimated fee ({selected.feePercent}%): ${estimatedFee.toFixed(2)}
                 </p>
               )}
@@ -448,28 +503,28 @@ export default function DepositPage() {
 
             {/* Receive Details & Instructions */}
             {Object.keys(selected.receiveDetails || {}).length > 0 && (
-              <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
-                <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
                   Payment Destination Details
                 </p>
                 {Object.entries(selected.receiveDetails).map(([key, val]) => (
                   <div
                     key={key}
-                    className="flex items-center justify-between gap-2 text-xs py-1 border-b last:border-b-0 border-black/[0.05] dark:border-white/[0.06]"
+                    className="flex items-center justify-between gap-2 text-xs py-1 border-b last:border-b-0 border-slate-200/70 dark:border-slate-800"
                   >
-                    <span className="text-zinc-500 dark:text-zinc-400 capitalize">{key}</span>
+                    <span className="text-slate-500 dark:text-slate-400 capitalize">{key}</span>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-mono text-zinc-900 dark:text-white truncate max-w-[200px]">
+                      <span className="font-mono text-slate-900 dark:text-white truncate max-w-[180px]">
                         {String(val)}
                       </span>
                       <button
                         type="button"
                         onClick={() => copyText(key, String(val))}
-                        className="p-1 rounded-md hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-zinc-500"
+                        className="p-1 rounded-md hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500"
                         title="Copy"
                       >
                         {copiedKey === key ? (
-                          <Check className="w-3.5 h-3.5 text-[#34C759]" />
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -481,7 +536,7 @@ export default function DepositPage() {
             )}
 
             {selected.instructions && (
-              <div className="p-3.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+              <div className="p-3.5 rounded-xl bg-blue-500/6 border border-blue-500/20 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                 {selected.instructions}
               </div>
             )}
@@ -490,7 +545,7 @@ export default function DepositPage() {
             {selected.id !== 'STRIPE_CARD' ? (
               <>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                     Transaction Hash / UTR / Wire Reference *
                   </label>
                   <input
@@ -499,12 +554,12 @@ export default function DepositPage() {
                     onChange={(e) => setExternalRef(e.target.value)}
                     placeholder="e.g. 0x9f2a... or UTR123456789"
                     maxLength={160}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                     Notes (optional)
                   </label>
                   <input
@@ -513,12 +568,12 @@ export default function DepositPage() {
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Sender name or network note"
                     maxLength={240}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </>
             ) : !stripeConfigured ? (
-              <div className="p-3.5 rounded-xl bg-[#FF9500]/10 border border-[#FF9500]/25 text-xs text-[#B25000] dark:text-[#FF9F0A]">
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-medium text-amber-800 dark:text-amber-300">
                 Stripe card checkout is not configured on this server. Please select Crypto, UPI, or Bank Transfer.
               </div>
             ) : null}
@@ -529,6 +584,7 @@ export default function DepositPage() {
               </Button>
               <Button
                 type="submit"
+                variant="gold"
                 disabled={submitting || (selected.id === 'STRIPE_CARD' && !stripeConfigured)}
               >
                 {submitting

@@ -1,9 +1,24 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Search, XCircle } from 'lucide-react';
+import {
+  Activity,
+  CheckCircle2,
+  Clock,
+  Download,
+  Search,
+  TrendingUp,
+  XCircle,
+} from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
-import { Badge, Button, Card, PageHeader, SegmentedControl } from '@/components/ui/AppleUI';
+import {
+  Badge,
+  Button,
+  Card,
+  IconBadge,
+  PageHeader,
+  SegmentedControl,
+} from '@/components/ui/AppleUI';
 import { formatDateTime, formatPrice } from '@/lib/money';
 import type { AccountMode, OrderType, Side } from '@/lib/types';
 
@@ -152,6 +167,20 @@ export default function OrdersHistoryPage() {
     [pendingOrders, accountFilter, queryNorm]
   );
 
+  const realizedNetCents = useMemo(
+    () =>
+      filteredClosed.reduce(
+        (sum, p) => sum + p.profitCents + p.commissionCents + p.swapCents,
+        0
+      ),
+    [filteredClosed]
+  );
+
+  const floatingNetCents = useMemo(
+    () => filteredOpen.reduce((sum, p) => sum + p.profitCents, 0),
+    [filteredOpen]
+  );
+
   const handleClosePosition = async (id: string) => {
     setBusyId(id);
     setError(null);
@@ -288,7 +317,7 @@ export default function OrdersHistoryPage() {
         subtitle="Inspect closed trades, manage open positions, and cancel pending orders."
         actions={
           <Button
-            variant="outline"
+            variant="blue"
             size="sm"
             onClick={handleExportCsv}
             disabled={activeCount === 0}
@@ -299,26 +328,104 @@ export default function OrdersHistoryPage() {
         }
       />
 
+      {/* Quick KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Realized P/L
+            </p>
+            <p
+              className={`text-lg font-bold tabular-nums mt-0.5 ${
+                realizedNetCents > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : realizedNetCents < 0
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-slate-900 dark:text-white'
+              }`}
+            >
+              {loading ? '—' : formatUsdCents(realizedNetCents, { sign: true })}
+            </p>
+          </div>
+          <IconBadge tone={realizedNetCents >= 0 ? 'emerald' : 'rose'} size="sm">
+            <TrendingUp className="w-4 h-4" />
+          </IconBadge>
+        </Card>
+
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Open Positions
+            </p>
+            <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+              {loading ? '—' : filteredOpen.length}
+            </p>
+          </div>
+          <IconBadge tone="violet" size="sm">
+            <Activity className="w-4 h-4" />
+          </IconBadge>
+        </Card>
+
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Floating P/L
+            </p>
+            <p
+              className={`text-lg font-bold tabular-nums mt-0.5 ${
+                floatingNetCents > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : floatingNetCents < 0
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-slate-900 dark:text-white'
+              }`}
+            >
+              {loading ? '—' : formatUsdCents(floatingNetCents, { sign: true })}
+            </p>
+          </div>
+          <IconBadge tone="blue" size="sm">
+            <CheckCircle2 className="w-4 h-4" />
+          </IconBadge>
+        </Card>
+
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Pending Orders
+            </p>
+            <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+              {loading ? '—' : filteredPending.length}
+            </p>
+          </div>
+          <IconBadge tone="amber" size="sm">
+            <Clock className="w-4 h-4" />
+          </IconBadge>
+        </Card>
+      </div>
+
+      {/* Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <SegmentedControl
-          value={tab}
-          onChange={setTab}
-          options={[
-            { label: 'Closed', value: 'CLOSED', count: filteredClosed.length },
-            { label: 'Open', value: 'OPEN', count: filteredOpen.length },
-            { label: 'Pending', value: 'PENDING', count: filteredPending.length },
-          ]}
-        />
+        <div className="overflow-x-auto pb-1 md:pb-0">
+          <SegmentedControl
+            value={tab}
+            onChange={setTab}
+            options={[
+              { label: 'Closed', value: 'CLOSED', count: filteredClosed.length },
+              { label: 'Open', value: 'OPEN', count: filteredOpen.length },
+              { label: 'Pending', value: 'PENDING', count: filteredPending.length },
+            ]}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative flex-1 sm:flex-none">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={symbolQuery}
               onChange={(e) => setSymbolQuery(e.target.value)}
               placeholder="Search symbol..."
-              className="h-9 w-44 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] pl-8 pr-3 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-black/25 dark:focus:border-white/30"
+              className="h-9 w-full sm:w-44 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
             />
           </div>
 
@@ -326,7 +433,7 @@ export default function OrdersHistoryPage() {
             aria-label="Filter by account"
             value={accountFilter}
             onChange={(e) => setAccountFilter(e.target.value)}
-            className="h-9 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] px-3.5 text-xs font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-black/25 dark:focus:border-white/30"
+            className="h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
           >
             <option value="ALL">All accounts</option>
             {accounts.map((acc) => (
@@ -339,8 +446,8 @@ export default function OrdersHistoryPage() {
       </div>
 
       {error && (
-        <Card className="p-4 border-[#FF3B30]/30">
-          <p className="text-sm text-[#FF3B30] dark:text-[#FF453A]">{error}</p>
+        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
+          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
         </Card>
       )}
 
@@ -348,73 +455,70 @@ export default function OrdersHistoryPage() {
         {loading ? (
           <div className="p-6 space-y-3 animate-pulse">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-10 rounded-xl bg-black/[0.05] dark:bg-white/[0.06]" />
+              <div key={i} className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800/70" />
             ))}
           </div>
         ) : activeCount === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm font-medium text-zinc-900 dark:text-white">
+            <p className="text-sm font-bold text-slate-900 dark:text-white">
               No {tab.toLowerCase()} orders found
             </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Try adjusting your account filter or symbol search.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             {tab === 'CLOSED' && (
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-xs min-w-[720px]">
                 <thead>
-                  <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400">
-                    <th className="py-3 px-4 font-medium">Ticket</th>
-                    <th className="py-3 px-4 font-medium">Account</th>
-                    <th className="py-3 px-4 font-medium">Symbol</th>
-                    <th className="py-3 px-4 font-medium">Side</th>
-                    <th className="py-3 px-4 font-medium text-right">Lots</th>
-                    <th className="py-3 px-4 font-medium text-right">Open</th>
-                    <th className="py-3 px-4 font-medium text-right">Close</th>
-                    <th className="py-3 px-4 font-medium text-right">Net P/L</th>
-                    <th className="py-3 px-4 font-medium text-right">Closed</th>
+                  <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-4 font-semibold">Ticket</th>
+                    <th className="py-3 px-4 font-semibold">Account</th>
+                    <th className="py-3 px-4 font-semibold">Symbol</th>
+                    <th className="py-3 px-4 font-semibold">Side</th>
+                    <th className="py-3 px-4 font-semibold text-right">Lots</th>
+                    <th className="py-3 px-4 font-semibold text-right">Open</th>
+                    <th className="py-3 px-4 font-semibold text-right">Close</th>
+                    <th className="py-3 px-4 font-semibold text-right">Net P/L</th>
+                    <th className="py-3 px-4 font-semibold text-right">Closed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {filteredClosed.map((p) => {
                     const net = p.profitCents + p.commissionCents + p.swapCents;
                     return (
-                      <tr key={p.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                        <td className="py-3 px-4 font-medium text-zinc-900 dark:text-white tabular-nums">
+                      <tr
+                        key={p.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      >
+                        <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                           #{p.ticket}
                         </td>
-                        <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 tabular-nums">
+                        <td className="py-3 px-4 text-slate-600 dark:text-slate-400 tabular-nums">
                           #{p.accountNumber}
                         </td>
-                        <td className="py-3 px-4 font-semibold text-zinc-900 dark:text-white">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                           {p.symbol}
                         </td>
                         <td className="py-3 px-4">
                           <Badge tone={p.side === 'BUY' ? 'green' : 'red'}>{p.side}</Badge>
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-zinc-900 dark:text-white">
+                        <td className="py-3 px-4 text-right tabular-nums font-medium text-slate-900 dark:text-white">
                           {p.volume.toFixed(2)}
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-zinc-600 dark:text-zinc-400">
+                        <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
                           {formatPrice(p.openPrice, 5)}
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-zinc-600 dark:text-zinc-400">
+                        <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
                           {formatPrice(p.closePrice, 5)}
                         </td>
-                        <td
-                          className={`py-3 px-4 text-right font-semibold tabular-nums ${
-                            net > 0
-                              ? 'text-[#248A3D] dark:text-[#30D158]'
-                              : net < 0
-                              ? 'text-[#D70015] dark:text-[#FF453A]'
-                              : 'text-zinc-900 dark:text-white'
-                          }`}
-                        >
-                          {formatUsdCents(net, { sign: true })}
+                        <td className="py-3 px-4 text-right tabular-nums">
+                          <Badge tone={net > 0 ? 'green' : net < 0 ? 'red' : 'neutral'}>
+                            {formatUsdCents(net, { sign: true })}
+                          </Badge>
                         </td>
-                        <td className="py-3 px-4 text-right text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
                           {p.closedAt ? formatDateTime(p.closedAt) : '—'}
                         </td>
                       </tr>
@@ -425,54 +529,55 @@ export default function OrdersHistoryPage() {
             )}
 
             {tab === 'OPEN' && (
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-xs min-w-[740px]">
                 <thead>
-                  <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400">
-                    <th className="py-3 px-4 font-medium">Ticket</th>
-                    <th className="py-3 px-4 font-medium">Account</th>
-                    <th className="py-3 px-4 font-medium">Symbol</th>
-                    <th className="py-3 px-4 font-medium">Side</th>
-                    <th className="py-3 px-4 font-medium text-right">Lots</th>
-                    <th className="py-3 px-4 font-medium text-right">Open</th>
-                    <th className="py-3 px-4 font-medium text-right">Current</th>
-                    <th className="py-3 px-4 font-medium text-right">Floating P/L</th>
-                    <th className="py-3 px-4 font-medium text-right">Action</th>
+                  <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-4 font-semibold">Ticket</th>
+                    <th className="py-3 px-4 font-semibold">Account</th>
+                    <th className="py-3 px-4 font-semibold">Symbol</th>
+                    <th className="py-3 px-4 font-semibold">Side</th>
+                    <th className="py-3 px-4 font-semibold text-right">Lots</th>
+                    <th className="py-3 px-4 font-semibold text-right">Open</th>
+                    <th className="py-3 px-4 font-semibold text-right">Current</th>
+                    <th className="py-3 px-4 font-semibold text-right">Floating P/L</th>
+                    <th className="py-3 px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {filteredOpen.map((p) => (
-                    <tr key={p.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                      <td className="py-3 px-4 font-medium text-zinc-900 dark:text-white tabular-nums">
+                    <tr
+                      key={p.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                         #{p.ticket}
                       </td>
-                      <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 tabular-nums">
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 tabular-nums">
                         #{p.accountNumber}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-zinc-900 dark:text-white">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                         {p.symbol}
                       </td>
                       <td className="py-3 px-4">
                         <Badge tone={p.side === 'BUY' ? 'green' : 'red'}>{p.side}</Badge>
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-zinc-900 dark:text-white">
+                      <td className="py-3 px-4 text-right tabular-nums font-medium text-slate-900 dark:text-white">
                         {p.volume.toFixed(2)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-zinc-600 dark:text-zinc-400">
+                      <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
                         {formatPrice(p.openPrice, p.digits)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-zinc-600 dark:text-zinc-400">
+                      <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
                         {formatPrice(p.currentPrice, p.digits)}
                       </td>
-                      <td
-                        className={`py-3 px-4 text-right font-semibold tabular-nums ${
-                          p.profitCents > 0
-                            ? 'text-[#248A3D] dark:text-[#30D158]'
-                            : p.profitCents < 0
-                            ? 'text-[#D70015] dark:text-[#FF453A]'
-                            : 'text-zinc-900 dark:text-white'
-                        }`}
-                      >
-                        {formatUsdCents(p.profitCents, { sign: true })}
+                      <td className="py-3 px-4 text-right tabular-nums">
+                        <Badge
+                          tone={
+                            p.profitCents > 0 ? 'green' : p.profitCents < 0 ? 'red' : 'neutral'
+                          }
+                        >
+                          {formatUsdCents(p.profitCents, { sign: true })}
+                        </Badge>
                       </td>
                       <td className="py-3 px-4 text-right">
                         <Button
@@ -492,45 +597,50 @@ export default function OrdersHistoryPage() {
             )}
 
             {tab === 'PENDING' && (
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-xs min-w-[740px]">
                 <thead>
-                  <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400">
-                    <th className="py-3 px-4 font-medium">Ticket</th>
-                    <th className="py-3 px-4 font-medium">Account</th>
-                    <th className="py-3 px-4 font-medium">Symbol</th>
-                    <th className="py-3 px-4 font-medium">Type</th>
-                    <th className="py-3 px-4 font-medium">Side</th>
-                    <th className="py-3 px-4 font-medium text-right">Lots</th>
-                    <th className="py-3 px-4 font-medium text-right">Target</th>
-                    <th className="py-3 px-4 font-medium text-right">Created</th>
-                    <th className="py-3 px-4 font-medium text-right">Action</th>
+                  <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-4 font-semibold">Ticket</th>
+                    <th className="py-3 px-4 font-semibold">Account</th>
+                    <th className="py-3 px-4 font-semibold">Symbol</th>
+                    <th className="py-3 px-4 font-semibold">Type</th>
+                    <th className="py-3 px-4 font-semibold">Side</th>
+                    <th className="py-3 px-4 font-semibold text-right">Lots</th>
+                    <th className="py-3 px-4 font-semibold text-right">Target</th>
+                    <th className="py-3 px-4 font-semibold text-right">Created</th>
+                    <th className="py-3 px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                   {filteredPending.map((o) => (
-                    <tr key={o.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
-                      <td className="py-3 px-4 font-medium text-zinc-900 dark:text-white tabular-nums">
+                    <tr
+                      key={o.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                         #{o.ticket}
                       </td>
-                      <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 tabular-nums">
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 tabular-nums">
                         #{o.accountNumber}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-zinc-900 dark:text-white">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                         {o.symbol}
                       </td>
                       <td className="py-3 px-4">
-                        <Badge tone="neutral">{o.orderType}</Badge>
+                        <Badge tone={o.orderType === 'LIMIT' ? 'violet' : 'amber'}>
+                          {o.orderType}
+                        </Badge>
                       </td>
                       <td className="py-3 px-4">
                         <Badge tone={o.side === 'BUY' ? 'green' : 'red'}>{o.side}</Badge>
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-zinc-900 dark:text-white">
+                      <td className="py-3 px-4 text-right tabular-nums font-medium text-slate-900 dark:text-white">
                         {o.volume.toFixed(2)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-zinc-600 dark:text-zinc-400">
+                      <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
                         {formatPrice(o.targetPrice, 5)}
                       </td>
-                      <td className="py-3 px-4 text-right text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {formatDateTime(o.createdAt)}
                       </td>
                       <td className="py-3 px-4 text-right">

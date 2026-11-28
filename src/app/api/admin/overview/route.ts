@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export const GET = handle(async () => {
   await ensureFeedStarted();
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const [
     users,
@@ -18,6 +18,7 @@ export const GET = handle(async () => {
     recentTx,
     accounts,
     openPositionsRaw,
+    pendingOrdersRaw,
     instruments,
     paymentMethods,
     tickets,
@@ -45,13 +46,13 @@ export const GET = handle(async () => {
     }),
     db.transaction.findMany({
       where: { status: 'PENDING' },
-      include: { user: { select: { email: true, firstName: true, lastName: true } } },
+      include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
       orderBy: { createdAt: 'asc' },
     }),
     db.transaction.findMany({
-      include: { user: { select: { email: true, firstName: true, lastName: true } } },
+      include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
       orderBy: { createdAt: 'desc' },
-      take: 150,
+      take: 200,
     }),
     db.tradingAccount.findMany({
       include: { user: { select: { id: true, email: true, firstName: true, lastName: true } } },
@@ -73,11 +74,27 @@ export const GET = handle(async () => {
       },
       orderBy: { openedAt: 'desc' },
     }),
+    db.pendingOrder.findMany({
+      where: { status: 'PENDING' },
+      include: {
+        account: {
+          select: {
+            id: true,
+            number: true,
+            type: true,
+            mode: true,
+            user: { select: { id: true, email: true, firstName: true, lastName: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 150,
+    }),
     db.instrument.findMany({ orderBy: { sortOrder: 'asc' } }),
     db.paymentMethod.findMany({ orderBy: { sortOrder: 'asc' } }),
     db.supportTicket.findMany({
       include: {
-        user: { select: { email: true, firstName: true, lastName: true } },
+        user: { select: { id: true, email: true, firstName: true, lastName: true } },
         messages: {
           include: { author: { select: { firstName: true, lastName: true, role: true } } },
           orderBy: { createdAt: 'asc' },
@@ -97,7 +114,7 @@ export const GET = handle(async () => {
     db.auditLog.findMany({
       include: { user: { select: { email: true, firstName: true, lastName: true } } },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: 150,
     }),
     db.setting.findMany(),
   ]);
@@ -112,15 +129,37 @@ export const GET = handle(async () => {
       accountId: p.account.id,
       accountNumber: p.account.number,
       accountMode: p.account.mode,
+      userId: p.account.user.id,
       userEmail: p.account.user.email,
       userName: `${p.account.user.firstName} ${p.account.user.lastName}`,
     };
   });
 
+  const pendingOrders = pendingOrdersRaw.map((o) => ({
+    id: o.id,
+    ticket: o.ticket,
+    accountId: o.account.id,
+    accountNumber: o.account.number,
+    accountMode: o.account.mode,
+    userId: o.account.user.id,
+    userEmail: o.account.user.email,
+    userName: `${o.account.user.firstName} ${o.account.user.lastName}`,
+    symbol: o.symbol,
+    side: o.side,
+    orderType: o.orderType,
+    price: o.price,
+    volume: o.volume,
+    stopLoss: o.stopLoss,
+    takeProfit: o.takeProfit,
+    status: o.status,
+    createdAt: o.createdAt.toISOString(),
+  }));
+
   const totalWalletCustodyCents = users.reduce((s, u) => s + (u.wallet?.balanceCents ?? 0), 0);
   const totalRealAccountBalanceCents = accounts
     .filter((a) => a.mode === 'REAL' && a.status === 'ACTIVE')
     .reduce((s, a) => s + a.balanceCents, 0);
+  const totalFloatingPnlCents = openPositions.reduce((s, p) => s + p.profitCents, 0);
   const completedDepositsCents = recentTx
     .filter((t) => t.type === 'DEPOSIT' && t.status === 'COMPLETED')
     .reduce((s, t) => s + t.amountCents, 0);
@@ -129,6 +168,13 @@ export const GET = handle(async () => {
     .reduce((s, t) => s + t.amountCents, 0);
 
   return ok({
+    admin: {
+      id: admin.id,
+      email: admin.email,
+      firstName: admin.firstName,
+      lastName: admin.lastName,
+      role: admin.role,
+    },
     stats: {
       totalUsers: users.length,
       verifiedUsers: users.filter((u) => u.kycStatus === 'APPROVED').length,
@@ -136,7 +182,9 @@ export const GET = handle(async () => {
       pendingDepositsCount: pendingTx.filter((t) => t.type === 'DEPOSIT').length,
       pendingWithdrawalsCount: pendingTx.filter((t) => t.type === 'WITHDRAWAL').length,
       openPositionsCount: openPositions.length,
-      openTicketsCount: tickets.filter((t) => t.status === 'OPEN').length,
+      pendingOrdersCount: pendingOrders.length,
+      totalFloatingPnlCents,
+      openTicketsCount: tickets.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length,
       totalWalletCustodyCents,
       totalRealAccountBalanceCents,
       completedDepositsCents,
@@ -175,6 +223,7 @@ export const GET = handle(async () => {
     recentTx,
     accounts,
     openPositions,
+    pendingOrders,
     instruments: instruments.map((inst) => {
       const q = quoteMap.get(inst.symbol);
       return {

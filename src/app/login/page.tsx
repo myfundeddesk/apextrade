@@ -3,9 +3,10 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { KeyRound, Lock, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import { apiFetch } from '@/lib/client-api';
 import { PublicHeader } from '@/components/layout/PublicHeader';
-import { Button, Card } from '@/components/ui/AppleUI';
+import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
 
 function LoginForm() {
   const router = useRouter();
@@ -88,116 +89,141 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-black text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
+    <div className="min-h-screen bg-[#F3F6FB] dark:bg-[#090D16] text-slate-900 dark:text-slate-50 flex flex-col hero-mesh">
       <PublicHeader />
 
       <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <Card className="w-full max-w-md p-6 sm:p-8">
-          <div className="mb-6">
-            <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-              Access your ApexTrade Personal Area and Web Terminal.
-            </p>
-          </div>
-
-          {error && (
-            <div className="mb-4 rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 px-3.5 py-2.5 text-xs text-[#D70015] dark:text-[#FF453A]">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
-                Email
-              </label>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={requiresTotp}
-                placeholder="name@example.com"
-                className="w-full h-10 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none focus:border-zinc-900 dark:focus:border-white disabled:opacity-60"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Password</label>
-                <Link
-                  href="/forgot-password"
-                  className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                >
-                  Forgot password?
-                </Link>
+        <Card className="w-full max-w-md overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-cyan-500 to-blue-600" />
+          <div className="p-6 sm:p-8">
+            <div className="flex items-start justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3">
+                <IconBadge tone="emerald" size="lg">
+                  <Lock className="w-5 h-5" />
+                </IconBadge>
+                <div>
+                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    Sign in
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    Personal Area &amp; Web Terminal
+                  </p>
+                </div>
               </div>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={requiresTotp}
-                placeholder="Enter your password"
-                className="w-full h-10 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none focus:border-zinc-900 dark:focus:border-white disabled:opacity-60"
-              />
+              <Badge tone="green">2FA Ready</Badge>
             </div>
 
-            {requiresTotp && (
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
-                  2FA Authenticator Code
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  autoFocus
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="6-digit code"
-                  className="w-full h-10 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm tracking-[0.25em] tabular-nums outline-none focus:border-zinc-900 dark:focus:border-white"
-                />
+            {error && (
+              <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {error}
               </div>
             )}
 
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
-              {loading ? 'Signing in…' : requiresTotp ? 'Verify & Sign in' : 'Sign in'}
-            </Button>
-          </form>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={requiresTotp}
+                  placeholder="name@example.com"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60 transition-all"
+                />
+              </div>
 
-          <div className="mt-4 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              className="w-full"
-              disabled={loading}
-              onClick={handleDemoLogin}
-            >
-              Sign in as Demo Trader (1-Click)
-            </Button>
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Password</label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={requiresTotp}
+                  placeholder="Enter your password"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60 transition-all"
+                />
+              </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              className="w-full"
-              disabled={loading}
-              onClick={handleAdminLogin}
-            >
-              Sign in as Admin Console (1-Click)
-            </Button>
+              {requiresTotp && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    2FA Authenticator Code
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    autoFocus
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="6-digit code"
+                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-emerald-500/40 text-sm tracking-[0.25em] tabular-nums text-slate-900 dark:text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                </div>
+              )}
 
-            <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
-              New to ApexTrade?{' '}
-              <Link href="/register" className="font-medium text-zinc-900 dark:text-white hover:underline">
-                Create an account
-              </Link>
-            </p>
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
+                <KeyRound className="w-4 h-4" />
+                {loading ? 'Signing in…' : requiresTotp ? 'Verify & Sign in' : 'Sign in'}
+              </Button>
+            </form>
+
+            <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center mb-1">
+                Instant 1-Click Access
+              </div>
+
+              <Button
+                type="button"
+                variant="gold"
+                size="md"
+                className="w-full"
+                disabled={loading}
+                onClick={handleDemoLogin}
+              >
+                <Sparkles className="w-4 h-4" />
+                Sign in as Demo Trader (1-Click)
+              </Button>
+
+              <Button
+                type="button"
+                variant="blue"
+                size="md"
+                className="w-full"
+                disabled={loading}
+                onClick={handleAdminLogin}
+              >
+                <UserCheck className="w-4 h-4" />
+                Sign in as Admin Console (1-Click)
+              </Button>
+
+              <div className="pt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Protected by HttpOnly JWT &amp; TOTP 2FA</span>
+              </div>
+
+              <p className="pt-1 text-center text-xs text-slate-500 dark:text-slate-400">
+                New to ApexTrade?{' '}
+                <Link href="/register" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+                  Create an account
+                </Link>
+              </p>
+            </div>
           </div>
         </Card>
       </main>
@@ -207,7 +233,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F5F5F7] dark:bg-black" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F3F6FB] dark:bg-[#090D16]" />}>
       <LoginForm />
     </Suspense>
   );

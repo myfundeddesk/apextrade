@@ -8,8 +8,10 @@ import {
   Button,
   Card,
   Drawer,
+  IconBadge,
   PageHeader,
   SegmentedControl,
+  type IconTone,
 } from '@/components/ui/AppleUI';
 import { formatDateTime } from '@/lib/money';
 
@@ -21,6 +23,22 @@ interface NewsArticle {
   source: string;
   summary: string;
   category: string;
+}
+
+function categoryStyle(cat: string): {
+  tone: IconTone;
+  badgeTone: 'blue' | 'green' | 'amber' | 'violet' | 'cyan';
+} {
+  const norm = cat.toLowerCase();
+  if (norm.includes('crypto')) return { tone: 'amber', badgeTone: 'amber' };
+  if (norm.includes('forex') || norm.includes('fx')) return { tone: 'emerald', badgeTone: 'green' };
+  if (norm.includes('commod') || norm.includes('gold') || norm.includes('metal')) {
+    return { tone: 'orange', badgeTone: 'amber' };
+  }
+  if (norm.includes('stock') || norm.includes('equit') || norm.includes('index')) {
+    return { tone: 'violet', badgeTone: 'violet' };
+  }
+  return { tone: 'blue', badgeTone: 'blue' };
 }
 
 export default function MarketNewsPage() {
@@ -70,42 +88,44 @@ export default function MarketNewsPage() {
   }, [articles, category, search]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader
         title="Market News"
         subtitle="Live headlines aggregated from global financial RSS feeds."
         actions={
-          <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
+          <Button variant="blue" size="sm" onClick={load} disabled={loading}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
         }
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <SegmentedControl
-          value={category}
-          onChange={setCategory}
-          options={categories.map((c) => ({
-            label: c === 'ALL' ? 'All' : c,
-            value: c,
-          }))}
-        />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="overflow-x-auto pb-1 sm:pb-0">
+          <SegmentedControl
+            value={category}
+            onChange={setCategory}
+            options={categories.map((c) => ({
+              label: c === 'ALL' ? 'All' : c,
+              value: c,
+            }))}
+          />
+        </div>
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search headlines..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] text-xs text-zinc-900 dark:text-white focus:outline-none"
+            className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
           />
         </div>
       </div>
 
       {error && (
-        <Card className="p-4 mb-6 border-[#FF3B30]/30">
-          <p className="text-sm text-[#D70015] dark:text-[#FF453A]">{error}</p>
+        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
+          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
         </Card>
       )}
 
@@ -113,45 +133,57 @@ export default function MarketNewsPage() {
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="p-5 h-28 animate-pulse">
-              <div className="h-4 w-3/4 bg-black/[0.06] dark:bg-white/[0.08] rounded mb-3" />
-              <div className="h-3 w-1/2 bg-black/[0.04] dark:bg-white/[0.05] rounded" />
+              <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded mb-3" />
+              <div className="h-3 w-1/2 bg-slate-100 dark:bg-slate-800/70 rounded" />
             </Card>
           ))}
         </div>
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center">
-          <Newspaper className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex justify-center mb-3">
+            <IconBadge tone="blue" size="lg">
+              <Newspaper className="w-6 h-6" />
+            </IconBadge>
+          </div>
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
             No articles match your filter.
           </p>
         </Card>
       ) : (
         <div className="space-y-3">
-          {filtered.map((article) => (
-            <Card
-              key={article.id}
-              onClick={() => setActive(article)}
-              className="p-5 space-y-2"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge tone="neutral">{article.source}</Badge>
-                  <Badge tone="blue">{article.category}</Badge>
+          {filtered.map((article) => {
+            const style = categoryStyle(article.category);
+            return (
+              <Card
+                key={article.id}
+                onClick={() => setActive(article)}
+                className="p-5 flex items-start gap-4"
+              >
+                <IconBadge tone={style.tone} size="md" className="hidden sm:inline-flex mt-0.5">
+                  <Newspaper className="w-4 h-4" />
+                </IconBadge>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={style.badgeTone}>{article.category}</Badge>
+                      <Badge tone="neutral">{article.source}</Badge>
+                    </div>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {formatDateTime(article.pubDate)}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                    {article.title}
+                  </h3>
+                  {article.summary && (
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      {article.summary}
+                    </p>
+                  )}
                 </div>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {formatDateTime(article.pubDate)}
-                </span>
-              </div>
-              <h3 className="text-base font-semibold text-zinc-900 dark:text-white leading-snug">
-                {article.title}
-              </h3>
-              {article.summary && (
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
-                  {article.summary}
-                </p>
-              )}
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 
@@ -163,14 +195,14 @@ export default function MarketNewsPage() {
       >
         {active && (
           <div className="space-y-5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={categoryStyle(active.category).badgeTone}>{active.category}</Badge>
               <Badge tone="neutral">{active.source}</Badge>
-              <Badge tone="blue">{active.category}</Badge>
             </div>
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white leading-snug">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
               {active.title}
             </h3>
-            <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {active.summary || 'No summary provided by the feed.'}
             </p>
             {active.link && active.link !== '#' && (
@@ -180,7 +212,7 @@ export default function MarketNewsPage() {
                 rel="noopener noreferrer"
                 className="inline-flex"
               >
-                <Button size="sm">
+                <Button variant="primary" size="sm">
                   Read Full Article <ExternalLink className="w-3.5 h-3.5" />
                 </Button>
               </a>
