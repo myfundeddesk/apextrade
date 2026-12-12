@@ -18,9 +18,9 @@ export function Card({
     <div
       id={id}
       onClick={onClick}
-      className={`bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.08] rounded-2xl ${
+      className={`bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl ${
         onClick
-          ? 'cursor-pointer hover:border-[#C9972C]/45 transition-all'
+          ? 'cursor-pointer hover:border-[#9E8453]/50 transition-colors'
           : ''
       } ${className}`}
     >
@@ -43,14 +43,14 @@ export function IconBadge({
   className?: string;
 }) {
   const tones: Record<IconTone, string> = {
-    emerald: 'bg-emerald-500/14 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400 ring-1 ring-emerald-500/20',
-    blue: 'bg-blue-500/14 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400 ring-1 ring-blue-500/20',
-    amber: 'bg-[#C9972C]/15 text-[#B5872A] dark:bg-[#C9972C]/18 dark:text-[#E2B95B] ring-1 ring-[#C9972C]/30',
-    violet: 'bg-violet-500/14 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400 ring-1 ring-violet-500/20',
-    rose: 'bg-rose-500/14 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400 ring-1 ring-rose-500/20',
-    cyan: 'bg-cyan-500/14 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400 ring-1 ring-cyan-500/20',
-    indigo: 'bg-indigo-500/14 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400 ring-1 ring-indigo-500/20',
-    orange: 'bg-orange-500/14 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400 ring-1 ring-orange-500/20',
+    emerald: 'bg-[#3B8C6B]/14 text-[#3B8C6B] dark:bg-[#4DA37E]/14 dark:text-[#6AB896] border border-[#4DA37E]/20',
+    blue: 'bg-[#4E6E9A]/14 text-[#425E85] dark:bg-[#6A8AB8]/14 dark:text-[#8AA6CF] border border-[#6A8AB8]/20',
+    amber: 'bg-[#9E8453]/15 text-[#856D41] dark:bg-[#9E8453]/16 dark:text-[#C4A974] border border-[#9E8453]/25',
+    violet: 'bg-[#6E5C94]/14 text-[#5D4C80] dark:bg-[#8B78B5]/14 dark:text-[#A898CC] border border-[#8B78B5]/20',
+    rose: 'bg-[#B8545C]/14 text-[#A1454D] dark:bg-[#C9626A]/14 dark:text-[#D98289] border border-[#C9626A]/20',
+    cyan: 'bg-[#4A7D8C]/14 text-[#3E6B78] dark:bg-[#6499A8]/14 dark:text-[#86B5C2] border border-[#6499A8]/20',
+    indigo: 'bg-[#565E94]/14 text-[#484F80] dark:bg-[#737CB5]/14 dark:text-[#969ECE] border border-[#737CB5]/20',
+    orange: 'bg-[#A66E46]/14 text-[#8F5D3A] dark:bg-[#C2865B]/14 dark:text-[#D4A07B] border border-[#C2865B]/20',
   };
   const sizes = {
     xs: 'h-6 w-6 rounded-lg',
@@ -85,15 +85,15 @@ export function Button({
   const variants = {
     primary: 'goltree-gold-btn font-semibold',
     gold: 'goltree-gold-btn font-semibold',
-    blue: 'bg-white text-zinc-950 hover:bg-zinc-100 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold',
+    blue: 'bg-[#EAE7E0] text-[#181715] hover:bg-[#DFDBD2] dark:bg-[#EAE7E0] dark:text-[#141418] dark:hover:bg-[#DDD8CE] font-semibold',
     secondary:
-      'bg-zinc-100 dark:bg-[#18181D] text-zinc-900 dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-[#22222A] border border-zinc-200 dark:border-white/[0.1]',
+      'bg-stone-200/75 dark:bg-[#1C1C22] text-stone-900 dark:text-[#ECEAE4] hover:bg-stone-300/70 dark:hover:bg-[#24242C] border border-stone-300/70 dark:border-white/[0.08]',
     outline:
-      'bg-transparent border border-zinc-300 dark:border-white/[0.14] text-zinc-900 dark:text-zinc-100 hover:border-[#C9972C]/60 hover:bg-[#C9972C]/10',
+      'bg-transparent border border-stone-300 dark:border-white/[0.12] text-stone-800 dark:text-[#ECEAE4] hover:border-[#9E8453]/60 hover:bg-[#9E8453]/10',
     danger:
-      'bg-rose-500/12 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20',
+      'bg-[#C9626A]/12 text-[#B8545C] dark:text-[#D98289] hover:bg-[#C9626A]/20 border border-[#C9626A]/22',
     ghost:
-      'bg-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-900 dark:hover:text-white',
+      'bg-transparent text-stone-600 dark:text-[#98968F] hover:bg-stone-200/60 dark:hover:bg-white/[0.05] hover:text-stone-900 dark:hover:text-[#F1F0EC]',
   };
   const sizes = {
     sm: 'px-3.5 py-1.5 text-xs font-semibold rounded-xl',
@@ -106,7 +106,7 @@ export function Button({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 transition-colors duration-150 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {children}
     </button>
@@ -126,7 +126,7 @@ export function SegmentedControl<T extends string>({
 }) {
   return (
     <div
-      className={`inline-flex items-center p-1 rounded-xl bg-zinc-200/75 dark:bg-[#16161B] border border-zinc-200 dark:border-white/[0.08] ${className}`}
+      className={`inline-flex items-center p-1 rounded-xl bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.07] ${className}`}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -135,17 +135,17 @@ export function SegmentedControl<T extends string>({
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
               active
-                ? 'goltree-gold-btn text-white shadow-sm'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                ? 'goltree-gold-btn'
+                : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
             }`}
           >
             <span>{opt.label}</span>
             {opt.count !== undefined && (
               <span
                 className={`text-[11px] tabular-nums px-1.5 py-0.2 rounded-full ${
-                  active ? 'bg-black/20 text-white' : 'bg-zinc-300/60 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
+                  active ? 'bg-black/20 text-[#FAF9F6]' : 'bg-stone-300/70 dark:bg-white/[0.07] text-stone-600 dark:text-[#B5B2AA]'
                 }`}
               >
                 {opt.count}
@@ -169,18 +169,18 @@ export function Switch({
 }) {
   return (
     <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-      {label && <span className="text-sm text-zinc-700 dark:text-zinc-300">{label}</span>}
+      {label && <span className="text-sm text-stone-700 dark:text-[#D5D2CA]">{label}</span>}
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors duration-200 ${
-          checked ? 'bg-[#B5872A]' : 'bg-zinc-300 dark:bg-zinc-700'
+          checked ? 'bg-[#9A8050]' : 'bg-stone-300 dark:bg-[#2A2A32]'
         }`}
       >
         <span
-          className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
+          className={`inline-block h-5 w-5 rounded-full bg-[#FAF9F7] transition-transform duration-200 ${
             checked ? 'translate-x-5' : 'translate-x-0'
           }`}
         />
@@ -197,13 +197,13 @@ export function Badge({
   tone?: 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'cyan';
 }) {
   const tones = {
-    neutral: 'bg-zinc-100 dark:bg-white/[0.07] text-zinc-700 dark:text-zinc-300 border border-zinc-200/80 dark:border-white/[0.08]',
-    blue: 'bg-blue-500/12 text-blue-600 dark:text-blue-400 border border-blue-500/20',
-    green: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20',
-    amber: 'bg-[#C9972C]/15 text-[#B5872A] dark:text-[#E2B95B] border border-[#C9972C]/30',
-    red: 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-    violet: 'bg-violet-500/12 text-violet-600 dark:text-violet-400 border border-violet-500/20',
-    cyan: 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20',
+    neutral: 'bg-stone-200/70 dark:bg-white/[0.06] text-stone-700 dark:text-[#C4C1B8] border border-stone-300/70 dark:border-white/[0.07]',
+    blue: 'bg-[#6A8AB8]/14 text-[#425E85] dark:text-[#8AA6CF] border border-[#6A8AB8]/22',
+    green: 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896] border border-[#4DA37E]/22',
+    amber: 'bg-[#9E8453]/16 text-[#856D41] dark:text-[#C4A974] border border-[#9E8453]/28',
+    red: 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289] border border-[#C9626A]/22',
+    violet: 'bg-[#8B78B5]/14 text-[#5D4C80] dark:text-[#A898CC] border border-[#8B78B5]/22',
+    cyan: 'bg-[#6499A8]/14 text-[#3E6B78] dark:text-[#86B5C2] border border-[#6499A8]/22',
   };
   return (
     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${tones[tone]}`}>
@@ -224,10 +224,10 @@ export function PageHeader({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
           {title}
         </h1>
-        {subtitle && <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-stone-500 dark:text-[#98968F] mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -251,16 +251,16 @@ export function Drawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div onClick={onClose} className="fixed inset-0 bg-black/65 backdrop-blur-sm" />
-      <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#111114] h-full border-l border-zinc-200 dark:border-white/[0.08] shadow-2xl flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200/80 dark:border-white/[0.08]">
+      <div className="relative z-10 w-full max-w-md bg-[#FAF9F7] dark:bg-[#141418] h-full border-l border-stone-300/70 dark:border-white/[0.07] shadow-2xl flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-white/[0.07]">
           <div>
-            <h2 className="text-base font-bold text-zinc-900 dark:text-white">{title}</h2>
-            {subtitle && <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>}
+            <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">{title}</h2>
+            {subtitle && <p className="text-xs text-stone-500 dark:text-[#98968F] mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-full bg-zinc-100 dark:bg-white/[0.07] flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+            className="h-8 w-8 rounded-full bg-stone-200/70 dark:bg-white/[0.06] flex items-center justify-center text-stone-500 hover:text-stone-900 dark:hover:text-[#F1F0EC]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -286,13 +286,13 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div onClick={onClose} className="fixed inset-0 bg-black/70 backdrop-blur-sm" />
-      <div className="relative z-10 w-full max-w-lg bg-white dark:bg-[#111114] rounded-2xl border border-zinc-200 dark:border-white/[0.1] shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+      <div className="relative z-10 w-full max-w-lg bg-[#FAF9F7] dark:bg-[#141418] rounded-2xl border border-stone-300/70 dark:border-white/[0.08] shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-zinc-900 dark:text-white">{title}</h3>
+          <h3 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-full bg-zinc-100 dark:bg-white/[0.07] flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
+            className="h-8 w-8 rounded-full bg-stone-200/70 dark:bg-white/[0.06] flex items-center justify-center text-stone-500 hover:text-stone-900 dark:hover:text-[#F1F0EC]"
           >
             <X className="w-4 h-4" />
           </button>

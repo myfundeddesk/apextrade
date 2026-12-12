@@ -82,7 +82,7 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F7F7F9] dark:bg-[#09090B] text-zinc-900 dark:text-white relative px-4 py-8">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F2F1EE] dark:bg-[#0C0C0E] text-stone-900 dark:text-[#F1F0EC] relative px-4 py-8">
       {/* Top-Right Theme Toggle */}
       <button
         type="button"
@@ -94,13 +94,13 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
       </button>
 
       <div className="flex-1 flex items-center justify-center">
-        <div className="w-full max-w-[440px] bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.09] rounded-xl p-6 sm:p-8 shadow-2xl shadow-black/20">
+        <div className="w-full max-w-[440px] bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.07] rounded-xl p-6 sm:p-8 shadow-xl shadow-black/20">
           {/* Goltree Logo */}
           <div className="flex items-center justify-center gap-2.5 mb-7">
             <img src="/images/goltree-logo.png" alt="Goltree" className="h-9 w-9 object-contain" />
             <span className="text-[26px] font-bold tracking-tight leading-none">
-              <span className="text-zinc-900 dark:text-white">Gol</span>
-              <span className="text-[#C9972C]">tree</span>
+              <span className="text-stone-900 dark:text-[#F1F0EC]">Gol</span>
+              <span className="text-[#C2A773]">tree</span>
             </span>
           </div>
 

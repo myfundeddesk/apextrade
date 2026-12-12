@@ -3,31 +3,31 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f7f7f9;
-  --bg-surface: #ffffff;
-  --bg-surface-2: #f1f1f5;
-  --bg-glass: rgba(255, 255, 255, 0.88);
-  --border-hairline: rgba(24, 24, 27, 0.09);
-  --text-primary: #09090b;
-  --text-secondary: #52525b;
-  --goltree-gold: #b5872a;
-  --goltree-gold-bright: #d4a644;
-  --goltree-emerald: #10b981;
-  --goltree-rose: #ef4444;
+  --bg-canvas: #f2f1ee;
+  --bg-surface: #faf9f7;
+  --bg-surface-2: #eceae4;
+  --bg-glass: rgba(250, 249, 247, 0.92);
+  --border-hairline: rgba(28, 25, 23, 0.08);
+  --text-primary: #181715;
+  --text-secondary: #625f58;
+  --goltree-gold: #947a49;
+  --goltree-gold-bright: #b09561;
+  --goltree-emerald: #3b8c6b;
+  --goltree-rose: #b8545c;
 }
 
 .dark {
-  --bg-canvas: #09090b;
-  --bg-surface: #111114;
-  --bg-surface-2: #16161b;
-  --bg-glass: rgba(12, 12, 14, 0.88);
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --goltree-gold: #b5872a;
-  --goltree-gold-bright: #d4a644;
-  --goltree-emerald: #22c55e;
-  --goltree-rose: #ef4444;
+  --bg-canvas: #0c0c0e;
+  --bg-surface: #141418;
+  --bg-surface-2: #1a1a20;
+  --bg-glass: rgba(16, 16, 20, 0.92);
+  --border-hairline: rgba(255, 255, 255, 0.065);
+  --text-primary: #f1f0ec;
+  --text-secondary: #98968f;
+  --goltree-gold: #9e8453;
+  --goltree-gold-bright: #c2a773;
+  --goltree-emerald: #4da37e;
+  --goltree-rose: #c9626a;
 }
 
 @layer base {
@@ -48,54 +48,62 @@
 @layer utilities {
   .pill-header {
     background-color: var(--bg-glass);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--border-hairline);
   }
 
+  /* Velvety Matte Brushed Champagne-Bronze Account Card (Zero Gloss) */
   .goltree-gold-card {
-    background: linear-gradient(135deg, #c6a052 0%, #9b7320 42%, #7d5b16 78%, #63460e 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 32px -12px rgba(155, 115, 32, 0.45);
+    background: linear-gradient(145deg, #8b7449 0%, #715d39 54%, #57472b 100%);
+    border: 1px solid rgba(212, 186, 135, 0.18);
+    box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.75);
   }
 
+  /* Matte Anodized Gold Primary Button (No Specular Sheen) */
   .goltree-gold-btn {
-    background: linear-gradient(180deg, #b6892e 0%, #9c711c 100%);
-    color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    background: #9a8050;
+    color: #faf9f6;
+    border: 1px solid rgba(214, 190, 142, 0.22);
+    box-shadow: none;
   }
 
   .goltree-gold-btn:hover {
-    background: linear-gradient(180deg, #c59638 0%, #a97c22 100%);
+    background: #a88d5b;
   }
 
+  /* Matte Velvet Slate-Indigo Promo Card */
   .goltree-refer-card {
-    background: linear-gradient(110deg, #5b21ff 0%, #371b9e 58%, #1e164a 100%);
+    background: linear-gradient(135deg, #322c52 0%, #24203b 58%, #181624 100%);
+    border: 1px solid rgba(165, 154, 214, 0.14);
   }
 
+  /* Matte Espresso-Bronze Promo Card */
   .goltree-rewards-card {
-    background: linear-gradient(110deg, #be8152 0%, #6d472c 55%, #1d1420 100%);
+    background: linear-gradient(135deg, #524133 0%, #342921 56%, #1b1715 100%);
+    border: 1px solid rgba(196, 166, 124, 0.14);
   }
 
   .ios-group {
-    @apply bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl;
+    @apply bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl;
   }
 
   .ios-divider {
-    @apply divide-y divide-zinc-200/70 dark:divide-white/[0.06];
+    @apply divide-y divide-stone-200/80 dark:divide-white/[0.055];
   }
 
   .brand-gradient {
-    background: linear-gradient(135deg, #d4a644 0%, #b5872a 55%, #8b6318 100%);
+    background: linear-gradient(145deg, #9f8656 0%, #836c42 100%);
   }
 
   .gold-gradient {
-    background: linear-gradient(135deg, #d4a644 0%, #b5872a 55%, #8b6318 100%);
+    background: linear-gradient(145deg, #9f8656 0%, #836c42 100%);
   }
 
   .hero-mesh {
     background-image:
-      radial-gradient(at 20% 15%, rgba(201, 151, 44, 0.14) 0px, transparent 50%),
-      radial-gradient(at 80% 10%, rgba(91, 33, 255, 0.1) 0px, transparent 48%);
+      radial-gradient(at 20% 15%, rgba(158, 132, 83, 0.08) 0px, transparent 52%),
+      radial-gradient(at 80% 10%, rgba(72, 65, 108, 0.07) 0px, transparent 50%);
   }
 
   .tabular-nums {
@@ -121,10 +129,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.25);
+  background: rgba(152, 150, 143, 0.25);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 151, 44, 0.55);
+  background: rgba(158, 132, 83, 0.5);
 }

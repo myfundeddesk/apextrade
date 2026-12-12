@@ -60,8 +60,8 @@ export function GoltreeLogo({ compact = false }: { compact?: boolean }) {
       />
       {!compact && (
         <span className="text-[19px] font-bold tracking-tight leading-none">
-          <span className="text-zinc-900 dark:text-white">Gol</span>
-          <span className="text-[#C9972C]">tree</span>
+          <span className="text-stone-900 dark:text-[#F1F0EC]">Gol</span>
+          <span className="text-[#C2A773]">tree</span>
         </span>
       )}
     </span>
@@ -171,7 +171,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   const renderSidebarContent = (isMobile = false) => {
     const compact = collapsed && !isMobile;
     return (
-      <div className="flex flex-col h-full bg-white dark:bg-[#0C0C0F] text-[13px]">
+      <div className="flex flex-col h-full bg-[#FAF9F7] dark:bg-[#101014] text-[13px]">
         {/* Brand Header */}
         <div className={`h-14 flex items-center border-b border-zinc-200/80 dark:border-white/[0.06] ${compact ? 'justify-center px-2' : 'px-5 justify-between'}`}>
           <Link href="/pa/trading/accounts" className="flex items-center">
@@ -443,7 +443,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F7F7F9] dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100">
+    <div className="min-h-screen flex bg-[#F2F1EE] dark:bg-[#0C0C0E] text-stone-900 dark:text-[#F1F0EC]">
       {/* Desktop Left Sidebar */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 border-r border-zinc-200/80 dark:border-white/[0.07] sticky top-0 h-screen transition-all duration-200 ${
@@ -468,7 +468,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         {/* Goltree Top Bar */}
         <header
           ref={headerRef}
-          className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-white/[0.06] px-4 sm:px-6 flex items-center justify-between gap-3"
+          className="sticky top-0 z-30 h-14 bg-[#FAF9F7]/92 dark:bg-[#0C0C0E]/92 backdrop-blur-md border-b border-stone-300/70 dark:border-white/[0.06] px-4 sm:px-6 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2">
             <button
