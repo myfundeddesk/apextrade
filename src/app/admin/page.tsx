@@ -332,34 +332,34 @@ export default function AdminConsolePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#0A0D11] flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-[#8795A3]">
-        <div className="h-8 w-8 rounded-full border-2 border-[#2B3540] border-t-[#2bd391] animate-spin" />
-        <span className="text-xs font-medium">Booting ApexTrade Admin Console…</span>
+      <div className="min-h-screen bg-[#F7F7F9] dark:bg-[#09090B] flex flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400">
+        <div className="h-8 w-8 rounded-full border-2 border-zinc-700 border-t-[#C9972C] animate-spin" />
+        <span className="text-xs font-medium">Booting Goltree Admin Console…</span>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#0A0D11] flex items-center justify-center p-4">
-        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] p-8 text-center space-y-4 shadow-xl">
+      <div className="min-h-screen bg-[#F7F7F9] dark:bg-[#09090B] flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] p-8 text-center space-y-4 shadow-xl">
           <div className="h-12 w-12 rounded-2xl bg-[#F43F5E]/15 text-[#F43F5E] flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" />
           </div>
           <h1 className="text-lg font-bold">Admin Access Required</h1>
-          <p className="text-xs text-slate-500 dark:text-[#8795A3]">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {error || 'Sign in with an administrator account to access the command console.'}
           </p>
           <div className="flex justify-center gap-2 pt-2">
             <Link
               href="/login?next=/admin"
-              className="h-9 px-4 rounded-xl bg-[#2bd391] text-[#03140C] text-xs font-bold inline-flex items-center"
+              className="h-9 px-4 rounded-xl bg-[#C9972C] text-[#09090B] text-xs font-bold inline-flex items-center"
             >
               Sign in
             </Link>
             <Link
               href="/pa/trading/accounts"
-              className="h-9 px-4 rounded-xl border border-[#E6EBEF] dark:border-[#2B3540] text-xs font-semibold inline-flex items-center"
+              className="h-9 px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold inline-flex items-center"
             >
               Personal Area
             </Link>
@@ -376,22 +376,25 @@ export default function AdminConsolePage() {
   const renderSidebar = (isMobile = false) => {
     const mini = sidebarCollapsed && !isMobile;
     return (
-      <div className="flex flex-col h-full bg-white dark:bg-[#0D1116] border-r border-[#E6EBEF] dark:border-[#1F2730]">
+      <div className="flex flex-col h-full bg-white dark:bg-[#09090B] border-r border-zinc-200 dark:border-white/[0.08]">
         {/* Brand Header */}
         <div
-          className={`h-[60px] px-4 border-b border-[#E6EBEF] dark:border-[#1F2730] flex items-center gap-3 shrink-0 ${
+          className={`h-[60px] px-4 border-b border-zinc-200 dark:border-white/[0.08] flex items-center gap-3 shrink-0 ${
             mini ? 'justify-center px-0' : ''
           }`}
         >
-          <span className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#2bd391] to-[#0c9a63] text-[#03140C] font-extrabold text-sm flex items-center justify-center shrink-0 shadow-[0_4px_14px_rgba(43,211,145,0.28)]">
-            A
-          </span>
+          <img
+            src="/images/goltree-logo.png"
+            alt="Goltree"
+            className="h-8 w-8 object-contain shrink-0"
+          />
           {!mini && (
             <div className="min-w-0 flex-1">
               <div className="text-sm font-bold tracking-tight leading-tight truncate">
-                ApexTrade
+                <span className="text-zinc-900 dark:text-white">Gol</span>
+                <span className="text-[#C9972C]">tree</span>
               </div>
-              <div className="text-[11px] font-medium text-slate-500 dark:text-[#8795A3]">
+              <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                 Admin Console
               </div>
             </div>
@@ -415,7 +418,7 @@ export default function AdminConsolePage() {
               value={navFilter}
               onChange={(e) => setNavFilter(e.target.value)}
               placeholder="Filter menu…"
-              className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[#F5F7FA] dark:bg-[#161C23] border border-[#E6EBEF] dark:border-[#1F2730] text-xs outline-none focus:border-[#2bd391]"
+              className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-zinc-100 dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C9972C]"
             />
           )}
           {!isMobile && (
@@ -423,7 +426,7 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
               title={mini ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="h-8 w-8 shrink-0 rounded-lg bg-[#F5F7FA] dark:bg-[#161C23] border border-[#E6EBEF] dark:border-[#1F2730] flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              className="h-8 w-8 shrink-0 rounded-lg bg-zinc-100 dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
             >
               {mini ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
@@ -475,12 +478,12 @@ export default function AdminConsolePage() {
                         title={mini ? item.label : undefined}
                         className={`relative w-full flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${
                           active
-                            ? 'bg-[#2bd391]/12 text-slate-900 dark:text-white font-semibold'
-                            : 'text-slate-600 dark:text-[#B3BFCA] hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129]'
+                            ? 'bg-[#C9972C]/12 text-zinc-900 dark:text-white font-semibold'
+                            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05]'
                         } ${mini ? 'justify-center px-0' : ''}`}
                       >
                         {active && (
-                          <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#2bd391]" />
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#C9972C]" />
                         )}
                         <Icon className={`w-4 h-4 shrink-0 ${item.iconColor}`} />
                         {!mini && (
@@ -509,11 +512,11 @@ export default function AdminConsolePage() {
 
         {/* Admin Footer */}
         <div
-          className={`p-3 border-t border-[#E6EBEF] dark:border-[#1F2730] flex items-center gap-2.5 ${
+          className={`p-3 border-t border-zinc-200 dark:border-white/[0.08] flex items-center gap-2.5 ${
             mini ? 'justify-center' : ''
           }`}
         >
-          <span className="h-8 w-8 rounded-full bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391] font-bold text-xs flex items-center justify-center shrink-0">
+          <span className="h-8 w-8 rounded-full bg-[#C9972C]/15 text-[#C9972C] font-bold text-xs flex items-center justify-center shrink-0">
             {data.admin ? `${data.admin.firstName[0]}${data.admin.lastName[0]}` : 'AD'}
           </span>
           {!mini && (
@@ -532,7 +535,7 @@ export default function AdminConsolePage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F5F7FA] dark:bg-[#0A0D11] text-[#0E1620] dark:text-[#EDF2F6]">
+    <div className="min-h-screen flex bg-[#F7F7F9] dark:bg-[#09090B] text-zinc-900 dark:text-white">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
@@ -558,11 +561,11 @@ export default function AdminConsolePage() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Bar */}
-        <header className="sticky top-0 z-30 h-[60px] px-4 lg:px-7 bg-[#F5F7FA]/85 dark:bg-[#0A0D11]/85 backdrop-blur-md border-b border-[#E6EBEF] dark:border-[#1F2730] flex items-center gap-3">
+        <header className="sticky top-0 z-30 h-[60px] px-4 lg:px-7 bg-[#F7F7F9]/85 dark:bg-[#09090B]/85 backdrop-blur-md border-b border-zinc-200 dark:border-white/[0.08] flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="lg:hidden h-9 w-9 rounded-lg border border-[#E6EBEF] dark:border-[#2B3540] bg-white dark:bg-[#11161C] flex items-center justify-center shrink-0"
+            className="lg:hidden h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111114] flex items-center justify-center shrink-0"
             aria-label="Open menu"
           >
             <Menu className="w-4 h-4" />
@@ -570,7 +573,7 @@ export default function AdminConsolePage() {
 
           {/* Global / Search */}
           <div className="relative flex-1 max-w-lg">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchRef}
               type="search"
@@ -579,15 +582,15 @@ export default function AdminConsolePage() {
               onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
               onChange={(e) => setGlobalQuery(e.target.value)}
               placeholder="Search users, #accounts, TX refs, symbols…"
-              className="w-full h-9 pl-9 pr-10 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs outline-none focus:border-[#2bd391] shadow-xs"
+              className="w-full h-9 pl-9 pr-10 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C9972C] shadow-xs"
             />
-            <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-[#F5F7FA] dark:bg-[#161C23] border border-[#E6EBEF] dark:border-[#2B3540] font-mono text-[10px] text-slate-400">
+            <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#09090B] border border-zinc-200 dark:border-white/[0.08] font-mono text-[10px] text-zinc-400">
               /
             </kbd>
 
             {/* Live Search Dropdown */}
             {searchFocused && globalMatches && (
-              <div className="absolute left-0 right-0 top-[calc(100%+6px)] rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#2B3540] shadow-2xl max-h-96 overflow-y-auto z-40 py-2">
+              <div className="absolute left-0 right-0 top-[calc(100%+6px)] rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.1] shadow-2xl max-h-96 overflow-y-auto z-40 py-2">
                 {globalMatches.users.length === 0 &&
                 globalMatches.transactions.length === 0 &&
                 globalMatches.instruments.length === 0 ? (
@@ -609,7 +612,7 @@ export default function AdminConsolePage() {
                               setSelectedUserId(u.id);
                               setGlobalQuery('');
                             }}
-                            className="w-full text-left px-3.5 py-2 hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] flex items-center justify-between text-xs"
+                            className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
                             <div>
                               <div className="font-semibold">
@@ -637,7 +640,7 @@ export default function AdminConsolePage() {
                               setSection('treasury');
                               setGlobalQuery('');
                             }}
-                            className="w-full text-left px-3.5 py-2 hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] flex items-center justify-between text-xs"
+                            className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
                             <span className="font-mono font-semibold">
                               {t.reference} · {t.type}
@@ -662,7 +665,7 @@ export default function AdminConsolePage() {
                               setSection('instruments');
                               setGlobalQuery('');
                             }}
-                            className="w-full text-left px-3.5 py-2 hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] flex items-center justify-between text-xs"
+                            className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
                             <span className="font-bold">{i.symbol}</span>
                             <span className="text-[11px] text-slate-500">{i.name}</span>
@@ -678,7 +681,7 @@ export default function AdminConsolePage() {
 
           {/* Right Utilities */}
           <div className="ml-auto flex items-center gap-1.5 shrink-0">
-            <div className="hidden xl:flex items-center gap-2 px-2.5 h-8 rounded-lg bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-[11px] font-mono text-slate-500 dark:text-[#B3BFCA]">
+            <div className="hidden xl:flex items-center gap-2 px-2.5 h-8 rounded-lg bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
               <span className="h-2 w-2 rounded-full bg-[#2bd391] animate-pulse" title="Live 5s sync" />
               <span className="tabular-nums">{utcTime}</span>
             </div>
@@ -690,9 +693,9 @@ export default function AdminConsolePage() {
                 setPaletteQuery('');
               }}
               title="Command Palette (Ctrl+K)"
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-[11px] font-semibold hover:border-[#2bd391]"
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-semibold hover:border-[#C9972C]"
             >
-              <Command className="w-3 h-3 text-[#2bd391]" />
+              <Command className="w-3 h-3 text-[#C9972C]" />
               <span>K</span>
             </button>
 
@@ -700,7 +703,7 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => setCompact((c) => !c)}
               title="Toggle density"
-              className="hidden md:inline-flex items-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-[11px] font-semibold hover:border-[#3B82F6]"
+              className="hidden md:inline-flex items-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-semibold hover:border-[#C9972C]"
             >
               {compact ? 'Compact' : 'Comfortable'}
             </button>
@@ -709,19 +712,19 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => void load(true)}
               title="Refresh now"
-              className="h-8 w-8 rounded-lg bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] flex items-center justify-center hover:border-[#2bd391]"
+              className="h-8 w-8 rounded-lg bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C9972C]"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[#2bd391]' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[#C9972C]' : ''}`} />
             </button>
 
             <button
               type="button"
               onClick={toggleTheme}
               title="Switch light / dark theme"
-              className="h-8 w-8 rounded-lg bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] flex items-center justify-center hover:border-[#F59E0B]"
+              className="h-8 w-8 rounded-lg bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C9972C]"
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <Sun className="w-3.5 h-3.5 text-[#C9972C]" />
               ) : (
                 <Moon className="w-3.5 h-3.5 text-[#3B82F6]" />
               )}
@@ -851,7 +854,7 @@ export default function AdminConsolePage() {
                       key={kpi.label}
                       type="button"
                       onClick={() => setSection(kpi.target)}
-                      className={`text-left rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] ${kpi.borderHover} p-5 transition-all shadow-sm hover:-translate-y-0.5`}
+                      className={`text-left rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] ${kpi.borderHover} p-5 transition-all shadow-sm hover:-translate-y-0.5`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-500 dark:text-[#8795A3]">
@@ -877,12 +880,12 @@ export default function AdminConsolePage() {
               {/* Priority Queues + Quick Broadcast & System Health */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Actionable Priority Queues */}
-                <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] overflow-hidden shadow-sm">
-                  <div className="px-5 py-3.5 border-b border-[#E6EBEF] dark:border-[#1F2730] flex items-center justify-between">
+                <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+                  <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
                     <h2 className="text-sm font-bold">Actionable Priority Queues</h2>
-                    <span className="text-[11px] text-slate-500">Click to open workspace</span>
+                    <span className="text-[11px] text-zinc-500">Click to open workspace</span>
                   </div>
-                  <div className="divide-y divide-[#E6EBEF] dark:divide-[#1F2730]">
+                  <div className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
                     {[
                       {
                         label: 'Pending Deposits & Withdrawals',
@@ -918,7 +921,7 @@ export default function AdminConsolePage() {
                         key={q.label}
                         type="button"
                         onClick={() => setSection(q.target)}
-                        className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] transition-colors text-left"
+                        className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition-colors text-left"
                       >
                         <div>
                           <div className="text-xs font-bold">{q.label}</div>
@@ -941,10 +944,10 @@ export default function AdminConsolePage() {
                 <div className="lg:col-span-5 space-y-5">
                   <form
                     onSubmit={handleQuickBroadcast}
-                    className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] p-5 space-y-3 shadow-sm"
+                    className="rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3 shadow-sm"
                   >
                     <div className="flex items-center gap-2">
-                      <Megaphone className="w-4 h-4 text-[#8B5CF6]" />
+                      <Megaphone className="w-4 h-4 text-[#C9972C]" />
                       <h2 className="text-sm font-bold">Quick Global Broadcast</h2>
                     </div>
                     <input
@@ -953,7 +956,7 @@ export default function AdminConsolePage() {
                       value={quickBcTitle}
                       onChange={(e) => setQuickBcTitle(e.target.value)}
                       placeholder="Announcement title…"
-                      className="w-full h-9 px-3 rounded-xl bg-[#F5F7FA] dark:bg-[#0D1116] border border-[#E6EBEF] dark:border-[#2B3540] text-xs outline-none focus:border-[#8B5CF6]"
+                      className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#09090B] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C9972C]"
                     />
                     <textarea
                       rows={2}
@@ -961,44 +964,44 @@ export default function AdminConsolePage() {
                       value={quickBcBody}
                       onChange={(e) => setQuickBcBody(e.target.value)}
                       placeholder="Message pushed to all traders' notification bell…"
-                      className="w-full p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#0D1116] border border-[#E6EBEF] dark:border-[#2B3540] text-xs outline-none focus:border-[#8B5CF6]"
+                      className="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-[#09090B] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C9972C]"
                     />
                     <button
                       type="submit"
                       disabled={sendingQuickBc}
-                      className="w-full h-9 rounded-xl bg-[#8B5CF6] text-white text-xs font-bold hover:bg-[#7C3AED] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="w-full h-9 rounded-xl bg-[#C9972C] text-[#09090B] text-xs font-bold hover:bg-[#B8861E] flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {sendingQuickBc ? 'Broadcasting…' : `Broadcast to All (${data.stats.totalUsers})`}
                     </button>
                   </form>
 
-                  <div className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] p-5 space-y-2.5 shadow-sm">
+                  <div className="rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-2.5 shadow-sm">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#2bd391]" />
                       <h2 className="text-sm font-bold">System Health</h2>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#161C23]">
-                        <div className="text-[10px] text-slate-500">Instruments</div>
+                      <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#09090B]">
+                        <div className="text-[10px] text-zinc-500">Instruments</div>
                         <div className="font-mono font-bold text-[#0c9a63] dark:text-[#2bd391]">
                           {data.instruments.filter((i) => i.enabled).length} / {data.instruments.length} Active
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#161C23]">
-                        <div className="text-[10px] text-slate-500">Payment Rails</div>
+                      <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#09090B]">
+                        <div className="text-[10px] text-zinc-500">Payment Rails</div>
                         <div className="font-mono font-bold text-[#3B82F6]">
                           {data.paymentMethods.filter((p) => p.depositEnabled).length} / {data.paymentMethods.length} Online
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#161C23]">
-                        <div className="text-[10px] text-slate-500">Stop-Out / Margin Call</div>
+                      <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#09090B]">
+                        <div className="text-[10px] text-zinc-500">Stop-Out / Margin Call</div>
                         <div className="font-mono font-bold">
                           {String(data.settings['risk.stopOutLevel'] ?? 20)}% / {String(data.settings['risk.marginCallLevel'] ?? 60)}%
                         </div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-[#F5F7FA] dark:bg-[#161C23]">
-                        <div className="text-[10px] text-slate-500">Maintenance Mode</div>
+                      <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#09090B]">
+                        <div className="text-[10px] text-zinc-500">Maintenance Mode</div>
                         <div className={`font-bold ${data.settings['platform.maintenanceMode'] ? 'text-[#F43F5E]' : 'text-[#2bd391]'}`}>
                           {data.settings['platform.maintenanceMode'] ? 'ENABLED' : 'Normal'}
                         </div>
@@ -1030,13 +1033,13 @@ export default function AdminConsolePage() {
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Search name, email, or account #…"
-                    className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs outline-none focus:border-[#3B82F6]"
+                    className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C9972C]"
                   />
                 </div>
                 <select
                   value={userKycFilter}
                   onChange={(e) => setUserKycFilter(e.target.value)}
-                  className="h-9 px-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs font-semibold"
+                  className="h-9 px-3 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold"
                 >
                   <option value="ALL">All KYC</option>
                   <option value="APPROVED">KYC Approved</option>
@@ -1047,7 +1050,7 @@ export default function AdminConsolePage() {
                 <select
                   value={userRoleFilter}
                   onChange={(e) => setUserRoleFilter(e.target.value)}
-                  className="h-9 px-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs font-semibold"
+                  className="h-9 px-3 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold"
                 >
                   <option value="ALL">All Roles</option>
                   <option value="USER">USER</option>
@@ -1056,7 +1059,7 @@ export default function AdminConsolePage() {
                 <select
                   value={userStatusFilter}
                   onChange={(e) => setUserStatusFilter(e.target.value)}
-                  className="h-9 px-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs font-semibold"
+                  className="h-9 px-3 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold"
                 >
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">ACTIVE</option>
@@ -1064,10 +1067,10 @@ export default function AdminConsolePage() {
                 </select>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] overflow-hidden shadow-sm">
+              <div className="rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
-                    <thead className="bg-[#F5F7FA] dark:bg-[#161C23] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
+                    <thead className="bg-zinc-50 dark:bg-[#09090B] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                       <tr>
                         <th className="text-left px-4 py-2.5 font-semibold">Trader</th>
                         <th className="text-left px-4 py-2.5 font-semibold">Role / Status</th>
@@ -1083,7 +1086,7 @@ export default function AdminConsolePage() {
                         <tr
                           key={u.id}
                           onClick={() => setSelectedUserId(u.id)}
-                          className="cursor-pointer hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] transition-colors"
+                          className="cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition-colors"
                         >
                           <td className={`px-4 ${cellPy}`}>
                             <div className="font-bold">
@@ -1254,9 +1257,9 @@ export default function AdminConsolePage() {
             className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
             onClick={() => setPaletteOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#2B3540] shadow-2xl overflow-hidden">
-            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#E6EBEF] dark:border-[#1F2730]">
-              <Command className="w-4 h-4 text-[#2bd391]" />
+          <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.1] shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-zinc-200 dark:border-white/[0.08]">
+              <Command className="w-4 h-4 text-[#C9972C]" />
               <input
                 type="text"
                 autoFocus
@@ -1265,7 +1268,7 @@ export default function AdminConsolePage() {
                 placeholder="Jump to workspace, search user, or trigger action…"
                 className="flex-1 bg-transparent text-sm outline-none"
               />
-              <kbd className="px-1.5 py-0.5 rounded bg-[#F5F7FA] dark:bg-[#161C23] border border-[#E6EBEF] dark:border-[#2B3540] font-mono text-[10px] text-slate-400">
+              <kbd className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#09090B] border border-zinc-200 dark:border-white/[0.08] font-mono text-[10px] text-zinc-400">
                 ESC
               </kbd>
             </div>
@@ -1287,7 +1290,7 @@ export default function AdminConsolePage() {
                         setSection(i.id);
                         setPaletteOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] text-xs font-semibold"
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.05] text-xs font-semibold"
                     >
                       <Icon className={`w-4 h-4 ${i.iconColor}`} />
                       <span className="flex-1 text-left">Go to {i.label}</span>
@@ -1315,7 +1318,7 @@ export default function AdminConsolePage() {
                       a.fn();
                       setPaletteOpen(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] text-xs font-semibold text-[#3B82F6]"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.05] text-xs font-semibold text-[#3B82F6]"
                   >
                     <span>{a.label}</span>
                     <span className="text-[10px] text-slate-400">Action</span>
@@ -1341,7 +1344,7 @@ export default function AdminConsolePage() {
                         setSelectedUserId(u.id);
                         setPaletteOpen(false);
                       }}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129] text-xs"
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.05] text-xs"
                     >
                       <span className="font-semibold">
                         User 360: {u.firstName} {u.lastName} ({u.email})

@@ -157,7 +157,7 @@ function getCategoryStyle(category: string): {
 }
 
 function getSymbolBadgeLetters(symbol: string): string {
-  return symbol.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase() || 'AT';
+  return symbol.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase() || 'GT';
 }
 
 function getMarginLevelTone(level: number | null | undefined): string {
@@ -660,13 +660,13 @@ function WebTradingInner() {
             </div>
           </div>
         </div>
-        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#1A1F2E] text-zinc-500 dark:text-zinc-400 shrink-0">
+        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#18181B] text-zinc-500 dark:text-zinc-400 shrink-0">
           Spr {activeQuote ? activeQuote.spread.toFixed(activeQuote.digits) : '—'}
         </span>
       </div>
 
       {/* Order Type tabs */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#151924] border border-zinc-200/80 dark:border-white/[0.06]">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#09090B] border border-zinc-200/80 dark:border-white/[0.06]">
         {(['MARKET', 'LIMIT', 'STOP'] as const).map((t) => (
           <button
             key={t}
@@ -674,7 +674,7 @@ function WebTradingInner() {
             onClick={() => setOrderType(t)}
             className={`h-7 rounded-md text-xs font-semibold transition-all ${
               orderType === t
-                ? 'bg-[#3B82F6] text-white shadow-sm'
+                ? 'bg-[#C9972C] text-[#09090B] shadow-sm'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -691,7 +691,7 @@ function WebTradingInner() {
           className={`h-14 px-3 rounded-lg border text-left transition-all flex flex-col justify-center ${
             side === 'SELL'
               ? 'bg-[#F43F5E] border-[#F43F5E] text-white shadow-md shadow-[#F43F5E]/25'
-              : 'bg-zinc-50 dark:bg-[#151924] border-zinc-200 dark:border-white/[0.08] hover:border-[#F43F5E]/60'
+              : 'bg-zinc-50 dark:bg-[#09090B] border-zinc-200 dark:border-white/[0.08] hover:border-[#F43F5E]/60'
           }`}
         >
           <span
@@ -712,7 +712,7 @@ function WebTradingInner() {
           className={`h-14 px-3 rounded-lg border text-left transition-all flex flex-col justify-center ${
             side === 'BUY'
               ? 'bg-[#10B981] border-[#10B981] text-white shadow-md shadow-[#10B981]/25'
-              : 'bg-zinc-50 dark:bg-[#151924] border-zinc-200 dark:border-white/[0.08] hover:border-[#10B981]/60'
+              : 'bg-zinc-50 dark:bg-[#09090B] border-zinc-200 dark:border-white/[0.08] hover:border-[#10B981]/60'
           }`}
         >
           <span
@@ -744,7 +744,7 @@ function WebTradingInner() {
               {(parsedVol * estContractSize).toLocaleString()} units
             </span>
           </div>
-          <div className="flex items-center h-9 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#151924] overflow-hidden focus-within:border-[#3B82F6]">
+          <div className="flex items-center h-9 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#09090B] overflow-hidden focus-within:border-[#C9972C]">
             <button
               type="button"
               onClick={() => stepVolume(-0.01)}
@@ -778,8 +778,8 @@ function WebTradingInner() {
                 onClick={() => setVolume(preset)}
                 className={`h-6 rounded text-[11px] font-mono font-semibold transition-colors ${
                   volume === preset
-                    ? 'bg-[#3B82F6] text-white'
-                    : 'bg-zinc-100 dark:bg-[#151924] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/[0.1]'
+                    ? 'bg-[#C9972C] text-[#09090B]'
+                    : 'bg-zinc-100 dark:bg-[#09090B] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/[0.1]'
                 }`}
               >
                 {preset}
@@ -801,7 +801,7 @@ function WebTradingInner() {
               value={triggerPrice}
               onChange={(e) => setTriggerPrice(e.target.value)}
               placeholder={activeQuote ? activeQuote.mid.toFixed(activeQuote.digits) : '0.00'}
-              className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#151924] text-sm font-mono tabular-nums outline-none focus:border-[#3B82F6]"
+              className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#09090B] text-sm font-mono tabular-nums outline-none focus:border-[#C9972C]"
             />
           </div>
         )}
@@ -816,7 +816,7 @@ function WebTradingInner() {
               value={stopLoss}
               onChange={(e) => setStopLoss(e.target.value)}
               placeholder="Optional"
-              className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#151924] text-xs font-mono tabular-nums outline-none focus:border-[#F43F5E]"
+              className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#09090B] text-xs font-mono tabular-nums outline-none focus:border-[#F43F5E]"
             />
           </div>
           <div className="space-y-1">
@@ -827,13 +827,13 @@ function WebTradingInner() {
               value={takeProfit}
               onChange={(e) => setTakeProfit(e.target.value)}
               placeholder="Optional"
-              className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#151924] text-xs font-mono tabular-nums outline-none focus:border-[#10B981]"
+              className="w-full h-9 px-2.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#09090B] text-xs font-mono tabular-nums outline-none focus:border-[#10B981]"
             />
           </div>
         </div>
 
         {/* Live Pre-Trade Margin & Risk/Reward Summary */}
-        <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06] space-y-1.5 text-[11px] tabular-nums">
+        <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06] space-y-1.5 text-[11px] tabular-nums">
           <div className="flex items-center justify-between">
             <span className="text-zinc-500 dark:text-zinc-400">Est. Margin</span>
             <span className="font-mono font-semibold">{formatUsdCents(estMarginCents)}</span>
@@ -844,7 +844,7 @@ function WebTradingInner() {
           </div>
           <div className="flex items-center justify-between">
             <span className="text-zinc-500 dark:text-zinc-400">Leverage</span>
-            <span className="font-mono font-semibold text-[#3B82F6]">
+            <span className="font-mono font-semibold text-[#C9972C]">
               1:{selectedAccount?.leverage ?? 500}
             </span>
           </div>
@@ -903,7 +903,7 @@ function WebTradingInner() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter symbols..."
-            className="w-full h-8 pl-8 pr-3 rounded-md bg-zinc-100 dark:bg-[#151924] border border-transparent focus:border-[#3B82F6] text-xs outline-none"
+            className="w-full h-8 pl-8 pr-3 rounded-md bg-zinc-100 dark:bg-[#09090B] border border-transparent focus:border-[#C9972C] text-xs outline-none"
           />
         </div>
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -916,8 +916,8 @@ function WebTradingInner() {
                 onClick={() => setCategory(cat)}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 transition-colors ${
                   active
-                    ? 'bg-[#3B82F6] text-white'
-                    : 'bg-zinc-100 dark:bg-[#151924] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    ? 'bg-[#C9972C] text-[#09090B]'
+                    : 'bg-zinc-100 dark:bg-[#09090B] text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
                 {cat === 'ALL' ? 'All' : cat}
@@ -948,7 +948,7 @@ function WebTradingInner() {
               onClick={() => selectSymbol(q.symbol)}
               className={`w-full grid grid-cols-[minmax(0,1fr)_68px_68px_52px] gap-1 items-center px-2.5 py-2 text-left transition-colors ${
                 selected
-                  ? 'bg-[#3B82F6]/12 dark:bg-[#3B82F6]/20'
+                  ? 'bg-[#C9972C]/12 dark:bg-[#C9972C]/15'
                   : 'hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]'
               }`}
             >
@@ -982,7 +982,7 @@ function WebTradingInner() {
 
       {/* Selected Instrument Detail Footer (MyFundedDesk .det style) */}
       {activeQuote && (
-        <div className="p-3 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-[#111520] shrink-0">
+        <div className="p-3 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50/70 dark:bg-[#09090B] shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span
@@ -1040,19 +1040,19 @@ function WebTradingInner() {
       {activeQuote ? (
         <>
           <div className="grid grid-cols-3 gap-1.5 text-center">
-            <div className="p-2 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06]">
+            <div className="p-2 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06]">
               <div className="text-[10px] text-zinc-500">Day High</div>
               <div className="text-xs font-mono font-bold text-[#10B981] tabular-nums mt-0.5">
                 {activeQuote.high !== null ? activeQuote.high.toFixed(activeQuote.digits) : '—'}
               </div>
             </div>
-            <div className="p-2 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06]">
+            <div className="p-2 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06]">
               <div className="text-[10px] text-zinc-500">Spread</div>
-              <div className="text-xs font-mono font-bold text-[#F59E0B] tabular-nums mt-0.5">
+              <div className="text-xs font-mono font-bold text-[#C9972C] tabular-nums mt-0.5">
                 {activeQuote.spread.toFixed(activeQuote.digits)}
               </div>
             </div>
-            <div className="p-2 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06]">
+            <div className="p-2 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06]">
               <div className="text-[10px] text-zinc-500">Day Low</div>
               <div className="text-xs font-mono font-bold text-[#F43F5E] tabular-nums mt-0.5">
                 {activeQuote.low !== null ? activeQuote.low.toFixed(activeQuote.digits) : '—'}
@@ -1099,7 +1099,7 @@ function WebTradingInner() {
             ))}
 
             {/* Mid Spread Divider */}
-            <div className="my-1.5 py-1.5 px-2 rounded-md bg-zinc-100 dark:bg-[#151924] flex items-center justify-between border border-zinc-200/80 dark:border-white/[0.06]">
+            <div className="my-1.5 py-1.5 px-2 rounded-md bg-zinc-100 dark:bg-[#09090B] flex items-center justify-between border border-zinc-200/80 dark:border-white/[0.06]">
               <span className="text-xs font-bold">
                 {activeQuote.mid.toFixed(activeQuote.digits)}
               </span>
@@ -1139,7 +1139,7 @@ function WebTradingInner() {
       <div className="p-3 space-y-4">
         {selectedAccount ? (
           <>
-            <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06] space-y-2">
+            <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">#{selectedAccount.number}</span>
                 <span
@@ -1188,7 +1188,7 @@ function WebTradingInner() {
               <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                 Trading Conditions
               </div>
-              <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06] space-y-1.5 tabular-nums">
+              <div className="p-2.5 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06] space-y-1.5 tabular-nums">
                 <div className="flex justify-between">
                   <span className="text-zinc-500">Max Leverage</span>
                   <span className="font-mono font-semibold">1:{selectedAccount.leverage}</span>
@@ -1226,7 +1226,7 @@ function WebTradingInner() {
                 Open Exposure ({exposureBySymbol.length})
               </div>
               {exposureBySymbol.length === 0 ? (
-                <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#151924] text-xs text-zinc-500 text-center">
+                <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#09090B] text-xs text-zinc-500 text-center">
                   No active market exposure.
                 </div>
               ) : (
@@ -1234,7 +1234,7 @@ function WebTradingInner() {
                   {exposureBySymbol.map((ex) => (
                     <div
                       key={ex.symbol}
-                      className="p-2 rounded-lg bg-zinc-50 dark:bg-[#151924] border border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between text-xs"
+                      className="p-2 rounded-lg bg-zinc-50 dark:bg-[#09090B] border border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between text-xs"
                     >
                       <div>
                         <div className="font-bold">{ex.symbol}</div>
@@ -1282,7 +1282,7 @@ function WebTradingInner() {
     <div className="flex-1 min-h-0 overflow-auto">
       {blotterTab === 'OPEN' && (
         <table className="w-full text-left border-collapse text-xs">
-          <thead className="sticky top-0 z-10 bg-white dark:bg-[#0D1017]">
+          <thead className="sticky top-0 z-10 bg-white dark:bg-[#111114]">
             <tr className="border-b border-zinc-200 dark:border-white/[0.07] text-[10px] uppercase tracking-wider text-zinc-400">
               <th className="py-2 px-3 font-semibold">Ticket</th>
               <th className="py-2 px-2 font-semibold">Symbol</th>
@@ -1315,7 +1315,7 @@ function WebTradingInner() {
                     <button
                       type="button"
                       onClick={() => selectSymbol(p.symbol)}
-                      className="font-bold hover:text-[#3B82F6] transition-colors"
+                      className="font-bold hover:text-[#C9972C] transition-colors"
                     >
                       {p.symbol}
                     </button>
@@ -1383,7 +1383,7 @@ function WebTradingInner() {
 
       {blotterTab === 'PENDING' && (
         <table className="w-full text-left border-collapse text-xs">
-          <thead className="sticky top-0 z-10 bg-white dark:bg-[#0D1017]">
+          <thead className="sticky top-0 z-10 bg-white dark:bg-[#111114]">
             <tr className="border-b border-zinc-200 dark:border-white/[0.07] text-[10px] uppercase tracking-wider text-zinc-400">
               <th className="py-2 px-3 font-semibold">Ticket</th>
               <th className="py-2 px-2 font-semibold">Symbol</th>
@@ -1442,7 +1442,7 @@ function WebTradingInner() {
 
       {blotterTab === 'HISTORY' && (
         <table className="w-full text-left border-collapse text-xs">
-          <thead className="sticky top-0 z-10 bg-white dark:bg-[#0D1017]">
+          <thead className="sticky top-0 z-10 bg-white dark:bg-[#111114]">
             <tr className="border-b border-zinc-200 dark:border-white/[0.07] text-[10px] uppercase tracking-wider text-zinc-400">
               <th className="py-2 px-3 font-semibold">Ticket</th>
               <th className="py-2 px-2 font-semibold">Symbol</th>
@@ -1545,7 +1545,7 @@ function WebTradingInner() {
             {
               label: 'Account Type',
               value: ACCOUNT_TYPES[accountType].name,
-              cls: 'text-[#3B82F6]',
+              cls: 'text-[#C9972C]',
             },
             {
               label: 'Mode',
@@ -1586,9 +1586,9 @@ function WebTradingInner() {
   );
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-zinc-200 dark:bg-[#1A1D24] text-zinc-900 dark:text-[#E6E8EE] gap-1 overflow-hidden select-none">
+    <div className="fixed inset-0 flex flex-col bg-zinc-200 dark:bg-[#09090B] text-zinc-900 dark:text-[#E6E8EE] gap-1 overflow-hidden select-none">
       {/* ===== Compact 44px Top Terminal Header ===== */}
-      <header className="h-11 shrink-0 bg-white dark:bg-[#0D1017] px-2 flex items-center justify-between gap-1.5 border-b border-zinc-200/80 dark:border-white/[0.06] z-30 min-w-0">
+      <header className="h-11 shrink-0 bg-white dark:bg-[#111114] px-2 flex items-center justify-between gap-1.5 border-b border-zinc-200/80 dark:border-white/[0.06] z-30 min-w-0">
         {/* Left: Brand + Admin + Active Symbol */}
         <div className="flex items-center gap-1.5 min-w-0">
           <Link
@@ -1596,11 +1596,10 @@ function WebTradingInner() {
             className="h-8 px-1.5 rounded-md hover:bg-zinc-100 dark:hover:bg-white/[0.07] flex items-center gap-2 shrink-0 transition-colors"
             title="Back to Personal Area"
           >
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#10B981] via-[#2BD391] to-[#06B6D4] text-[#041510] font-black text-xs flex items-center justify-center shadow-sm">
-              AT
-            </span>
+            <img src="/images/goltree-logo.png" alt="Goltree" className="h-6 w-6 object-contain" />
             <span className="hidden xl:inline text-sm font-bold tracking-tight">
-              Apex<span className="text-[#10B981]">Trade</span>
+              <span className="text-zinc-900 dark:text-white">Gol</span>
+              <span className="text-[#C9972C]">tree</span>
             </span>
           </Link>
 
@@ -1699,7 +1698,7 @@ function WebTradingInner() {
                   {activeQuote.bid.toFixed(activeQuote.digits)}
                 </span>
               </button>
-              <div className="px-1.5 bg-zinc-100 dark:bg-[#151924] text-zinc-500 dark:text-zinc-400 text-[10px] font-mono font-semibold flex items-center tabular-nums">
+              <div className="px-1.5 bg-zinc-100 dark:bg-[#09090B] text-zinc-500 dark:text-zinc-400 text-[10px] font-mono font-semibold flex items-center tabular-nums">
                 {activeQuote.spread.toFixed(activeQuote.digits)}
               </div>
               <button
@@ -1723,7 +1722,7 @@ function WebTradingInner() {
           {authRequired ? (
             <Link
               href="/login?next=/webtrading"
-              className="h-8 px-3 rounded-md bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold inline-flex items-center"
+              className="h-8 px-3 rounded-md bg-[#C9972C] hover:bg-[#B8861E] text-[#09090B] text-xs font-bold inline-flex items-center"
             >
               Sign in
             </Link>
@@ -1732,7 +1731,7 @@ function WebTradingInner() {
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((o) => !o)}
-                className="h-8 px-2 rounded-md bg-zinc-100 dark:bg-[#151924] hover:bg-zinc-200/80 dark:hover:bg-white/[0.1] border border-zinc-200/80 dark:border-white/[0.08] flex items-center gap-1.5 text-xs transition-colors"
+                className="h-8 px-2 rounded-md bg-zinc-100 dark:bg-[#09090B] hover:bg-zinc-200/80 dark:hover:bg-white/[0.1] border border-zinc-200/80 dark:border-white/[0.08] flex items-center gap-1.5 text-xs transition-colors"
               >
                 {selectedAccount && (
                   <span
@@ -1759,7 +1758,7 @@ function WebTradingInner() {
               </button>
 
               {accountMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-[#131722] border border-zinc-200 dark:border-white/[0.1] shadow-xl p-1.5 z-50">
+                <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.1] shadow-xl p-1.5 z-50">
                   <div className="px-2.5 py-1.5 flex items-center justify-between border-b border-zinc-100 dark:border-white/[0.06] mb-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                       Trading Accounts
@@ -1786,7 +1785,7 @@ function WebTradingInner() {
                           }}
                           className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between transition-colors ${
                             active
-                              ? 'bg-[#3B82F6]/15 text-[#3B82F6]'
+                              ? 'bg-[#C9972C]/15 text-[#C9972C]'
                               : 'hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
                           }`}
                         >
@@ -1813,7 +1812,7 @@ function WebTradingInner() {
                                 hide: hideBalance,
                               })}
                             </span>
-                            {active && <Check className="w-3.5 h-3.5 text-[#3B82F6]" />}
+                            {active && <Check className="w-3.5 h-3.5 text-[#C9972C]" />}
                           </div>
                         </button>
                       );
@@ -1862,9 +1861,9 @@ function WebTradingInner() {
 
           <Link
             href="/pa/trading/accounts"
-            className="hidden lg:inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-zinc-100 dark:bg-[#151924] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-xs font-semibold"
+            className="hidden lg:inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-zinc-100 dark:bg-[#09090B] hover:bg-zinc-200 dark:hover:bg-white/[0.1] text-xs font-semibold"
           >
-            <LayoutDashboard className="w-3.5 h-3.5 text-[#10B981]" />
+            <LayoutDashboard className="w-3.5 h-3.5 text-[#C9972C]" />
             <span>PA</span>
           </Link>
 
@@ -1879,7 +1878,7 @@ function WebTradingInner() {
               <Menu className="w-4 h-4" />
             </button>
             {mobileMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#131722] border border-zinc-200 dark:border-white/[0.1] shadow-xl p-1.5 z-50 space-y-1 text-xs">
+              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.1] shadow-xl p-1.5 z-50 space-y-1 text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -1948,7 +1947,7 @@ function WebTradingInner() {
           <main
             className={`${
               mobileTab === 'chart' ? 'flex' : 'hidden'
-            } lg:flex flex-1 min-h-0 bg-white dark:bg-[#0D1017] relative overflow-hidden flex-col`}
+            } lg:flex flex-1 min-h-0 bg-white dark:bg-[#111114] relative overflow-hidden flex-col`}
           >
             <div className="relative flex-1 min-h-0 w-full">
               <TradingViewChart
@@ -1997,7 +1996,7 @@ function WebTradingInner() {
           <div
             className={`${
               mobileTab === 'watchlist' ? 'flex' : 'hidden'
-            } lg:hidden flex-1 min-h-0 bg-white dark:bg-[#0D1017] flex-col overflow-hidden`}
+            } lg:hidden flex-1 min-h-0 bg-white dark:bg-[#111114] flex-col overflow-hidden`}
           >
             {renderWatchlist()}
           </div>
@@ -2006,7 +2005,7 @@ function WebTradingInner() {
           <div
             className={`${
               mobileTab === 'order' ? 'flex' : 'hidden'
-            } lg:hidden flex-1 min-h-0 bg-white dark:bg-[#0D1017] flex-col overflow-y-auto`}
+            } lg:hidden flex-1 min-h-0 bg-white dark:bg-[#111114] flex-col overflow-y-auto`}
           >
             {renderOrderTicket()}
           </div>
@@ -2015,7 +2014,7 @@ function WebTradingInner() {
           <section
             className={`${
               mobileTab === 'positions' ? 'flex flex-1 min-h-0' : 'hidden'
-            } lg:flex lg:flex-none flex-col bg-white dark:bg-[#0D1017] overflow-hidden transition-all ${
+            } lg:flex lg:flex-none flex-col bg-white dark:bg-[#111114] overflow-hidden transition-all ${
               blotterOpen ? 'lg:h-[235px]' : 'lg:h-9'
             }`}
             aria-label="Account manager"
@@ -2043,7 +2042,7 @@ function WebTradingInner() {
                       }}
                       className={`h-7 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                         active
-                          ? 'bg-[#3B82F6]/15 text-[#3B82F6]'
+                          ? 'bg-[#C9972C]/15 text-[#C9972C]'
                           : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.06] hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
@@ -2052,7 +2051,7 @@ function WebTradingInner() {
                         <span
                           className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                             active
-                              ? 'bg-[#3B82F6] text-white'
+                              ? 'bg-[#C9972C] text-[#09090B]'
                               : 'bg-zinc-200 dark:bg-white/[0.1] text-zinc-600 dark:text-zinc-300'
                           }`}
                         >
@@ -2137,7 +2136,7 @@ function WebTradingInner() {
 
             {/* Mobile Metrics Strip inside Positions View */}
             {selectedAccount && (
-              <div className="lg:hidden grid grid-cols-3 gap-2 px-3 py-2 bg-zinc-50 dark:bg-[#111520] border-b border-zinc-200 dark:border-white/[0.06] text-[11px] font-mono tabular-nums shrink-0">
+              <div className="lg:hidden grid grid-cols-3 gap-2 px-3 py-2 bg-zinc-50 dark:bg-[#09090B] border-b border-zinc-200 dark:border-white/[0.06] text-[11px] font-mono tabular-nums shrink-0">
                 <div>
                   <div className="text-[10px] text-zinc-400">Equity</div>
                   <div className="font-bold">
@@ -2174,7 +2173,7 @@ function WebTradingInner() {
 
         {/* ===== Desktop Collapsible Right Side Panel (320px - 360px) ===== */}
         {sideTab && (
-          <aside className="hidden lg:flex w-[330px] xl:w-[356px] shrink-0 bg-white dark:bg-[#0D1017] flex-col min-h-0 overflow-hidden">
+          <aside className="hidden lg:flex w-[330px] xl:w-[356px] shrink-0 bg-white dark:bg-[#111114] flex-col min-h-0 overflow-hidden">
             {/* Panel Header */}
             <div className="h-10 px-3 border-b border-zinc-200 dark:border-white/[0.07] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
@@ -2225,7 +2224,7 @@ function WebTradingInner() {
 
         {/* ===== Desktop 46px Right Icon Rail (.side-strip) ===== */}
         <nav
-          className="hidden lg:flex w-[46px] shrink-0 bg-white dark:bg-[#0D1017] flex-col items-center py-2 gap-1.5"
+          className="hidden lg:flex w-[46px] shrink-0 bg-white dark:bg-[#111114] flex-col items-center py-2 gap-1.5"
           aria-label="Terminal side panels"
         >
           {(
@@ -2234,29 +2233,29 @@ function WebTradingInner() {
                 id: 'watchlist' as const,
                 label: 'Watchlist',
                 icon: List,
-                activeCls: 'bg-[#3B82F6]/15 text-[#3B82F6]',
-                barCls: 'bg-[#3B82F6]',
+                activeCls: 'bg-[#C9972C]/15 text-[#C9972C]',
+                barCls: 'bg-[#C9972C]',
               },
               {
                 id: 'order' as const,
                 label: 'Order Ticket',
                 icon: SlidersHorizontal,
-                activeCls: 'bg-[#10B981]/15 text-[#10B981]',
-                barCls: 'bg-[#10B981]',
+                activeCls: 'bg-[#C9972C]/15 text-[#C9972C]',
+                barCls: 'bg-[#C9972C]',
               },
               {
                 id: 'depth' as const,
                 label: 'Depth / Order Book',
                 icon: BarChart3,
-                activeCls: 'bg-[#F59E0B]/15 text-[#F59E0B]',
-                barCls: 'bg-[#F59E0B]',
+                activeCls: 'bg-[#C9972C]/15 text-[#C9972C]',
+                barCls: 'bg-[#C9972C]',
               },
               {
                 id: 'rules' as const,
                 label: 'Account Rules',
                 icon: ShieldCheck,
-                activeCls: 'bg-[#8B5CF6]/15 text-[#8B5CF6]',
-                barCls: 'bg-[#8B5CF6]',
+                activeCls: 'bg-[#C9972C]/15 text-[#C9972C]',
+                barCls: 'bg-[#C9972C]',
               },
             ] as const
           ).map((item) => {
@@ -2293,13 +2292,13 @@ function WebTradingInner() {
             title="Toggle Account Manager"
             className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
               blotterOpen
-                ? 'bg-[#10B981]/15 text-[#10B981]'
+                ? 'bg-[#C9972C]/15 text-[#C9972C]'
                 : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.07]'
             }`}
           >
             <Briefcase className="w-[18px] h-[18px]" />
             {openPositions.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#10B981] text-white text-[9px] font-bold flex items-center justify-center">
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C9972C] text-[#09090B] text-[9px] font-bold flex items-center justify-center">
                 {openPositions.length}
               </span>
             )}
@@ -2309,7 +2308,7 @@ function WebTradingInner() {
 
       {/* ===== Native Mobile Fixed 4-Tab Bar (< lg) ===== */}
       <nav
-        className="lg:hidden shrink-0 h-14 bg-white dark:bg-[#0D1017] border-t border-zinc-200 dark:border-white/[0.08] grid grid-cols-4 pb-[env(safe-area-inset-bottom,0px)] z-30"
+        className="lg:hidden shrink-0 h-14 bg-white dark:bg-[#111114] border-t border-zinc-200 dark:border-white/[0.08] grid grid-cols-4 pb-[env(safe-area-inset-bottom,0px)] z-30"
         aria-label="Mobile terminal navigation"
       >
         {(
@@ -2328,13 +2327,13 @@ function WebTradingInner() {
               type="button"
               onClick={() => setMobileTab(tab.id)}
               className={`relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
-                active ? 'text-[#10B981]' : 'text-zinc-500 dark:text-zinc-400'
+                active ? 'text-[#C9972C]' : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
               <span className="relative">
                 <Icon className="w-5 h-5" />
                 {tab.badge > 0 && (
-                  <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#10B981] text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C9972C] text-[#09090B] text-[9px] font-bold flex items-center justify-center">
                     {tab.badge}
                   </span>
                 )}
@@ -2386,7 +2385,7 @@ function WebTradingInner() {
               value={modalSearchQuery}
               onChange={(e) => setModalSearchQuery(e.target.value)}
               placeholder="Search BTCUSD, EURUSD, XAUUSD, US500..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.1] text-sm outline-none focus:border-[#3B82F6]"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.1] text-sm outline-none focus:border-[#C9972C]"
             />
           </div>
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -2397,7 +2396,7 @@ function WebTradingInner() {
                 onClick={() => setModalSearchCat(cat)}
                 className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 transition-colors ${
                   modalSearchCat === cat
-                    ? 'bg-[#3B82F6] text-white'
+                    ? 'bg-[#C9972C] text-[#09090B]'
                     : 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-500'
                 }`}
               >
@@ -2416,7 +2415,7 @@ function WebTradingInner() {
                   onClick={() => selectSymbol(q.symbol)}
                   className={`w-full py-2.5 px-2 rounded-lg flex items-center justify-between text-left transition-colors ${
                     q.symbol === activeSymbol
-                      ? 'bg-[#3B82F6]/12'
+                      ? 'bg-[#C9972C]/12'
                       : 'hover:bg-zinc-100 dark:hover:bg-white/[0.05]'
                   }`}
                 >
@@ -2495,10 +2494,10 @@ export default function WebTradingPage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 bg-zinc-100 dark:bg-[#0D1017] flex items-center justify-center">
+        <div className="fixed inset-0 bg-zinc-100 dark:bg-[#09090B] flex items-center justify-center">
           <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500">
-            <Activity className="w-4 h-4 text-[#10B981] animate-pulse" />
-            Loading ApexTrade Terminal…
+            <Activity className="w-4 h-4 text-[#C9972C] animate-pulse" />
+            Loading Goltree Terminal…
           </div>
         </div>
       }

@@ -1,861 +1,739 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Activity,
-  ArrowDownLeft,
+  ArrowDownCircle,
+  ArrowRight,
   ArrowUpRight,
   CandlestickChart,
-  Coins,
-  Crown,
-  Flame,
-  Layers,
-  LayoutGrid,
-  List,
+  Eye,
+  EyeOff,
+  MoreVertical,
   Plus,
-  RotateCcw,
-  Settings2,
-  Shield,
-  SlidersHorizontal,
-  Sparkles,
+  TrendingDown,
   TrendingUp,
-  Wallet,
-  Zap,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
-import {
-  Badge,
-  Button,
-  Card,
-  Drawer,
-  IconBadge,
-  Modal,
-  PageHeader,
-  SegmentedControl,
-  type IconTone,
-} from '@/components/ui/AppleUI';
-import { ACCOUNT_TYPES, LEVERAGE_OPTIONS, type AccountMode, type AccountType } from '@/lib/types';
+import { Button, Drawer } from '@/components/ui/AppleUI';
 
-interface AccountMetrics {
-  balanceCents: number;
-  equityCents: number;
-  floatingCents: number;
-  usedMarginCents: number;
-  freeMarginCents: number;
-  marginLevel: number | null;
-}
-
-interface TradingAccountItem {
+interface AccountRow {
   id: string;
-  number: number;
-  type: AccountType;
-  mode: AccountMode;
-  status: 'ACTIVE' | 'ARCHIVED';
+  accountNumber: string;
+  label: string;
+  mode: 'REAL' | 'DEMO';
+  accountType: string;
+  platform: string;
+  currency: string;
   leverage: number;
-  balanceCents: number;
-  nickname: string | null;
-  createdAt: string;
-  updatedAt: string;
-  metrics: AccountMetrics;
+  status: string;
+  serverName: string;
+  metrics: {
+    balanceCents: number;
+    equityCents: number;
+    floatingPnlCents: number;
+    marginUsedCents: number;
+    freeMarginCents: number;
+    marginLevelPct: number | null;
+    openPositionsCount: number;
+  };
 }
 
-interface MeResponse {
-  wallet?: { balanceCents: number; currency: string };
+interface QuoteRow {
+  symbol: string;
+  name: string;
+  category: string;
+  bid: number;
+  ask: number;
+  digits: number;
+  changePct24h: number;
 }
 
-interface OrdersCountResponse {
-  openPositions?: { id: string; profitCents: number }[];
+interface PositionRow {
+  id: string;
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  volumeLots: number;
+  openPrice: number;
+  currentPrice?: number;
+  floatingPnlCents?: number;
+  accountId: string;
 }
 
-type TabKey = 'REAL' | 'DEMO' | 'ARCHIVED';
-type SortKey = 'NEWEST' | 'OLDEST' | 'BALANCE';
-type ViewMode = 'GRID' | 'LIST';
+function AssetIconBadge({ symbol, category }: { symbol: string; category: string }) {
+  const colors: Record<string, { bg: string; fg: string; label: string }> = {
+    XAUUSD: { bg: 'bg-amber-500', fg: 'text-black', label: 'Au' },
+    BTCUSD: { bg: 'bg-orange-500', fg: 'text-white', label: '₿' },
+    ETHUSD: { bg: 'bg-indigo-500', fg: 'text-white', label: 'Ξ' },
+    AUDUSD: { bg: 'bg-rose-600', fg: 'text-white', label: 'AU' },
+    EURUSD: { bg: 'bg-blue-600', fg: 'text-white', label: 'EU' },
+    GBPUSD: { bg: 'bg-violet-600', fg: 'text-white', label: 'GB' },
+    USDJPY: { bg: 'bg-red-500', fg: 'text-white', label: 'JP' },
+    SOLUSD: { bg: 'bg-teal-500', fg: 'text-black', label: 'SO' },
+  };
+  const preset = colors[symbol] || {
+    bg:
+      category === 'CRYPTO'
+        ? 'bg-orange-500'
+        : category === 'METALS'
+        ? 'bg-amber-500'
+        : category === 'INDICES'
+        ? 'bg-violet-500'
+        : 'bg-blue-600',
+    fg: 'text-white',
+    label: symbol.slice(0, 2),
+  };
 
-function getAccountTypeVisual(type: AccountType): {
-  tone: IconTone;
-  badgeTone: 'blue' | 'cyan' | 'violet' | 'amber' | 'green';
-  icon: React.ReactNode;
-} {
-  switch (type) {
-    case 'PRO':
-      return { tone: 'violet', badgeTone: 'violet', icon: <Crown className="w-4 h-4" /> };
-    case 'RAW_SPREAD':
-      return { tone: 'amber', badgeTone: 'amber', icon: <Flame className="w-4 h-4" /> };
-    case 'ZERO':
-      return { tone: 'emerald', badgeTone: 'green', icon: <Zap className="w-4 h-4" /> };
-    case 'STANDARD_CENT':
-      return { tone: 'cyan', badgeTone: 'cyan', icon: <Coins className="w-4 h-4" /> };
-    default:
-      return { tone: 'blue', badgeTone: 'blue', icon: <Shield className="w-4 h-4" /> };
-  }
+  return (
+    <div className="relative flex items-center shrink-0 w-9 h-7">
+      <span
+        className={`h-6 w-6 rounded-full ${preset.bg} ${preset.fg} text-[10px] font-extrabold flex items-center justify-center shadow-sm z-10 border border-black/30`}
+      >
+        {preset.label}
+      </span>
+      <span className="h-5 w-5 rounded-full bg-blue-700 text-white text-[8px] font-bold flex items-center justify-center -ml-2 border border-black/40">
+        US
+      </span>
+    </div>
+  );
 }
 
-export default function MyAccountsPage() {
-  const [accounts, setAccounts] = useState<TradingAccountItem[]>([]);
-  const [walletCents, setWalletCents] = useState<number>(0);
-  const [openPositionsCount, setOpenPositionsCount] = useState<number>(0);
+function MiniSparkline({ positive }: { positive: boolean }) {
+  const path = positive
+    ? 'M2 24 L14 18 L26 22 L38 11 L52 15 L68 6 L84 10 L98 3'
+    : 'M2 5 L16 12 L28 8 L42 19 L56 15 L70 23 L84 18 L98 26';
+  const stroke = positive ? '#22C55E' : '#EF4444';
+  return (
+    <svg viewBox="0 0 100 30" className="w-full h-9 overflow-visible my-1.5">
+      <path d={path} fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export default function AccountsDashboardPage() {
+  const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [quotes, setQuotes] = useState<QuoteRow[]>([]);
+  const [positions, setPositions] = useState<PositionRow[]>([]);
+  const [hideBalance, setHideBalance] = useState(false);
+  const [watchlistFilter, setWatchlistFilter] = useState('Popular');
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [topUpBusy, setTopUpBusy] = useState(false);
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const [newLeverage, setNewLeverage] = useState(100);
 
-  const [tab, setTab] = useState<TabKey>('REAL');
-  const [sort, setSort] = useState<SortKey>('NEWEST');
-  const [view, setView] = useState<ViewMode>('GRID');
-
-  // Demo balance modal
-  const [balanceTarget, setBalanceTarget] = useState<TradingAccountItem | null>(null);
-  const [demoUsdInput, setDemoUsdInput] = useState('10000');
-  const [balanceSaving, setBalanceSaving] = useState(false);
-  const [balanceError, setBalanceError] = useState<string | null>(null);
-
-  // Settings drawer
-  const [settingsTarget, setSettingsTarget] = useState<TradingAccountItem | null>(null);
-  const [editNickname, setEditNickname] = useState('');
-  const [editLeverage, setEditLeverage] = useState<number>(500);
-  const [settingsSaving, setSettingsSaving] = useState(false);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
-
-  const [restoringId, setRestoringId] = useState<string | null>(null);
-
-  const loadAccounts = useCallback(async () => {
-    setError(null);
+  const loadData = async () => {
     try {
-      const [data, meRes, ordRes] = await Promise.all([
-        apiFetch<{ accounts: TradingAccountItem[] }>('/api/accounts'),
-        apiFetch<MeResponse>('/api/auth/me').catch(() => ({ wallet: undefined })),
-        apiFetch<OrdersCountResponse>('/api/trading/orders').catch(() => ({ openPositions: [] })),
+      const [accRes, qRes] = await Promise.all([
+        apiFetch<{ accounts: AccountRow[] }>('/api/accounts'),
+        apiFetch<{ quotes: QuoteRow[] }>('/api/market/quotes?accountType=STANDARD'),
       ]);
-      setAccounts(data.accounts);
-      setWalletCents(meRes.wallet?.balanceCents ?? 0);
-      setOpenPositionsCount(ordRes.openPositions?.length ?? 0);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load accounts.');
+      const activeList = accRes.accounts.filter((a) => a.status === 'ACTIVE');
+      setAccounts(activeList.length > 0 ? activeList : accRes.accounts);
+      setQuotes(qRes.quotes || []);
+
+      const activeAcc = (activeList.length > 0 ? activeList : accRes.accounts)[selectedIdx] || activeList[0];
+      if (activeAcc) {
+        setNewLeverage(activeAcc.leverage);
+        try {
+          const ordRes = await apiFetch<{ positions?: PositionRow[] }>(
+            `/api/trading/orders?accountId=${activeAcc.id}`
+          );
+          setPositions(ordRes.positions || []);
+        } catch {
+          setPositions([]);
+        }
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    void loadAccounts();
-    const timer = setInterval(() => void loadAccounts(), 5000);
-    const onFocus = () => void loadAccounts();
-    window.addEventListener('focus', onFocus);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [loadAccounts]);
+    void loadData();
+    const t = setInterval(() => void loadData(), 5000);
+    return () => clearInterval(t);
+  }, [selectedIdx]);
 
-  const counts = useMemo(() => {
-    let real = 0;
-    let demo = 0;
-    let archived = 0;
-    for (const acc of accounts) {
-      if (acc.status === 'ARCHIVED') archived += 1;
-      else if (acc.mode === 'REAL') real += 1;
-      else demo += 1;
+  const activeAccount = accounts[selectedIdx] || accounts[0] || null;
+
+  const watchlistItems = useMemo(() => {
+    if (watchlistFilter === 'Popular') {
+      const preferred = ['XAUUSD', 'BTCUSD', 'ETHUSD', 'AUDUSD', 'EURUSD'];
+      const picked = preferred
+        .map((sym) => quotes.find((q) => q.symbol === sym))
+        .filter((q): q is QuoteRow => Boolean(q));
+      return picked.length >= 5 ? picked : quotes.slice(0, 5);
     }
-    return { real, demo, archived };
-  }, [accounts]);
+    return quotes.filter((q) => q.category === watchlistFilter.toUpperCase()).slice(0, 5);
+  }, [quotes, watchlistFilter]);
 
-  const summary = useMemo(() => {
-    const activeAccounts = accounts.filter((a) => a.status === 'ACTIVE');
-    const realActive = activeAccounts.filter((a) => a.mode === 'REAL');
-    const equitySource = realActive.length > 0 ? realActive : activeAccounts;
-    const totalEquityCents = equitySource.reduce((s, a) => s + a.metrics.equityCents, 0);
-    const totalFloatingCents = activeAccounts.reduce((s, a) => s + a.metrics.floatingCents, 0);
-    return {
-      totalEquityCents,
-      totalFloatingCents,
-      activeCount: activeAccounts.length,
-      isRealEquity: realActive.length > 0,
-    };
-  }, [accounts]);
+  const topGainers = useMemo(() => {
+    return [...quotes].sort((a, b) => b.changePct24h - a.changePct24h).slice(0, 2);
+  }, [quotes]);
 
-  const filteredAccounts = useMemo(() => {
-    const list = accounts.filter((acc) => {
-      if (tab === 'ARCHIVED') return acc.status === 'ARCHIVED';
-      return acc.status === 'ACTIVE' && acc.mode === tab;
+  const topLosers = useMemo(() => {
+    return [...quotes].sort((a, b) => a.changePct24h - b.changePct24h).slice(0, 2);
+  }, [quotes]);
+
+  const handleCycleAccount = () => {
+    if (accounts.length <= 1) return;
+    setSelectedIdx((idx) => (idx + 1) % accounts.length);
+  };
+
+  const handleTopUpDemo = async () => {
+    if (!activeAccount || activeAccount.mode !== 'DEMO') return;
+    setTopUpBusy(true);
+    try {
+      await apiFetch(`/api/accounts/${activeAccount.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ topUpDemoUsd: 10000 }),
+      });
+      await loadData();
+    } finally {
+      setTopUpBusy(false);
+    }
+  };
+
+  const handleUpdateLeverage = async () => {
+    if (!activeAccount) return;
+    await apiFetch(`/api/accounts/${activeAccount.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ leverage: newLeverage }),
     });
-
-    return [...list].sort((a, b) => {
-      if (sort === 'OLDEST') {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      }
-      if (sort === 'BALANCE') {
-        return b.metrics.balanceCents - a.metrics.balanceCents;
-      }
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [accounts, tab, sort]);
-
-  const openBalanceModal = (acc: TradingAccountItem) => {
-    setBalanceTarget(acc);
-    setDemoUsdInput(String(Math.round(acc.balanceCents / 100) || 10000));
-    setBalanceError(null);
+    setDetailsOpen(false);
+    await loadData();
   };
 
-  const handleSetDemoBalance = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!balanceTarget) return;
-    const amount = Number(demoUsdInput);
-    if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000) {
-      setBalanceError('Enter a valid amount between $0 and $1,000,000.');
-      return;
-    }
-    setBalanceSaving(true);
-    setBalanceError(null);
+  const handleClosePosition = async (posId: string) => {
+    setClosingId(posId);
     try {
-      await apiFetch(`/api/accounts/${balanceTarget.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ demoBalanceUsd: amount }),
-      });
-      setBalanceTarget(null);
-      await loadAccounts();
-    } catch (err) {
-      setBalanceError(err instanceof Error ? err.message : 'Failed to update balance.');
+      await apiFetch(`/api/trading/positions/${posId}`, { method: 'DELETE' });
+      await loadData();
     } finally {
-      setBalanceSaving(false);
-    }
-  };
-
-  const openSettingsDrawer = (acc: TradingAccountItem) => {
-    setSettingsTarget(acc);
-    setEditNickname(acc.nickname ?? '');
-    setEditLeverage(acc.leverage);
-    setSettingsError(null);
-  };
-
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!settingsTarget) return;
-    setSettingsSaving(true);
-    setSettingsError(null);
-    try {
-      await apiFetch(`/api/accounts/${settingsTarget.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          nickname: editNickname.trim() || null,
-          leverage: editLeverage,
-        }),
-      });
-      setSettingsTarget(null);
-      await loadAccounts();
-    } catch (err) {
-      setSettingsError(err instanceof Error ? err.message : 'Failed to save settings.');
-    } finally {
-      setSettingsSaving(false);
-    }
-  };
-
-  const handleArchiveAccount = async () => {
-    if (!settingsTarget) return;
-    setSettingsSaving(true);
-    setSettingsError(null);
-    try {
-      await apiFetch(`/api/accounts/${settingsTarget.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'ARCHIVED' }),
-      });
-      setSettingsTarget(null);
-      await loadAccounts();
-    } catch (err) {
-      setSettingsError(err instanceof Error ? err.message : 'Failed to archive account.');
-    } finally {
-      setSettingsSaving(false);
-    }
-  };
-
-  const handleRestoreAccount = async (acc: TradingAccountItem) => {
-    setRestoringId(acc.id);
-    setError(null);
-    try {
-      await apiFetch(`/api/accounts/${acc.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'ACTIVE' }),
-      });
-      await loadAccounts();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to restore account.');
-    } finally {
-      setRestoringId(null);
+      setClosingId(null);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="My accounts"
-        subtitle="Manage your real, demo, and archived multi-asset trading accounts."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/pa/payments/deposit">
-              <Button variant="gold" size="md">
-                <ArrowDownLeft className="w-4 h-4" />
-                Deposit
-              </Button>
-            </Link>
-            <Link href="/pa/new-account">
-              <Button variant="primary" size="md">
-                <Plus className="w-4 h-4" />
-                Open New Account
-              </Button>
-            </Link>
-          </div>
-        }
-      />
-
-      {/* Top Vibrant KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {summary.isRealEquity ? 'Real Total Equity' : 'Total Equity'}
-              </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1 truncate">
-                {loading ? '—' : formatUsdCents(summary.totalEquityCents)}
-              </p>
-              <p
-                className={`text-[11px] font-semibold tabular-nums mt-1 ${
-                  summary.totalFloatingCents > 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : summary.totalFloatingCents < 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                Floating: {formatUsdCents(summary.totalFloatingCents, { sign: true })}
-              </p>
-            </div>
-            <IconBadge tone="emerald" size="md">
-              <TrendingUp className="w-5 h-5" />
-            </IconBadge>
-          </div>
-        </Card>
-
-        <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Funding Wallet
-              </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1 truncate">
-                {loading ? '—' : formatUsdCents(walletCents)}
-              </p>
-              <Link
-                href="/pa/payments/funding-wallet"
-                className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline mt-1 inline-block"
-              >
-                Manage wallet →
-              </Link>
-            </div>
-            <IconBadge tone="amber" size="md">
-              <Wallet className="w-5 h-5" />
-            </IconBadge>
-          </div>
-        </Card>
-
-        <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Active Accounts
-              </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">
-                {loading ? '—' : summary.activeCount}
-              </p>
-              <div className="flex items-center gap-1.5 mt-1">
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                  {counts.real} Real
-                </span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                  {counts.demo} Demo
-                </span>
-              </div>
-            </div>
-            <IconBadge tone="blue" size="md">
-              <Layers className="w-5 h-5" />
-            </IconBadge>
-          </div>
-        </Card>
-
-        <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Open Positions
-              </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">
-                {loading ? '—' : openPositionsCount}
-              </p>
-              <Link
-                href="/pa/trading/orders-history"
-                className="text-[11px] font-semibold text-violet-600 dark:text-violet-400 hover:underline mt-1 inline-block"
-              >
-                View orders →
-              </Link>
-            </div>
-            <IconBadge tone="violet" size="md">
-              <Activity className="w-5 h-5" />
-            </IconBadge>
-          </div>
-        </Card>
-      </div>
-
-      {/* Filter & View Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="overflow-x-auto pb-1 sm:pb-0">
-          <SegmentedControl
-            value={tab}
-            onChange={setTab}
-            options={[
-              { label: 'Real', value: 'REAL', count: counts.real },
-              { label: 'Demo', value: 'DEMO', count: counts.demo },
-              { label: 'Archived', value: 'ARCHIVED', count: counts.archived },
-            ]}
-          />
+    <div className="max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_310px] gap-6">
+      {/* Main Left Workspace */}
+      <div className="space-y-6 min-w-0">
+        {/* Header Row */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            My Accounts
+          </h1>
+          <Link href="/pa/new-account">
+            <button
+              type="button"
+              className="px-4 py-2 rounded-lg goltree-gold-btn text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Open account</span>
+            </button>
+          </Link>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative">
+        {/* Account Hero Gold Card + Account Details Card */}
+        {loading && !activeAccount ? (
+          <div className="h-56 rounded-2xl bg-zinc-200 dark:bg-[#111114] animate-pulse" />
+        ) : activeAccount ? (
+          <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-4">
+            {/* Left Column: Gold Card + 3 Action Pills */}
+            <div className="space-y-3">
+              <div className="goltree-gold-card rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/25 border border-white/25 text-xs font-semibold">
+                    <span className="h-4 w-4 rounded-full bg-blue-700 text-[8px] font-bold flex items-center justify-center">
+                      US
+                    </span>
+                    <span>{activeAccount.currency}</span>
+                  </span>
+
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-white/80">Account Number</span>
+                    <span className="font-bold font-mono">#{activeAccount.accountNumber}</span>
+                    <button
+                      type="button"
+                      onClick={handleCycleAccount}
+                      title={accounts.length > 1 ? 'Switch trading account' : 'Open new account'}
+                      className="h-7 w-7 rounded-full bg-white text-zinc-950 flex items-center justify-center hover:scale-105 transition-transform shadow-sm"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Badges */}
+                <div className="flex items-center gap-1.5 mt-7">
+                  <span className="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold uppercase tracking-wide">
+                    {activeAccount.mode}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold uppercase tracking-wide">
+                    WEB
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white/20 text-[10px] font-semibold">
+                    {activeAccount.accountType.replace('_', ' ')}
+                  </span>
+                </div>
+
+                {/* Big Balance */}
+                <div className="flex items-center gap-3 mt-2">
+                  <div className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">
+                    {formatUsdCents(activeAccount.metrics.equityCents, { hide: hideBalance })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHideBalance((h) => !h)}
+                    className="text-white/75 hover:text-white transition-colors"
+                    aria-label="Toggle balance visibility"
+                  >
+                    {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="mt-2 text-xs flex items-center gap-2">
+                  <span className="text-white/80">Floating P/L</span>
+                  <span
+                    className={`font-bold tabular-nums ${
+                      activeAccount.metrics.floatingPnlCents >= 0 ? 'text-emerald-300' : 'text-rose-200'
+                    }`}
+                  >
+                    {activeAccount.metrics.floatingPnlCents >= 0 ? '+' : ''}
+                    {formatUsdCents(activeAccount.metrics.floatingPnlCents, { hide: hideBalance })} USD
+                  </span>
+                </div>
+              </div>
+
+              {/* 3 Pill Action Buttons directly below Gold Card */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <Link
+                  href={`/webtrading?accountId=${activeAccount.id}`}
+                  className="h-11 rounded-full goltree-gold-btn flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold"
+                >
+                  <span className="h-6 w-6 rounded-full bg-white text-zinc-950 flex items-center justify-center">
+                    <CandlestickChart className="w-3.5 h-3.5" />
+                  </span>
+                  <span>Trade</span>
+                </Link>
+
+                <Link
+                  href="/pa/payments/deposit"
+                  className="h-11 rounded-full bg-white text-zinc-950 hover:bg-zinc-100 flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold border border-zinc-200 dark:border-transparent transition-colors"
+                >
+                  <ArrowDownCircle className="w-5 h-5 text-zinc-900" />
+                  <span>Deposit</span>
+                </Link>
+
+                <Link
+                  href="/pa/payments/withdrawal"
+                  className="h-11 rounded-full bg-zinc-100 dark:bg-[#111114] hover:bg-zinc-200 dark:hover:bg-[#1A1A20] text-zinc-900 dark:text-white border border-zinc-300 dark:border-white/[0.15] flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  <span className="h-6 w-6 rounded-full bg-zinc-300 dark:bg-white/15 flex items-center justify-center">
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                  <span>Withdraw</span>
+                </Link>
+              </div>
+
+              {/* Account Switcher Pills if multiple accounts */}
+              {accounts.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {accounts.map((acc, i) => (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      onClick={() => setSelectedIdx(i)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                        i === selectedIdx
+                          ? 'border-[#C9972C] bg-[#C9972C]/15 text-[#E2B95B]'
+                          : 'border-zinc-200 dark:border-white/[0.08] text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {acc.mode} #{acc.accountNumber} ({formatUsdCents(acc.metrics.equityCents)})
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right Column: Account Details Card */}
+            <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs font-semibold text-[#C9972C]">Account details</span>
+                  <button
+                    type="button"
+                    onClick={() => setDetailsOpen(true)}
+                    className="h-7 w-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/[0.07] flex items-center justify-center text-zinc-400"
+                    aria-label="Account settings"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Unrealized P/L</span>
+                    <span className="font-bold tabular-nums">
+                      {activeAccount.metrics.floatingPnlCents >= 0 ? '+' : ''}
+                      {formatUsdCents(activeAccount.metrics.floatingPnlCents, { hide: hideBalance })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Balance</span>
+                    <span className="font-bold tabular-nums">
+                      {formatUsdCents(activeAccount.metrics.balanceCents, { hide: hideBalance })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Margin</span>
+                    <span className="font-bold tabular-nums">
+                      {formatUsdCents(activeAccount.metrics.marginUsedCents, { hide: hideBalance })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Free Margin</span>
+                    <span className="font-bold tabular-nums">
+                      {formatUsdCents(activeAccount.metrics.freeMarginCents, { hide: hideBalance })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Margin Level</span>
+                    <span className="font-bold tabular-nums">
+                      {activeAccount.metrics.marginLevelPct !== null
+                        ? `${activeAccount.metrics.marginLevelPct.toFixed(1)}%`
+                        : '-'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Credit</span>
+                    <span className="font-bold tabular-nums">$0.00</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 dark:text-zinc-400">Leverage</span>
+                    <span className="font-bold tabular-nums">{activeAccount.leverage}:1</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl p-8 text-center">
+            <p className="text-sm text-zinc-400 mb-4">You don&apos;t have an active trading account yet.</p>
+            <Link href="/pa/new-account">
+              <Button>Open your first account</Button>
+            </Link>
+          </div>
+        )}
+
+        {/* Promo Banners: Refer a Friend + My Rewards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link
+            href="/pa/partnership"
+            className="goltree-refer-card rounded-2xl p-5 flex items-center justify-between text-white hover:opacity-95 transition-opacity"
+          >
+            <div>
+              <div className="text-sm font-bold">Refer a Friend</div>
+              <div className="text-xs text-white/75 mt-1">Invite a friend</div>
+            </div>
+            <UserPlus className="w-8 h-8 text-indigo-300/80" />
+          </Link>
+
+          <Link
+            href="/pa/partnership"
+            className="goltree-rewards-card rounded-2xl p-5 flex items-center justify-between text-white hover:opacity-95 transition-opacity"
+          >
+            <div>
+              <div className="text-sm font-bold">My Rewards</div>
+              <div className="text-xs text-white/75 mt-1">0 rewarded referrals</div>
+            </div>
+            <img src="/images/goltree-logo.png" alt="Rewards" className="h-10 w-10 object-contain opacity-90" />
+          </Link>
+        </div>
+
+        {/* Portfolio Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-zinc-900 dark:text-white">Portfolio</h2>
+            <span className="text-xs text-zinc-500">Live feed</span>
+          </div>
+
+          <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden">
+            {positions.length === 0 ? (
+              <div className="py-12 text-center text-xs text-zinc-500">No open positions.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-zinc-200 dark:border-white/[0.07] text-zinc-500 text-left">
+                      <th className="px-4 py-3 font-medium">Symbol</th>
+                      <th className="px-4 py-3 font-medium">Side</th>
+                      <th className="px-4 py-3 font-medium">Volume</th>
+                      <th className="px-4 py-3 font-medium">Entry</th>
+                      <th className="px-4 py-3 font-medium">P&amp;L</th>
+                      <th className="px-4 py-3 text-right font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+                    {positions.map((pos) => {
+                      const pnl = pos.floatingPnlCents ?? 0;
+                      return (
+                        <tr key={pos.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
+                          <td className="px-4 py-3 font-bold">{pos.symbol}</td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                pos.side === 'BUY'
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : 'bg-rose-500/15 text-rose-400'
+                              }`}
+                            >
+                              {pos.side}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 tabular-nums">{pos.volumeLots.toFixed(2)}</td>
+                          <td className="px-4 py-3 tabular-nums">{pos.openPrice}</td>
+                          <td
+                            className={`px-4 py-3 font-bold tabular-nums ${
+                              pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                            }`}
+                          >
+                            {pnl >= 0 ? '+' : ''}
+                            {formatUsdCents(pnl)}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              disabled={closingId === pos.id}
+                              onClick={() => void handleClosePosition(pos.id)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-semibold"
+                            >
+                              {closingId === pos.id ? '...' : 'Close'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Market Rail (Watchlists, Top Gainers, Top Losers, Global Markets) */}
+      <aside className="space-y-5 min-w-0">
+        {/* Watchlists */}
+        <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl p-4">
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Watchlists</h2>
+              <p className="text-[11px] text-zinc-500 mt-0.5">
+                You have {watchlistItems.length} instruments
+              </p>
+            </div>
             <select
-              aria-label="Sort accounts"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
-              className="h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 pr-8 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+              value={watchlistFilter}
+              onChange={(e) => setWatchlistFilter(e.target.value)}
+              className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-[#18181D] border border-zinc-200 dark:border-white/[0.09] text-xs font-medium focus:outline-none"
             >
-              <option value="NEWEST">Newest</option>
-              <option value="OLDEST">Oldest</option>
-              <option value="BALANCE">Highest Balance</option>
+              <option value="Popular">Popular</option>
+              <option value="Forex">Forex</option>
+              <option value="Metals">Metals</option>
+              <option value="Crypto">Crypto</option>
+              <option value="Indices">Indices</option>
             </select>
           </div>
 
-          <div className="inline-flex items-center p-0.5 rounded-full bg-slate-200/75 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setView('GRID')}
-              aria-label="Grid view"
-              className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${
-                view === 'GRID'
-                  ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('LIST')}
-              aria-label="List view"
-              className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${
-                view === 'LIST'
-                  ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
-        </Card>
-      )}
-
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[1, 2].map((i) => (
-            <Card key={i} className="p-5 animate-pulse">
-              <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded mb-4" />
-              <div className="h-7 w-40 bg-slate-200 dark:bg-slate-800 rounded mb-4" />
-              <div className="h-9 w-full bg-slate-100 dark:bg-slate-800/70 rounded-full" />
-            </Card>
-          ))}
-        </div>
-      ) : filteredAccounts.length === 0 ? (
-        <Card className="p-10 text-center">
-          <div className="flex justify-center mb-3">
-            <IconBadge tone={tab === 'REAL' ? 'emerald' : tab === 'DEMO' ? 'blue' : 'amber'} size="lg">
-              <Sparkles className="w-6 h-6" />
-            </IconBadge>
-          </div>
-          <p className="text-base font-bold text-slate-900 dark:text-white">
-            No {tab.toLowerCase()} accounts yet
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5 max-w-sm mx-auto">
-            {tab === 'ARCHIVED'
-              ? 'Archived accounts will appear here when you archive an active account.'
-              : 'Open a new trading account to start trading Forex, Metals, Crypto, and Indices.'}
-          </p>
-          {tab !== 'ARCHIVED' && (
-            <Link href="/pa/new-account">
-              <Button variant="primary" size="md">
-                <Plus className="w-4 h-4" />
-                Open New Account
-              </Button>
-            </Link>
-          )}
-        </Card>
-      ) : (
-        <div
-          className={
-            view === 'GRID'
-              ? 'grid grid-cols-1 lg:grid-cols-2 gap-4'
-              : 'flex flex-col gap-3'
-          }
-        >
-          {filteredAccounts.map((acc) => {
-            const typeSpec = ACCOUNT_TYPES[acc.type];
-            const typeVis = getAccountTypeVisual(acc.type);
-            const floating = acc.metrics.floatingCents;
-            const isReal = acc.mode === 'REAL';
-            return (
-              <Card
-                key={acc.id}
-                className="p-5 flex flex-col justify-between gap-5 relative overflow-hidden"
-              >
-                {/* Mode accent bar */}
-                <div
-                  className={`absolute inset-y-0 left-0 w-1 ${
-                    acc.status === 'ARCHIVED'
-                      ? 'bg-amber-400'
-                      : isReal
-                      ? 'bg-gradient-to-b from-emerald-500 to-teal-500'
-                      : 'bg-gradient-to-b from-blue-500 to-indigo-500'
-                  }`}
-                />
-
-                <div className="space-y-4 pl-1.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <IconBadge tone={typeVis.tone} size="md">
-                        {typeVis.icon}
-                      </IconBadge>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
-                            #{acc.number}
-                          </span>
-                          <Badge tone={isReal ? 'green' : 'blue'}>{acc.mode}</Badge>
-                          <Badge tone={typeVis.badgeTone}>{typeSpec?.name ?? acc.type}</Badge>
-                          {acc.status === 'ARCHIVED' && <Badge tone="amber">ARCHIVED</Badge>}
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
-                          {acc.nickname || `${typeSpec?.name ?? acc.type} account`} · Leverage{' '}
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">
-                            1:{acc.leverage}
-                          </span>
-                        </p>
-                      </div>
-                    </div>
-
-                    {acc.status === 'ACTIVE' && (
-                      <button
-                        type="button"
-                        onClick={() => openSettingsDrawer(acc)}
-                        aria-label={`Account ${acc.number} settings`}
-                        className="h-8 w-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors shrink-0"
-                      >
-                        <Settings2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Metrics Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <div>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Equity
-                      </p>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                        {formatUsdCents(acc.metrics.equityCents)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Balance
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 tabular-nums mt-0.5">
-                        {formatUsdCents(acc.metrics.balanceCents)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Floating P/L
-                      </p>
-                      <p
-                        className={`text-sm font-bold tabular-nums mt-0.5 ${
-                          floating > 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : floating < 0
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {formatUsdCents(floating, { sign: true })}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Free Margin
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 tabular-nums mt-0.5">
-                        {formatUsdCents(acc.metrics.freeMarginCents)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Margin Level
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 tabular-nums mt-0.5">
-                        {acc.metrics.marginLevel !== null
-                          ? `${acc.metrics.marginLevel.toFixed(0)}%`
-                          : '—'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Bar */}
-                <div className="flex flex-wrap items-center gap-2 pt-3 pl-1.5 border-t border-slate-100 dark:border-slate-800">
-                  {acc.status === 'ARCHIVED' ? (
-                    <Button
-                      variant="blue"
-                      size="sm"
-                      disabled={restoringId === acc.id}
-                      onClick={() => handleRestoreAccount(acc)}
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      {restoringId === acc.id ? 'Restoring…' : 'Restore Account'}
-                    </Button>
-                  ) : (
-                    <>
-                      <Link href={`/webtrading?accountId=${acc.id}`}>
-                        <Button variant="primary" size="sm">
-                          <CandlestickChart className="w-3.5 h-3.5" />
-                          Trade
-                        </Button>
-                      </Link>
-                      {isReal ? (
-                        <>
-                          <Link href="/pa/payments/deposit">
-                            <Button variant="gold" size="sm">
-                              <ArrowDownLeft className="w-3.5 h-3.5" />
-                              Deposit
-                            </Button>
-                          </Link>
-                          <Link href="/pa/payments/withdrawal">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="hover:!border-rose-500/60 hover:!bg-rose-500/5 hover:!text-rose-600 dark:hover:!text-rose-400"
-                            >
-                              <ArrowUpRight className="w-3.5 h-3.5" />
-                              Withdraw
-                            </Button>
-                          </Link>
-                        </>
-                      ) : (
-                        <Button
-                          variant="blue"
-                          size="sm"
-                          onClick={() => openBalanceModal(acc)}
-                        >
-                          <Wallet className="w-3.5 h-3.5" />
-                          Top Up Demo
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openSettingsDrawer(acc)}
-                        className="ml-auto"
-                      >
-                        <SlidersHorizontal className="w-3.5 h-3.5" />
-                        Details
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Set Demo Balance Modal */}
-      <Modal
-        open={!!balanceTarget}
-        onClose={() => setBalanceTarget(null)}
-        title={balanceTarget ? `Top Up Demo · #${balanceTarget.number}` : 'Set demo balance'}
-      >
-        <form onSubmit={handleSetDemoBalance} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-              Demo balance (USD)
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={1000000}
-              step="1"
-              value={demoUsdInput}
-              onChange={(e) => setDemoUsdInput(e.target.value)}
-              className="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
-              required
-            />
-            <div className="flex flex-wrap gap-1.5 mt-2.5">
-              {[1000, 5000, 10000, 50000, 100000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setDemoUsdInput(String(preset))}
-                  className="px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 border border-blue-500/20 transition-colors"
+          <div className="space-y-3">
+            {watchlistItems.map((q) => {
+              const up = q.changePct24h >= 0;
+              return (
+                <Link
+                  key={q.symbol}
+                  href={`/webtrading?symbol=${q.symbol}`}
+                  className="flex items-center justify-between gap-2 py-1 rounded-xl hover:bg-zinc-50 dark:hover:bg-white/[0.03] px-1 -mx-1 transition-colors"
                 >
-                  ${preset.toLocaleString()}
-                </button>
-              ))}
-            </div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <AssetIconBadge symbol={q.symbol} category={q.category} />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{q.symbol}</div>
+                      <div className="text-[10.5px] text-zinc-500 truncate">{q.name}</div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs font-bold tabular-nums">
+                      {q.bid.toLocaleString(undefined, {
+                        minimumFractionDigits: Math.min(q.digits, 2),
+                        maximumFractionDigits: Math.min(q.digits, 5),
+                      })}
+                    </div>
+                    <div
+                      className={`text-[10.5px] font-semibold tabular-nums flex items-center justify-end gap-0.5 ${
+                        up ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      <span>{up ? '↑' : '↓'}</span>
+                      <span>{Math.abs(q.changePct24h).toFixed(2)}%</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
+        </div>
 
-          {balanceError && (
-            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{balanceError}</p>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" size="sm" onClick={() => setBalanceTarget(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="blue" size="sm" disabled={balanceSaving}>
-              {balanceSaving ? 'Saving…' : 'Update Balance'}
-            </Button>
+        {/* Top Gainers */}
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Top Gainers</h3>
+          <div className="grid grid-cols-2 gap-2.5">
+            {topGainers.map((q) => (
+              <Link
+                key={q.symbol}
+                href={`/webtrading?symbol=${q.symbol}`}
+                className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <AssetIconBadge symbol={q.symbol} category={q.category} />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold truncate">{q.symbol}</div>
+                    <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+                  </div>
+                </div>
+                <MiniSparkline positive={true} />
+                <div className="flex items-center justify-between text-[11px] tabular-nums">
+                  <span className="font-bold">
+                    {q.bid.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-emerald-400 font-semibold inline-flex items-center gap-0.5">
+                    <TrendingUp className="w-3 h-3" />
+                    {Math.abs(q.changePct24h).toFixed(2)}%
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
-        </form>
-      </Modal>
+        </div>
+
+        {/* Top Losers */}
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Top Losers</h3>
+          <div className="grid grid-cols-2 gap-2.5">
+            {topLosers.map((q) => (
+              <Link
+                key={q.symbol}
+                href={`/webtrading?symbol=${q.symbol}`}
+                className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-rose-500/40 rounded-2xl p-3 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <AssetIconBadge symbol={q.symbol} category={q.category} />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold truncate">{q.symbol}</div>
+                    <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+                  </div>
+                </div>
+                <MiniSparkline positive={false} />
+                <div className="flex items-center justify-between text-[11px] tabular-nums">
+                  <span className="font-bold">
+                    {q.bid.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-rose-400 font-semibold inline-flex items-center gap-0.5">
+                    <TrendingDown className="w-3 h-3" />
+                    {Math.abs(q.changePct24h).toFixed(2)}%
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Global Markets */}
+        <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold">Global Markets</span>
+            <span className="text-[11px] text-zinc-500">Currency strength today</span>
+          </div>
+          <div className="space-y-2">
+            {[
+              { code: 'XAU', pct: 84, color: 'bg-[#C9972C]' },
+              { code: 'USD', pct: 72, color: 'bg-emerald-500' },
+              { code: 'EUR', pct: 58, color: 'bg-blue-500' },
+              { code: 'GBP', pct: 51, color: 'bg-violet-500' },
+              { code: 'JPY', pct: 34, color: 'bg-rose-500' },
+            ].map((c) => (
+              <div key={c.code} className="flex items-center gap-2.5 text-[11px]">
+                <span className="w-8 font-bold text-zinc-400">{c.code}</span>
+                <div className="flex-1 h-1.5 rounded-full bg-zinc-200 dark:bg-white/[0.07] overflow-hidden">
+                  <div className={`h-full rounded-full ${c.color}`} style={{ width: `${c.pct}%` }} />
+                </div>
+                <span className="w-7 text-right tabular-nums text-zinc-400">{c.pct}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
 
       {/* Account Settings Drawer */}
       <Drawer
-        open={!!settingsTarget}
-        onClose={() => setSettingsTarget(null)}
-        title={settingsTarget ? `Account #${settingsTarget.number}` : 'Account settings'}
-        subtitle={
-          settingsTarget
-            ? `${settingsTarget.mode} · ${ACCOUNT_TYPES[settingsTarget.type]?.name ?? settingsTarget.type}`
-            : undefined
-        }
+        open={detailsOpen && Boolean(activeAccount)}
+        onClose={() => setDetailsOpen(false)}
+        title={`Account #${activeAccount?.accountNumber || ''}`}
+        subtitle={`${activeAccount?.mode || ''} · ${activeAccount?.accountType || ''} · ${activeAccount?.serverName || ''}`}
       >
-        {settingsTarget && (
-          <form onSubmit={handleSaveSettings} className="space-y-6">
-            {/* Quick Account Snapshot */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <p className="text-slate-500 dark:text-slate-400">Balance</p>
-                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                  {formatUsdCents(settingsTarget.metrics.balanceCents)}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500 dark:text-slate-400">Equity</p>
-                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
-                  {formatUsdCents(settingsTarget.metrics.equityCents)}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500 dark:text-slate-400">Used Margin</p>
-                <p className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums mt-0.5">
-                  {formatUsdCents(settingsTarget.metrics.usedMarginCents)}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-500 dark:text-slate-400">Margin Level</p>
-                <p className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums mt-0.5">
-                  {settingsTarget.metrics.marginLevel !== null
-                    ? `${settingsTarget.metrics.marginLevel.toFixed(1)}%`
-                    : '—'}
-                </p>
-              </div>
-            </div>
-
+        {activeAccount && (
+          <div className="space-y-5 text-sm">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                Nickname
-              </label>
-              <input
-                type="text"
-                maxLength={40}
-                value={editNickname}
-                onChange={(e) => setEditNickname(e.target.value)}
-                placeholder="e.g. Scalping EURUSD"
-                className="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                Max leverage
+              <label className="block text-xs font-semibold text-zinc-500 mb-2">
+                Max Leverage
               </label>
               <select
-                value={editLeverage}
-                onChange={(e) => setEditLeverage(Number(e.target.value))}
-                className="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                value={newLeverage}
+                onChange={(e) => setNewLeverage(Number(e.target.value))}
+                className="w-full h-10 px-3 rounded-xl bg-zinc-100 dark:bg-[#16161B] border border-zinc-200 dark:border-white/[0.1]"
               >
-                {LEVERAGE_OPTIONS.map((lev) => (
+                {[50, 100, 200, 500, 1000, 2000].map((lev) => (
                   <option key={lev} value={lev}>
                     1:{lev}
                   </option>
                 ))}
               </select>
+              <Button onClick={handleUpdateLeverage} className="w-full mt-3">
+                Save Leverage
+              </Button>
             </div>
 
-            {settingsError && (
-              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                {settingsError}
-              </p>
+            {activeAccount.mode === 'DEMO' && (
+              <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08]">
+                <div className="text-xs text-zinc-500 mb-2">
+                  Need more practice funds? Add $10,000 virtual equity instantly.
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={topUpBusy}
+                  onClick={handleTopUpDemo}
+                  className="w-full"
+                >
+                  {topUpBusy ? 'Topping up...' : 'Top Up Demo (+$10,000)'}
+                </Button>
+              </div>
             )}
 
-            <div className="flex items-center gap-2">
-              <Button type="submit" variant="primary" size="md" disabled={settingsSaving}>
-                {settingsSaving ? 'Saving…' : 'Save changes'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="md"
-                onClick={() => setSettingsTarget(null)}
+            <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08]">
+              <Link
+                href={`/webtrading?accountId=${activeAccount.id}`}
+                className="w-full py-2.5 rounded-xl goltree-gold-btn flex items-center justify-center gap-2 text-xs font-semibold"
               >
-                Cancel
-              </Button>
+                <span>Open in Goltree Web Terminal</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
-
-            <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                  Archive account
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Close all open positions first. You can restore archived accounts anytime.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="danger"
-                size="sm"
-                disabled={settingsSaving}
-                onClick={handleArchiveAccount}
-              >
-                Archive account
-              </Button>
-            </div>
-          </form>
+          </div>
         )}
       </Drawer>
     </div>
