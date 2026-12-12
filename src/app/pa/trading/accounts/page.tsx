@@ -14,30 +14,39 @@ import {
   TrendingDown,
   TrendingUp,
   UserPlus,
-  X,
 } from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { Button, Drawer } from '@/components/ui/AppleUI';
 
+interface PositionView {
+  id: string;
+  ticket: number;
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  volume: number;
+  openPrice: number;
+  currentPrice: number | null;
+  profitCents: number;
+  digits: number;
+}
+
 interface AccountRow {
   id: string;
-  accountNumber: string;
-  label: string;
+  number: number;
+  nickname?: string | null;
   mode: 'REAL' | 'DEMO';
-  accountType: string;
-  platform: string;
-  currency: string;
+  type: string;
+  currency?: string;
   leverage: number;
   status: string;
-  serverName: string;
   metrics: {
     balanceCents: number;
     equityCents: number;
-    floatingPnlCents: number;
-    marginUsedCents: number;
+    floatingCents: number;
+    usedMarginCents: number;
     freeMarginCents: number;
-    marginLevelPct: number | null;
-    openPositionsCount: number;
+    marginLevel: number | null;
+    positions: PositionView[];
   };
 }
 
@@ -48,18 +57,7 @@ interface QuoteRow {
   bid: number;
   ask: number;
   digits: number;
-  changePct24h: number;
-}
-
-interface PositionRow {
-  id: string;
-  symbol: string;
-  side: 'BUY' | 'SELL';
-  volumeLots: number;
-  openPrice: number;
-  currentPrice?: number;
-  floatingPnlCents?: number;
-  accountId: string;
+  changePct: number;
 }
 
 function AssetIconBadge({ symbol, category }: { symbol: string; category: string }) {
@@ -83,7 +81,7 @@ function AssetIconBadge({ symbol, category }: { symbol: string; category: string
         ? 'bg-violet-500'
         : 'bg-blue-600',
     fg: 'text-white',
-    label: symbol.slice(0, 2),
+    label: (symbol || 'FX').slice(0, 2),
   };
 
   return (
@@ -112,11 +110,18 @@ function MiniSparkline({ positive }: { positive: boolean }) {
   );
 }
 
+function formatQuotePrice(price: number, digits?: number) {
+  const d = typeof digits === 'number' && Number.isFinite(digits) ? Math.min(Math.max(digits, 2), 5) : 2;
+  return (Number.isFinite(price) ? price : 0).toLocaleString(undefined, {
+    minimumFractionDigits: Math.min(d, 2),
+    maximumFractionDigits: d,
+  });
+}
+
 export default function AccountsDashboardPage() {
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
-  const [positions, setPositions] = useState<PositionRow[]>([]);
   const [hideBalance, setHideBalance] = useState(false);
   const [watchlistFilter, setWatchlistFilter] = useState('Popular');
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -131,22 +136,18 @@ export default function AccountsDashboardPage() {
         apiFetch<{ accounts: AccountRow[] }>('/api/accounts'),
         apiFetch<{ quotes: QuoteRow[] }>('/api/market/quotes?accountType=STANDARD'),
       ]);
-      const activeList = accRes.accounts.filter((a) => a.status === 'ACTIVE');
-      setAccounts(activeList.length > 0 ? activeList : accRes.accounts);
+      const allAccs = accRes.accounts || [];
+      const activeList = allAccs.filter((a) => a.status === 'ACTIVE');
+      const finalList = activeList.length > 0 ? activeList : allAccs;
+      setAccounts(finalList);
       setQuotes(qRes.quotes || []);
 
-      const activeAcc = (activeList.length > 0 ? activeList : accRes.accounts)[selectedIdx] || activeList[0];
+      const activeAcc = finalList[selectedIdx] || finalList[0];
       if (activeAcc) {
-        setNewLeverage(activeAcc.leverage);
-        try {
-          const ordRes = await apiFetch<{ positions?: PositionRow[] }>(
-            `/api/trading/orders?accountId=${activeAcc.id}`
-          );
-          setPositions(ordRes.positions || []);
-        } catch {
-          setPositions([]);
-        }
+        setNewLeverage(activeAcc.leverage || 100);
       }
+    } catch {
+      /* ignore transient poll error */
     } finally {
       setLoading(false);
     }
@@ -159,6 +160,7 @@ export default function AccountsDashboardPage() {
   }, [selectedIdx]);
 
   const activeAccount = accounts[selectedIdx] || accounts[0] || null;
+  const positions = activeAccount?.metrics?.positions || [];
 
   const watchlistItems = useMemo(() => {
     if (watchlistFilter === 'Popular') {
@@ -172,11 +174,11 @@ export default function AccountsDashboardPage() {
   }, [quotes, watchlistFilter]);
 
   const topGainers = useMemo(() => {
-    return [...quotes].sort((a, b) => b.changePct24h - a.changePct24h).slice(0, 2);
+    return [...quotes].sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0)).slice(0, 2);
   }, [quotes]);
 
   const topLosers = useMemo(() => {
-    return [...quotes].sort((a, b) => a.changePct24h - b.changePct24h).slice(0, 2);
+    return [...quotes].sort((a, b) => (a.changePct ?? 0) - (b.changePct ?? 0)).slice(0, 2);
   }, [quotes]);
 
   const handleCycleAccount = () => {
@@ -218,6 +220,14 @@ export default function AccountsDashboardPage() {
     }
   };
 
+  const floatingCents = activeAccount?.metrics?.floatingCents ?? 0;
+  const balanceCents = activeAccount?.metrics?.balanceCents ?? 0;
+  const equityCents = activeAccount?.metrics?.equityCents ?? 0;
+  const usedMarginCents = activeAccount?.metrics?.usedMarginCents ?? 0;
+  const freeMarginCents = activeAccount?.metrics?.freeMarginCents ?? 0;
+  const marginLevel = activeAccount?.metrics?.marginLevel ?? null;
+  const typeLabel = (activeAccount?.type || 'STANDARD').replace(/_/g, ' ');
+
   return (
     <div className="max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_310px] gap-6">
       {/* Main Left Workspace */}
@@ -251,12 +261,12 @@ export default function AccountsDashboardPage() {
                     <span className="h-4 w-4 rounded-full bg-blue-700 text-[8px] font-bold flex items-center justify-center">
                       US
                     </span>
-                    <span>{activeAccount.currency}</span>
+                    <span>{activeAccount.currency || 'USD'}</span>
                   </span>
 
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-white/80">Account Number</span>
-                    <span className="font-bold font-mono">#{activeAccount.accountNumber}</span>
+                    <span className="font-bold font-mono">#{activeAccount.number}</span>
                     <button
                       type="button"
                       onClick={handleCycleAccount}
@@ -277,14 +287,14 @@ export default function AccountsDashboardPage() {
                     WEB
                   </span>
                   <span className="px-2 py-0.5 rounded bg-white/20 text-[10px] font-semibold">
-                    {activeAccount.accountType.replace('_', ' ')}
+                    {typeLabel}
                   </span>
                 </div>
 
                 {/* Big Balance */}
                 <div className="flex items-center gap-3 mt-2">
                   <div className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">
-                    {formatUsdCents(activeAccount.metrics.equityCents, { hide: hideBalance })}
+                    {formatUsdCents(equityCents, { hide: hideBalance })}
                   </div>
                   <button
                     type="button"
@@ -300,11 +310,11 @@ export default function AccountsDashboardPage() {
                   <span className="text-white/80">Floating P/L</span>
                   <span
                     className={`font-bold tabular-nums ${
-                      activeAccount.metrics.floatingPnlCents >= 0 ? 'text-emerald-300' : 'text-rose-200'
+                      floatingCents >= 0 ? 'text-emerald-300' : 'text-rose-200'
                     }`}
                   >
-                    {activeAccount.metrics.floatingPnlCents >= 0 ? '+' : ''}
-                    {formatUsdCents(activeAccount.metrics.floatingPnlCents, { hide: hideBalance })} USD
+                    {floatingCents >= 0 ? '+' : ''}
+                    {formatUsdCents(floatingCents, { hide: hideBalance })} USD
                   </span>
                 </div>
               </div>
@@ -354,7 +364,7 @@ export default function AccountsDashboardPage() {
                           : 'border-zinc-200 dark:border-white/[0.08] text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
-                      {acc.mode} #{acc.accountNumber} ({formatUsdCents(acc.metrics.equityCents)})
+                      {acc.mode} #{acc.number} ({formatUsdCents(acc.metrics?.equityCents ?? 0)})
                     </button>
                   ))}
                 </div>
@@ -380,34 +390,32 @@ export default function AccountsDashboardPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 dark:text-zinc-400">Unrealized P/L</span>
                     <span className="font-bold tabular-nums">
-                      {activeAccount.metrics.floatingPnlCents >= 0 ? '+' : ''}
-                      {formatUsdCents(activeAccount.metrics.floatingPnlCents, { hide: hideBalance })}
+                      {floatingCents >= 0 ? '+' : ''}
+                      {formatUsdCents(floatingCents, { hide: hideBalance })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 dark:text-zinc-400">Balance</span>
                     <span className="font-bold tabular-nums">
-                      {formatUsdCents(activeAccount.metrics.balanceCents, { hide: hideBalance })}
+                      {formatUsdCents(balanceCents, { hide: hideBalance })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 dark:text-zinc-400">Margin</span>
                     <span className="font-bold tabular-nums">
-                      {formatUsdCents(activeAccount.metrics.marginUsedCents, { hide: hideBalance })}
+                      {formatUsdCents(usedMarginCents, { hide: hideBalance })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 dark:text-zinc-400">Free Margin</span>
                     <span className="font-bold tabular-nums">
-                      {formatUsdCents(activeAccount.metrics.freeMarginCents, { hide: hideBalance })}
+                      {formatUsdCents(freeMarginCents, { hide: hideBalance })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 dark:text-zinc-400">Margin Level</span>
                     <span className="font-bold tabular-nums">
-                      {activeAccount.metrics.marginLevelPct !== null
-                        ? `${activeAccount.metrics.marginLevelPct.toFixed(1)}%`
-                        : '-'}
+                      {marginLevel !== null ? `${marginLevel.toFixed(1)}%` : '-'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -481,7 +489,7 @@ export default function AccountsDashboardPage() {
                   </thead>
                   <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
                     {positions.map((pos) => {
-                      const pnl = pos.floatingPnlCents ?? 0;
+                      const pnl = pos.profitCents ?? 0;
                       return (
                         <tr key={pos.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
                           <td className="px-4 py-3 font-bold">{pos.symbol}</td>
@@ -496,7 +504,7 @@ export default function AccountsDashboardPage() {
                               {pos.side}
                             </span>
                           </td>
-                          <td className="px-4 py-3 tabular-nums">{pos.volumeLots.toFixed(2)}</td>
+                          <td className="px-4 py-3 tabular-nums">{(pos.volume ?? 0).toFixed(2)}</td>
                           <td className="px-4 py-3 tabular-nums">{pos.openPrice}</td>
                           <td
                             className={`px-4 py-3 font-bold tabular-nums ${
@@ -553,7 +561,8 @@ export default function AccountsDashboardPage() {
 
           <div className="space-y-3">
             {watchlistItems.map((q) => {
-              const up = q.changePct24h >= 0;
+              const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
+              const up = chg >= 0;
               return (
                 <Link
                   key={q.symbol}
@@ -569,10 +578,7 @@ export default function AccountsDashboardPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-xs font-bold tabular-nums">
-                      {q.bid.toLocaleString(undefined, {
-                        minimumFractionDigits: Math.min(q.digits, 2),
-                        maximumFractionDigits: Math.min(q.digits, 5),
-                      })}
+                      {formatQuotePrice(q.bid, q.digits)}
                     </div>
                     <div
                       className={`text-[10.5px] font-semibold tabular-nums flex items-center justify-end gap-0.5 ${
@@ -580,7 +586,7 @@ export default function AccountsDashboardPage() {
                       }`}
                     >
                       <span>{up ? '↑' : '↓'}</span>
-                      <span>{Math.abs(q.changePct24h).toFixed(2)}%</span>
+                      <span>{Math.abs(chg).toFixed(2)}%</span>
                     </div>
                   </div>
                 </Link>
@@ -593,31 +599,32 @@ export default function AccountsDashboardPage() {
         <div className="space-y-2.5">
           <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Top Gainers</h3>
           <div className="grid grid-cols-2 gap-2.5">
-            {topGainers.map((q) => (
-              <Link
-                key={q.symbol}
-                href={`/webtrading?symbol=${q.symbol}`}
-                className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <AssetIconBadge symbol={q.symbol} category={q.category} />
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold truncate">{q.symbol}</div>
-                    <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+            {topGainers.map((q) => {
+              const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
+              return (
+                <Link
+                  key={q.symbol}
+                  href={`/webtrading?symbol=${q.symbol}`}
+                  className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <AssetIconBadge symbol={q.symbol} category={q.category} />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold truncate">{q.symbol}</div>
+                      <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+                    </div>
                   </div>
-                </div>
-                <MiniSparkline positive={true} />
-                <div className="flex items-center justify-between text-[11px] tabular-nums">
-                  <span className="font-bold">
-                    {q.bid.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                  </span>
-                  <span className="text-emerald-400 font-semibold inline-flex items-center gap-0.5">
-                    <TrendingUp className="w-3 h-3" />
-                    {Math.abs(q.changePct24h).toFixed(2)}%
-                  </span>
-                </div>
-              </Link>
-            ))}
+                  <MiniSparkline positive={true} />
+                  <div className="flex items-center justify-between text-[11px] tabular-nums">
+                    <span className="font-bold">{formatQuotePrice(q.bid, q.digits)}</span>
+                    <span className="text-emerald-400 font-semibold inline-flex items-center gap-0.5">
+                      <TrendingUp className="w-3 h-3" />
+                      {Math.abs(chg).toFixed(2)}%
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -625,31 +632,32 @@ export default function AccountsDashboardPage() {
         <div className="space-y-2.5">
           <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Top Losers</h3>
           <div className="grid grid-cols-2 gap-2.5">
-            {topLosers.map((q) => (
-              <Link
-                key={q.symbol}
-                href={`/webtrading?symbol=${q.symbol}`}
-                className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-rose-500/40 rounded-2xl p-3 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <AssetIconBadge symbol={q.symbol} category={q.category} />
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold truncate">{q.symbol}</div>
-                    <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+            {topLosers.map((q) => {
+              const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
+              return (
+                <Link
+                  key={q.symbol}
+                  href={`/webtrading?symbol=${q.symbol}`}
+                  className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-rose-500/40 rounded-2xl p-3 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <AssetIconBadge symbol={q.symbol} category={q.category} />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold truncate">{q.symbol}</div>
+                      <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+                    </div>
                   </div>
-                </div>
-                <MiniSparkline positive={false} />
-                <div className="flex items-center justify-between text-[11px] tabular-nums">
-                  <span className="font-bold">
-                    {q.bid.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                  </span>
-                  <span className="text-rose-400 font-semibold inline-flex items-center gap-0.5">
-                    <TrendingDown className="w-3 h-3" />
-                    {Math.abs(q.changePct24h).toFixed(2)}%
-                  </span>
-                </div>
-              </Link>
-            ))}
+                  <MiniSparkline positive={false} />
+                  <div className="flex items-center justify-between text-[11px] tabular-nums">
+                    <span className="font-bold">{formatQuotePrice(q.bid, q.digits)}</span>
+                    <span className="text-rose-400 font-semibold inline-flex items-center gap-0.5">
+                      <TrendingDown className="w-3 h-3" />
+                      {Math.abs(chg).toFixed(2)}%
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -683,8 +691,8 @@ export default function AccountsDashboardPage() {
       <Drawer
         open={detailsOpen && Boolean(activeAccount)}
         onClose={() => setDetailsOpen(false)}
-        title={`Account #${activeAccount?.accountNumber || ''}`}
-        subtitle={`${activeAccount?.mode || ''} · ${activeAccount?.accountType || ''} · ${activeAccount?.serverName || ''}`}
+        title={`Account #${activeAccount?.number || ''}`}
+        subtitle={`${activeAccount?.mode || ''} · ${typeLabel}`}
       >
         {activeAccount && (
           <div className="space-y-5 text-sm">
