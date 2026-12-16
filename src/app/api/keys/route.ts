@@ -34,7 +34,7 @@ const CreateSchema = z.object({
 export const POST = handle(async (req: Request) => {
   const user = await requireUser();
   const data = await parseJson(req, CreateSchema);
-  const secret = `apx_live_${randomToken(24)}`;
+  const secret = `gt_live_${randomToken(24)}`;
   const prefix = secret.slice(0, 14) + '...' + secret.slice(-4);
 
   const row = await db.apiKey.create({

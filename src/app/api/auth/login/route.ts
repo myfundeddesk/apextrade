@@ -3,7 +3,9 @@ import { authenticator } from 'otplib';
 import { db } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { verifyPassword } from '@/lib/auth/password';
-import { createSession, toPublicUser } from '@/lib/auth/session';
+import { createSession, getRequestMeta, toPublicUser } from '@/lib/auth/session';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { loginAlertEmail } from '@/lib/email/templates';
 
 const Schema = z.object({
   email: z.string().trim().email().toLowerCase(),
@@ -29,5 +31,22 @@ export const POST = handle(async (req: Request) => {
   }
 
   await createSession(user);
+
+  const meta = await getRequestMeta();
+  const timeUtc = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  const alert = loginAlertEmail({
+    firstName: user.firstName,
+    ip: meta.ip,
+    userAgent: meta.userAgent,
+    timeUtc,
+    dashboardUrl: `${getAppUrl()}/pa/trading/accounts`,
+  });
+  void sendEmailSafe({
+    to: user.email,
+    subject: alert.subject,
+    html: alert.html,
+    text: alert.text,
+  });
+
   return ok({ user: toPublicUser(user) });
 });

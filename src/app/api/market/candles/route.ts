@@ -53,7 +53,7 @@ export const GET = handle(async (req: Request) => {
   const res = await fetch(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(inst.sourceSymbol)}?interval=${y.interval}&range=${y.range}`,
     {
-      headers: { 'User-Agent': 'Mozilla/5.0 (ApexTrade chart)' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (Goltree chart)' },
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     }

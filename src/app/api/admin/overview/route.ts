@@ -1,6 +1,8 @@
+import { headers } from 'next/headers';
 import { db } from '@/lib/db';
 import { handle, ok } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth/session';
+import { getAdminAllowEmails, getCfAccessConfig } from '@/lib/auth/cf-access';
 import { ensureFeedStarted, getAllQuotes } from '@/lib/market/feed';
 import { computeMetrics } from '@/lib/trading/engine';
 
@@ -29,7 +31,21 @@ export const GET = handle(async () => {
     db.user.findMany({
       include: {
         wallet: true,
-        accounts: { select: { id: true, number: true, type: true, mode: true, leverage: true, balanceCents: true, status: true } },
+        accounts: {
+          select: {
+            id: true,
+            number: true,
+            type: true,
+            mode: true,
+            leverage: true,
+            balanceCents: true,
+            status: true,
+            nickname: true,
+          },
+        },
+        _count: {
+          select: { sessions: { where: { revokedAt: null } } },
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
@@ -201,6 +217,9 @@ export const GET = handle(async () => {
       role: u.role,
       status: u.status,
       kycStatus: u.kycStatus,
+      kycNote: u.kycNote,
+      emailVerified: Boolean(u.emailVerifiedAt),
+      activeSessionsCount: u._count.sessions,
       totpEnabled: u.totpEnabled,
       referralCode: u.referralCode,
       walletBalanceCents: u.wallet?.balanceCents ?? 0,
@@ -246,5 +265,20 @@ export const GET = handle(async () => {
         }
       })
     ),
+    security: await (async () => {
+      const h = await headers();
+      const cfCfg = getCfAccessConfig();
+      return {
+        cfAccessConfigured: cfCfg.configured,
+        cfAccessTeamDomain: cfCfg.issuer,
+        cfAccessAudConfigured: Boolean(cfCfg.aud),
+        cfAccessDetectedEmail: h.get('cf-access-authenticated-user-email') || null,
+        adminAllowEmails: getAdminAllowEmails(),
+        emailDeliveryConfigured: Boolean(
+          process.env.RESEND_API_KEY?.trim() ||
+            (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+        ),
+      };
+    })(),
   });
 });

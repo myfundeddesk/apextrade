@@ -57,7 +57,7 @@ function state(): FeedState {
   return g.__apxFeed;
 }
 
-const UA = { 'User-Agent': 'Mozilla/5.0 (ApexTrade price feed)' };
+const UA = { 'User-Agent': 'Mozilla/5.0 (Goltree price feed)' };
 
 async function loadInstruments() {
   const s = state();

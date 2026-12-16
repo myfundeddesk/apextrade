@@ -3,14 +3,75 @@ import { db } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth/session';
 import { audit, notify } from '@/lib/ledger';
-import { closePosition } from '@/lib/trading/engine';
+import { closePosition, modifyPosition } from '@/lib/trading/engine';
+import { sendEmail } from '@/lib/mail';
 import { LEVERAGE_OPTIONS } from '@/lib/types';
+
+function escHtml(v: string) {
+  return v
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function goltreeEmailHtml(title: string, bodyHtml: string, cta?: { label: string; url: string }) {
+  return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#0C0C0E;color:#F4F4F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0C0C0E;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#141418;border:1px solid #2A251A;border-radius:16px;overflow:hidden;">
+          <tr>
+            <td style="padding:22px 28px;border-bottom:1px solid #24211A;background:#0C0C0E;">
+              <span style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#FFFFFF;">Gol<span style="color:#C2A773;">tree</span></span>
+              <span style="float:right;font-size:11px;color:#9A8050;text-transform:uppercase;letter-spacing:0.12em;">Operations Desk</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#FFFFFF;">${escHtml(title)}</h1>
+              <div style="font-size:14px;line-height:1.6;color:#D4D4D8;">${bodyHtml}</div>
+              ${
+                cta
+                  ? `<div style="margin-top:24px;"><a href="${escHtml(cta.url)}" style="display:inline-block;padding:11px 22px;background:#C2A773;color:#0C0C0E;font-weight:700;font-size:13px;text-decoration:none;border-radius:10px;">${escHtml(cta.label)}</a></div>`
+                  : ''
+              }
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 28px;border-top:1px solid #24211A;font-size:11px;color:#71717A;">
+              Goltree Brokerage Operations · Automated client communication
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+const AccountTypeEnum = z.enum(['STANDARD', 'STANDARD_CENT', 'PRO', 'RAW_SPREAD', 'ZERO']);
+const AccountModeEnum = z.enum(['REAL', 'DEMO']);
 
 const Schema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('FORCE_CLOSE_POSITION'),
     positionId: z.string().min(1),
     reason: z.string().trim().max(300).optional(),
+  }),
+  z.object({
+    action: z.literal('FORCE_CLOSE_ALL_USER_POSITIONS'),
+    userId: z.string().min(1),
+    reason: z.string().trim().max(300).optional(),
+  }),
+  z.object({
+    action: z.literal('MODIFY_POSITION'),
+    positionId: z.string().min(1),
+    stopLoss: z.number().positive().nullable(),
+    takeProfit: z.number().positive().nullable(),
   }),
   z.object({
     action: z.literal('CANCEL_PENDING_ORDER'),
@@ -47,28 +108,57 @@ const Schema = z.discriminatedUnion('action', [
     status: z.enum(['OPEN', 'IN_PROGRESS', 'AWAITING_CLIENT', 'RESOLVED', 'CLOSED']).optional(),
   }),
   z.object({
+    action: z.literal('CREATE_USER_ACCOUNT'),
+    userId: z.string().min(1),
+    mode: AccountModeEnum,
+    type: AccountTypeEnum,
+    leverage: z.number().int(),
+    initialBalanceUsd: z.number().min(0).max(100_000_000).optional(),
+    nickname: z.string().trim().max(40).optional(),
+  }),
+  z.object({
     action: z.literal('UPDATE_TRADING_ACCOUNT'),
     accountId: z.string().min(1),
     balanceUsd: z.number().min(0).max(100_000_000).optional(),
     leverage: z.number().int().optional(),
     status: z.enum(['ACTIVE', 'SUSPENDED', 'ARCHIVED']).optional(),
+    type: AccountTypeEnum.optional(),
+    mode: AccountModeEnum.optional(),
+    nickname: z.string().trim().max(40).nullable().optional(),
   }),
   z.object({
     action: z.literal('BROADCAST_NOTIFICATION'),
     targetUserId: z.string().min(1), // 'ALL' or specific userId
     title: z.string().trim().min(2).max(100),
     body: z.string().trim().min(2).max(500),
+    sendEmail: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('EMAIL_USER'),
+    userId: z.string().min(1),
+    subject: z.string().trim().min(2).max(150),
+    body: z.string().trim().min(2).max(4000),
+    alsoNotify: z.boolean().optional(),
   }),
 ]);
 
 export const POST = handle(async (req: Request) => {
   const admin = await requireAdmin();
   const data = await parseJson(req, Schema);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://goltree.com';
 
   if (data.action === 'FORCE_CLOSE_POSITION') {
     const pos = await db.position.findUnique({
       where: { id: data.positionId },
-      include: { account: { select: { userId: true, number: true } } },
+      include: {
+        account: {
+          select: {
+            userId: true,
+            number: true,
+            user: { select: { email: true } },
+          },
+        },
+      },
     });
     const closed = await closePosition(data.positionId, { userId: null, reason: 'MANUAL' });
     if (pos) {
@@ -80,6 +170,19 @@ export const POST = handle(async (req: Request) => {
         }`,
         '/webtrading'
       );
+      const pnlSign = closed.profitCents >= 0 ? '+' : '-';
+      const pnlUsd = `${pnlSign}$${(Math.abs(closed.profitCents) / 100).toFixed(2)}`;
+      sendEmail(
+        pos.account.user.email,
+        `Goltree Position #${closed.ticket} (${closed.symbol}) Closed by Risk Desk`,
+        goltreeEmailHtml(
+          `Position #${closed.ticket} Force-Closed`,
+          `<p>An administrator closed your <strong>${escHtml(closed.symbol)}</strong> position on trading account <strong>#${pos.account.number}</strong>.</p><p><strong>Realized PnL:</strong> ${escHtml(
+            pnlUsd
+          )}${data.reason ? `<br/><strong>Reason:</strong> ${escHtml(data.reason)}` : ''}</p>`,
+          { label: 'View Order History', url: `${baseUrl}/pa/order-history` }
+        )
+      ).catch(console.error);
     }
     await audit(admin.id, 'ADMIN_FORCE_CLOSE', {
       ticket: closed.ticket,
@@ -88,6 +191,80 @@ export const POST = handle(async (req: Request) => {
       reason: data.reason || null,
     });
     return ok({ ok: true, position: closed });
+  }
+
+  if (data.action === 'FORCE_CLOSE_ALL_USER_POSITIONS') {
+    const targetUser = await db.user.findUnique({ where: { id: data.userId } });
+    if (!targetUser) throw new ApiError(404, 'User not found.');
+    const openPositions = await db.position.findMany({
+      where: { status: 'OPEN', account: { userId: targetUser.id } },
+      select: { id: true, ticket: true, symbol: true },
+    });
+    let closedCount = 0;
+    let totalProfitCents = 0;
+    for (const p of openPositions) {
+      try {
+        const closed = await closePosition(p.id, { userId: null, reason: 'MANUAL' });
+        closedCount++;
+        totalProfitCents += closed.profitCents;
+      } catch {
+        // Ignore if already closed concurrently
+      }
+    }
+    if (closedCount > 0) {
+      await notify(
+        targetUser.id,
+        `${closedCount} position(s) closed by administrator`,
+        `An administrator closed ${closedCount} open position(s) across your accounts${
+          data.reason ? `: ${data.reason}` : '.'
+        }`,
+        '/pa/order-history'
+      );
+      const sign = totalProfitCents >= 0 ? '+' : '-';
+      sendEmail(
+        targetUser.email,
+        `Goltree Notice: ${closedCount} Position(s) Closed by Risk Desk`,
+        goltreeEmailHtml(
+          `${closedCount} Open Position(s) Closed`,
+          `<p>An administrator force-closed <strong>${closedCount}</strong> open position(s) on your Goltree accounts.</p><p><strong>Net Realized PnL:</strong> ${sign}$${(
+            Math.abs(totalProfitCents) / 100
+          ).toFixed(2)}${data.reason ? `<br/><strong>Reason:</strong> ${escHtml(data.reason)}` : ''}</p>`,
+          { label: 'Review Order History', url: `${baseUrl}/pa/order-history` }
+        )
+      ).catch(console.error);
+    }
+    await audit(admin.id, 'ADMIN_FORCE_CLOSE_ALL', {
+      targetUserId: targetUser.id,
+      email: targetUser.email,
+      closedCount,
+      totalProfitCents,
+      reason: data.reason || null,
+    });
+    return ok({ ok: true, closedCount, totalProfitCents });
+  }
+
+  if (data.action === 'MODIFY_POSITION') {
+    const updated = await modifyPosition(data.positionId, null, data.stopLoss, data.takeProfit);
+    const acc = await db.tradingAccount.findUnique({
+      where: { id: updated.accountId },
+      select: { userId: true, number: true },
+    });
+    if (acc) {
+      await notify(
+        acc.userId,
+        `Position #${updated.ticket} (${updated.symbol}) SL/TP updated`,
+        `Administrator set SL: ${data.stopLoss ?? 'None'} · TP: ${data.takeProfit ?? 'None'} on account #${acc.number}.`,
+        '/webtrading'
+      );
+    }
+    await audit(admin.id, 'ADMIN_MODIFY_POSITION', {
+      positionId: updated.id,
+      ticket: updated.ticket,
+      symbol: updated.symbol,
+      stopLoss: data.stopLoss,
+      takeProfit: data.takeProfit,
+    });
+    return ok({ ok: true, position: updated });
   }
 
   if (data.action === 'CANCEL_PENDING_ORDER') {
@@ -183,7 +360,10 @@ export const POST = handle(async (req: Request) => {
   }
 
   if (data.action === 'REPLY_TICKET') {
-    const ticket = await db.supportTicket.findUnique({ where: { id: data.ticketId } });
+    const ticket = await db.supportTicket.findUnique({
+      where: { id: data.ticketId },
+      include: { user: { select: { email: true, firstName: true } } },
+    });
     if (!ticket) throw new ApiError(404, 'Ticket not found.');
     const nextStatus = data.status ?? 'IN_PROGRESS';
     const msg = await db.$transaction(async (tx) => {
@@ -215,7 +395,87 @@ export const POST = handle(async (req: Request) => {
       );
       return created;
     });
+
+    sendEmail(
+      ticket.user.email,
+      `Goltree Support Reply [Ticket #${ticket.number}]: ${ticket.subject}`,
+      goltreeEmailHtml(
+        `Support Reply on Ticket #${ticket.number}`,
+        `<p>Hi ${escHtml(ticket.user.firstName)}, our support team replied to your ticket <strong>${escHtml(
+          ticket.subject
+        )}</strong>:</p><blockquote style="margin:14px 0;padding:12px 16px;border-left:3px solid #C2A773;background:#0C0C0E;border-radius:8px;color:#F4F4F5;white-space:pre-wrap;">${escHtml(
+          data.body
+        )}</blockquote><p><strong>Ticket Status:</strong> ${escHtml(nextStatus)}</p>`,
+        { label: 'View Ticket in Portal', url: `${baseUrl}/pa/support` }
+      )
+    ).catch(console.error);
+
     return ok({ ok: true, message: msg });
+  }
+
+  if (data.action === 'CREATE_USER_ACCOUNT') {
+    const targetUser = await db.user.findUnique({ where: { id: data.userId } });
+    if (!targetUser) throw new ApiError(404, 'User not found.');
+    if (!LEVERAGE_OPTIONS.includes(data.leverage as (typeof LEVERAGE_OPTIONS)[number])) {
+      throw new ApiError(400, 'Invalid leverage selection.');
+    }
+
+    let number = 20_000_000 + Math.floor(Math.random() * 79_999_999);
+    for (let i = 0; i < 10; i++) {
+      const exists = await db.tradingAccount.findUnique({ where: { number } });
+      if (!exists) break;
+      number = 20_000_000 + Math.floor(Math.random() * 79_999_999);
+    }
+
+    const balanceCents = Math.round((data.initialBalanceUsd ?? 0) * 100);
+    const created = await db.tradingAccount.create({
+      data: {
+        userId: targetUser.id,
+        number,
+        mode: data.mode,
+        type: data.type,
+        leverage: data.leverage,
+        balanceCents,
+        nickname: data.nickname || null,
+        status: 'ACTIVE',
+      },
+    });
+
+    await notify(
+      targetUser.id,
+      `New ${data.mode} trading account #${created.number} created`,
+      `An administrator created a ${data.type} (${data.mode}) trading account with 1:${data.leverage} leverage${
+        balanceCents > 0 ? ` and $${(balanceCents / 100).toFixed(2)} starting balance` : ''
+      }.`,
+      '/pa/trading/accounts'
+    );
+    await audit(admin.id, 'ADMIN_CREATE_ACCOUNT', {
+      targetUserId: targetUser.id,
+      email: targetUser.email,
+      accountId: created.id,
+      number: created.number,
+      mode: data.mode,
+      type: data.type,
+      leverage: data.leverage,
+      balanceUsd: balanceCents / 100,
+    });
+    sendEmail(
+      targetUser.email,
+      `New Goltree ${data.mode} Trading Account #${created.number} Ready`,
+      goltreeEmailHtml(
+        `Trading Account #${created.number} Created`,
+        `<p>An administrator provisioned a new <strong>${escHtml(data.mode)}</strong> (${escHtml(
+          data.type
+        )}) trading account for you.</p><p><strong>Account #:</strong> ${
+          created.number
+        }<br/><strong>Leverage:</strong> 1:${data.leverage}<br/><strong>Balance:</strong> $${(
+          balanceCents / 100
+        ).toFixed(2)}</p>`,
+        { label: 'Open Trading Terminal', url: `${baseUrl}/webtrading` }
+      )
+    ).catch(console.error);
+
+    return ok({ ok: true, account: created }, { status: 201 });
   }
 
   if (data.action === 'UPDATE_TRADING_ACCOUNT') {
@@ -233,6 +493,9 @@ export const POST = handle(async (req: Request) => {
         ...(data.balanceUsd !== undefined ? { balanceCents: Math.round(data.balanceUsd * 100) } : {}),
         ...(data.leverage !== undefined ? { leverage: data.leverage } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
+        ...(data.type !== undefined ? { type: data.type } : {}),
+        ...(data.mode !== undefined ? { mode: data.mode } : {}),
+        ...(data.nickname !== undefined ? { nickname: data.nickname || null } : {}),
       },
     });
     await notify(
@@ -249,13 +512,19 @@ export const POST = handle(async (req: Request) => {
       balanceUsd: data.balanceUsd,
       leverage: data.leverage,
       status: data.status,
+      type: data.type,
+      mode: data.mode,
+      nickname: data.nickname,
     });
     return ok({ ok: true, account: updated });
   }
 
   if (data.action === 'BROADCAST_NOTIFICATION') {
     if (data.targetUserId === 'ALL') {
-      const allUsers = await db.user.findMany({ select: { id: true } });
+      const allUsers = await db.user.findMany({
+        where: { status: 'ACTIVE' },
+        select: { id: true, email: true },
+      });
       await db.notification.createMany({
         data: allUsers.map((u) => ({
           userId: u.id,
@@ -264,12 +533,70 @@ export const POST = handle(async (req: Request) => {
           link: '/pa/trading/accounts',
         })),
       });
-      await audit(admin.id, 'ADMIN_BROADCAST_ALL', { count: allUsers.length, title: data.title });
+      if (data.sendEmail) {
+        const html = goltreeEmailHtml(
+          data.title,
+          `<p style="white-space:pre-wrap;">${escHtml(data.body)}</p>`,
+          { label: 'Open Goltree Portal', url: `${baseUrl}/pa/trading/accounts` }
+        );
+        Promise.allSettled(
+          allUsers.map((u) => sendEmail(u.email, `Goltree Notice: ${data.title}`, html, data.body))
+        ).catch(console.error);
+      }
+      await audit(admin.id, 'ADMIN_BROADCAST_ALL', {
+        count: allUsers.length,
+        title: data.title,
+        sendEmail: Boolean(data.sendEmail),
+      });
       return ok({ ok: true, sentCount: allUsers.length });
     }
-    await notify(data.targetUserId, data.title, data.body, '/pa/trading/accounts');
-    await audit(admin.id, 'ADMIN_NOTIFY_USER', { targetUserId: data.targetUserId, title: data.title });
+    const target = await db.user.findUnique({ where: { id: data.targetUserId } });
+    if (!target) throw new ApiError(404, 'User not found.');
+    await notify(target.id, data.title, data.body, '/pa/trading/accounts');
+    if (data.sendEmail) {
+      sendEmail(
+        target.email,
+        `Goltree Notice: ${data.title}`,
+        goltreeEmailHtml(
+          data.title,
+          `<p style="white-space:pre-wrap;">${escHtml(data.body)}</p>`,
+          { label: 'Open Goltree Portal', url: `${baseUrl}/pa/trading/accounts` }
+        ),
+        data.body
+      ).catch(console.error);
+    }
+    await audit(admin.id, 'ADMIN_NOTIFY_USER', {
+      targetUserId: target.id,
+      title: data.title,
+      sendEmail: Boolean(data.sendEmail),
+    });
     return ok({ ok: true, sentCount: 1 });
+  }
+
+  if (data.action === 'EMAIL_USER') {
+    const target = await db.user.findUnique({ where: { id: data.userId } });
+    if (!target) throw new ApiError(404, 'User not found.');
+    await sendEmail(
+      target.email,
+      data.subject,
+      goltreeEmailHtml(
+        data.subject,
+        `<p>Hi ${escHtml(target.firstName)},</p><div style="white-space:pre-wrap;margin-top:10px;">${escHtml(
+          data.body
+        )}</div>`,
+        { label: 'Go to Goltree', url: `${baseUrl}/pa/trading/accounts` }
+      ),
+      data.body
+    );
+    if (data.alsoNotify ?? true) {
+      await notify(target.id, data.subject, data.body.slice(0, 180), '/pa/trading/accounts');
+    }
+    await audit(admin.id, 'ADMIN_EMAIL_USER', {
+      targetUserId: target.id,
+      email: target.email,
+      subject: data.subject,
+    });
+    return ok({ ok: true });
   }
 
   throw new ApiError(400, 'Unsupported admin action.');

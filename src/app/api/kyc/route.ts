@@ -5,6 +5,8 @@ import { db } from '@/lib/db';
 import { ApiError, handle, ok } from '@/lib/api';
 import { requireUser } from '@/lib/auth/session';
 import { notify } from '@/lib/ledger';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { kycStatusEmail } from '@/lib/email/templates';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,6 +85,20 @@ export const POST = handle(async (req: Request) => {
     `Your ${docType.replace(/_/g, ' ').toLowerCase()} was uploaded and is pending compliance review.`,
     '/pa/settings/verification'
   );
+
+  const kycMail = kycStatusEmail({
+    firstName: user.firstName,
+    status: 'PENDING',
+    docType: docType.replace(/_/g, ' '),
+    note: 'Your verification document has been received and is pending compliance review.',
+    verificationUrl: `${getAppUrl()}/pa/settings/verification`,
+  });
+  await sendEmailSafe({
+    to: user.email,
+    subject: kycMail.subject,
+    html: kycMail.html,
+    text: kycMail.text,
+  });
 
   return ok({ document: doc }, { status: 201 });
 });

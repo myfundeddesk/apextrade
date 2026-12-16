@@ -23,7 +23,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
-    const saved = (localStorage.getItem('apextrade-theme') as ThemeMode | null) || 'dark';
+    const saved =
+      ((localStorage.getItem('goltree-theme') ||
+        localStorage.getItem('apextrade-theme')) as ThemeMode | null) || 'dark';
     setThemeState(saved);
   }, []);
 
@@ -57,7 +59,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setTheme = (mode: ThemeMode) => {
     setThemeState(mode);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('apextrade-theme', mode);
+      localStorage.setItem('goltree-theme', mode);
     }
   };
 

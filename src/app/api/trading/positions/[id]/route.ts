@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { handle, ok, parseJson } from '@/lib/api';
 import { requireUser } from '@/lib/auth/session';
 import { closePosition, modifyPosition } from '@/lib/trading/engine';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { tradeConfirmationEmail } from '@/lib/email/templates';
 
 const PatchSchema = z.object({
   stopLoss: z.number().positive().nullable().optional(),
@@ -25,5 +27,23 @@ export const DELETE = handle(async (_req: Request, ctx: { params: Promise<{ id: 
   const user = await requireUser();
   const { id } = await ctx.params;
   const closed = await closePosition(id, { userId: user.id, reason: 'MANUAL' });
+  const mail = tradeConfirmationEmail({
+    firstName: user.firstName,
+    action: 'CLOSE',
+    ticket: closed.ticket,
+    symbol: closed.symbol,
+    side: closed.side,
+    volume: closed.volume,
+    price: closed.closePrice,
+    pnlUsd: closed.profitCents / 100,
+    accountNumber: closed.account.number,
+    terminalUrl: `${getAppUrl()}/pa/trading/orders-history`,
+  });
+  void sendEmailSafe({
+    to: user.email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+  });
   return ok({ position: closed });
 });

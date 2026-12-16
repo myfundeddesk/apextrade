@@ -25,7 +25,7 @@ export default function VpsBenefitPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <PageHeader
         title="Free Trading VPS"
-        subtitle="Run Expert Advisors and automated strategies 24/7 with ultra-low latency to ApexTrade servers."
+        subtitle="Run Expert Advisors and automated strategies 24/7 with ultra-low latency to Goltree servers."
         actions={
           <Link href="/pa/support">
             <Button>

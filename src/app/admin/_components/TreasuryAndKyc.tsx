@@ -160,7 +160,7 @@ export function TreasuryWorkspace({
             Approve or reject pending deposits & withdrawals, audit the full ledger, and control payment rails live.
           </p>
         </div>
-        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730]">
+        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
           {(
             [
               { id: 'PENDING', label: `Pending Queue (${pendingTx.length})` },
@@ -174,7 +174,7 @@ export function TreasuryWorkspace({
               onClick={() => setSubTab(t.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                 subTab === t.id
-                  ? 'bg-[#2bd391] text-[#03140C]'
+                  ? 'bg-[#C2A773] text-[#0C0C0E]'
                   : 'text-slate-500 dark:text-[#8795A3] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -186,10 +186,10 @@ export function TreasuryWorkspace({
 
       {/* PENDING QUEUE */}
       {subTab === 'PENDING' && (
-        <div className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] overflow-hidden shadow-sm">
+        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F5F7FA] dark:bg-[#161C23] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
+              <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-semibold">Ref / Type</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Trader</th>
@@ -199,7 +199,7 @@ export function TreasuryWorkspace({
                   <th className="text-right px-4 py-2.5 font-semibold">Decision</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6EBEF] dark:divide-[#1F2730]">
+              <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
                 {pendingTx.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-slate-500 dark:text-[#8795A3]">
@@ -208,7 +208,7 @@ export function TreasuryWorkspace({
                   </tr>
                 ) : (
                   pendingTx.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129]">
+                    <tr key={t.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.04]">
                       <td className={`px-4 ${cellPy}`}>
                         <span
                           className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold mb-0.5 ${
@@ -254,7 +254,7 @@ export function TreasuryWorkspace({
                             type="button"
                             disabled={busyId === t.id}
                             onClick={() => void decideTx(t, 'APPROVE')}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2bd391] text-[#03140C] hover:bg-[#22bd81] text-[11px] font-bold disabled:opacity-50"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#C2A773] text-[#0C0C0E] hover:bg-[#22bd81] text-[11px] font-bold disabled:opacity-50"
                           >
                             <Check className="w-3 h-3" /> Approve
                           </button>
@@ -288,13 +288,13 @@ export function TreasuryWorkspace({
                 value={txQuery}
                 onChange={(e) => setTxQuery(e.target.value)}
                 placeholder="Search reference, trader, method…"
-                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs outline-none focus:border-[#2bd391]"
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#2bd391]"
               />
             </div>
             <select
               value={txType}
               onChange={(e) => setTxType(e.target.value)}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs font-semibold"
+              className="h-9 px-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold"
             >
               <option value="ALL">All Types</option>
               <option value="DEPOSIT">Deposit</option>
@@ -305,7 +305,7 @@ export function TreasuryWorkspace({
             <select
               value={txStatus}
               onChange={(e) => setTxStatus(e.target.value)}
-              className="h-9 px-3 rounded-xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] text-xs font-semibold"
+              className="h-9 px-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold"
             >
               <option value="ALL">All Statuses</option>
               <option value="COMPLETED">Completed</option>
@@ -316,7 +316,7 @@ export function TreasuryWorkspace({
               type="button"
               onClick={() =>
                 exportCsv(
-                  `apextrade-ledger-${new Date().toISOString().slice(0, 10)}.csv`,
+                  `goltree-ledger-${new Date().toISOString().slice(0, 10)}.csv`,
                   ['Reference', 'Type', 'Status', 'Method', 'Amount USD', 'Trader Email', 'Note', 'Date'],
                   filteredLedger.map((t) => [
                     t.reference,
@@ -330,16 +330,16 @@ export function TreasuryWorkspace({
                   ])
                 )
               }
-              className="ml-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#3B82F6] text-white text-xs font-bold hover:bg-[#2563EB]"
+              className="ml-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] overflow-hidden shadow-sm">
+          <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#F5F7FA] dark:bg-[#161C23] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
+                <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-semibold">Reference</th>
                     <th className="text-left px-4 py-2.5 font-semibold">Type</th>
@@ -350,9 +350,9 @@ export function TreasuryWorkspace({
                     <th className="text-left px-4 py-2.5 font-semibold">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6EBEF] dark:divide-[#1F2730]">
+                <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
                   {filteredLedger.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129]">
+                    <tr key={t.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.04]">
                       <td className={`px-4 ${cellPy} font-mono font-semibold`}>{t.reference}</td>
                       <td className={`px-4 ${cellPy} font-bold`}>{t.type}</td>
                       <td className={`px-4 ${cellPy}`}>
@@ -415,7 +415,7 @@ export function TreasuryWorkspace({
             return (
               <div
                 key={pm.id}
-                className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] p-5 space-y-4 shadow-sm"
+                className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -475,7 +475,7 @@ export function TreasuryWorkspace({
                       min="0"
                       value={minUsd}
                       onChange={(e) => patch({ minUsd: e.target.value })}
-                      className="w-full h-8 px-2 rounded-lg bg-[#F5F7FA] dark:bg-[#0D1116] border border-[#E6EBEF] dark:border-[#2B3540] font-mono text-xs"
+                      className="w-full h-8 px-2 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
                     />
                   </div>
                   <div>
@@ -485,7 +485,7 @@ export function TreasuryWorkspace({
                       min="1"
                       value={maxUsd}
                       onChange={(e) => patch({ maxUsd: e.target.value })}
-                      className="w-full h-8 px-2 rounded-lg bg-[#F5F7FA] dark:bg-[#0D1116] border border-[#E6EBEF] dark:border-[#2B3540] font-mono text-xs"
+                      className="w-full h-8 px-2 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
                     />
                   </div>
                   <div>
@@ -497,7 +497,7 @@ export function TreasuryWorkspace({
                       max="20"
                       value={feePercent}
                       onChange={(e) => patch({ feePercent: e.target.value })}
-                      className="w-full h-8 px-2 rounded-lg bg-[#F5F7FA] dark:bg-[#0D1116] border border-[#E6EBEF] dark:border-[#2B3540] font-mono text-xs"
+                      className="w-full h-8 px-2 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
                     />
                   </div>
                   <div>
@@ -506,7 +506,7 @@ export function TreasuryWorkspace({
                       type="text"
                       value={processingTime}
                       onChange={(e) => patch({ processingTime: e.target.value })}
-                      className="w-full h-8 px-2 rounded-lg bg-[#F5F7FA] dark:bg-[#0D1116] border border-[#E6EBEF] dark:border-[#2B3540] text-xs"
+                      className="w-full h-8 px-2 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs"
                     />
                   </div>
                 </div>
@@ -518,7 +518,7 @@ export function TreasuryWorkspace({
                     onClick={() => void saveRail(pm)}
                     className={`h-8 px-3.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors ${
                       draft
-                        ? 'bg-[#2bd391] text-[#03140C] hover:bg-[#22bd81]'
+                        ? 'bg-[#C2A773] text-[#0C0C0E] hover:bg-[#22bd81]'
                         : 'bg-slate-100 dark:bg-[#161C23] text-slate-400 cursor-not-allowed'
                     }`}
                   >
@@ -586,7 +586,7 @@ export function KycWorkspace({
             Review identity and proof-of-address submissions. Approvals immediately unlock withdrawals & P2P transfers.
           </p>
         </div>
-        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730]">
+        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
           <button
             type="button"
             onClick={() => setFilter('PENDING')}
@@ -612,10 +612,10 @@ export function KycWorkspace({
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white dark:bg-[#11161C] border border-[#E6EBEF] dark:border-[#1F2730] overflow-hidden shadow-sm">
+      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#F5F7FA] dark:bg-[#161C23] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
+            <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-slate-500 dark:text-[#8795A3] border-b border-[#E6EBEF] dark:border-[#1F2730]">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Trader</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Document Type</th>
@@ -625,7 +625,7 @@ export function KycWorkspace({
                 <th className="text-right px-4 py-2.5 font-semibold">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6EBEF] dark:divide-[#1F2730]">
+            <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
               {rows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-500 dark:text-[#8795A3]">
@@ -635,7 +635,7 @@ export function KycWorkspace({
                 </tr>
               ) : (
                 rows.map((d) => (
-                  <tr key={d.id} className="hover:bg-[#F5F7FA] dark:hover:bg-[#1A2129]">
+                  <tr key={d.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.04]">
                     <td className={`px-4 ${cellPy}`}>
                       <div className="font-semibold">
                         {d.user.firstName} {d.user.lastName}
@@ -676,7 +676,7 @@ export function KycWorkspace({
                           type="button"
                           disabled={busyId === d.id}
                           onClick={() => void decide(d, 'APPROVED')}
-                          className="px-3 py-1.5 rounded-lg bg-[#2bd391] text-[#03140C] hover:bg-[#22bd81] text-[11px] font-bold disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-[#C2A773] text-[#0C0C0E] hover:bg-[#22bd81] text-[11px] font-bold disabled:opacity-50"
                         >
                           Approve
                         </button>

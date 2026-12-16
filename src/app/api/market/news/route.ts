@@ -37,7 +37,7 @@ export const GET = handle(async () => {
     FEEDS.map(async (feed) => {
       try {
         const res = await fetch(feed.url, {
-          headers: { 'User-Agent': 'Mozilla/5.0 (ApexTrade News Reader)' },
+          headers: { 'User-Agent': 'Mozilla/5.0 (Goltree News Reader)' },
           cache: 'no-store',
           signal: AbortSignal.timeout(6000),
         });

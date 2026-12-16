@@ -1,4 +1,4 @@
-// ApexTrade database schema.
+// Goltree database schema.
 // SQLite for local development. Switch `provider` to "postgresql" and DATABASE_URL for production.
 // Money is stored in integer cents (USD). Prices and lots are floats.
 // String fields are used instead of enums for SQLite portability; allowed values are documented inline
@@ -241,7 +241,7 @@ model ApiKey {
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
-  prefix      String // first chars shown in UI, e.g. apx_live_ab12
+  prefix      String // first chars shown in UI, e.g. gt_live_ab12
   keyHash     String    @unique // sha256 of the full key
   permissions String // comma separated: READ,TRADE
   ipWhitelist String? // comma separated IPs, null = any

@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { requireUser } from '@/lib/auth/session';
 import { genReference, notify } from '@/lib/ledger';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { depositReceiptEmail } from '@/lib/email/templates';
 
 const Schema = z.object({
   methodId: z.string().min(1),
@@ -54,7 +56,7 @@ export const POST = handle(async (req: Request) => {
       );
     }
     const stripe = new Stripe(stripeKey);
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3080';
+    const baseUrl = getAppUrl();
 
     const txRow = await db.transaction.create({
       data: {
@@ -80,7 +82,7 @@ export const POST = handle(async (req: Request) => {
           price_data: {
             currency: 'usd',
             unit_amount: amountCents,
-            product_data: { name: `ApexTrade Deposit (${reference})` },
+            product_data: { name: `Goltree Deposit (${reference})` },
           },
           quantity: 1,
         },
@@ -93,6 +95,21 @@ export const POST = handle(async (req: Request) => {
     await db.transaction.update({
       where: { id: txRow.id },
       data: { externalRef: session.id },
+    });
+
+    const stripeMail = depositReceiptEmail({
+      firstName: user.firstName,
+      reference,
+      amountUsd: amountCents / 100,
+      methodName: method.name,
+      status: 'PENDING',
+      note: 'Stripe Checkout session initiated. Funds will be credited once card payment is confirmed.',
+    });
+    await sendEmailSafe({
+      to: user.email,
+      subject: stripeMail.subject,
+      html: stripeMail.html,
+      text: stripeMail.text,
     });
 
     return ok({ checkoutUrl: session.url, transaction: txRow }, { status: 201 });
@@ -125,6 +142,21 @@ export const POST = handle(async (req: Request) => {
     `Your $${(amountCents / 100).toFixed(2)} ${method.name} deposit is pending verification.`,
     '/pa/payments/history'
   );
+
+  const manualMail = depositReceiptEmail({
+    firstName: user.firstName,
+    reference,
+    amountUsd: amountCents / 100,
+    methodName: method.name,
+    status: 'PENDING',
+    note: data.notes || `Reference ${data.externalRef} is queued for Goltree treasury verification.`,
+  });
+  await sendEmailSafe({
+    to: user.email,
+    subject: manualMail.subject,
+    html: manualMail.html,
+    text: manualMail.text,
+  });
 
   return ok({ transaction: txRow }, { status: 201 });
 });

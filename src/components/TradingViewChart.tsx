@@ -114,7 +114,7 @@ export function TradingViewChart({
           () =>
             cb({
               supported_resolutions: ['1', '5', '15', '60', '240', '1D'],
-              exchanges: [{ value: 'APEXTRADE', name: 'ApexTrade', desc: 'ApexTrade Live Feed' }],
+              exchanges: [{ value: 'GOLTREE', name: 'Goltree', desc: 'Goltree Live Feed' }],
               symbols_types: [
                 { name: 'All', value: '' },
                 { name: 'Crypto', value: 'CRYPTO' },
@@ -142,9 +142,9 @@ export function TradingViewChart({
           const data = (await res.json()) as { quotes?: ApiQuote[] };
           const list = (data.quotes || []).map((q) => ({
             symbol: q.symbol,
-            full_name: `APEXTRADE:${q.symbol}`,
+            full_name: `GOLTREE:${q.symbol}`,
             description: q.name,
-            exchange: 'ApexTrade',
+            exchange: 'Goltree',
             ticker: q.symbol,
             type: q.category.toLowerCase(),
           }));
@@ -159,7 +159,7 @@ export function TradingViewChart({
         onResolve: (info: Record<string, unknown>) => void,
         onError: (reason: string) => void
       ) => {
-        const clean = symbolName.replace(/^APEXTRADE:/i, '');
+        const clean = symbolName.replace(/^GOLTREE:/i, '');
         try {
           const res = await fetch(`/api/market/quotes?accountType=${encodeURIComponent(accountType)}`);
           const data = (await res.json()) as { quotes?: ApiQuote[] };
@@ -172,7 +172,7 @@ export function TradingViewChart({
             type: (q?.category ?? 'crypto').toLowerCase(),
             session: '24x7',
             timezone: 'Etc/UTC',
-            exchange: 'ApexTrade',
+            exchange: 'Goltree',
             minmov: 1,
             pricescale: Math.pow(10, digits),
             has_intraday: true,
@@ -328,7 +328,7 @@ export function TradingViewChart({
           w.activeChart()
             .onSymbolChanged()
             .subscribe(null, () => {
-              const s = w.activeChart().symbol().replace(/^APEXTRADE:/i, '');
+              const s = w.activeChart().symbol().replace(/^GOLTREE:/i, '');
               onSymbolChangeRef.current?.(s);
             });
         } catch {
@@ -362,7 +362,7 @@ export function TradingViewChart({
     } | null;
     if (!w || !chartReadyRef.current || !w.activeChart) return;
     try {
-      const current = w.activeChart().symbol().replace(/^APEXTRADE:/i, '');
+      const current = w.activeChart().symbol().replace(/^GOLTREE:/i, '');
       if (current !== symbol) {
         w.activeChart().setSymbol(symbol);
       }

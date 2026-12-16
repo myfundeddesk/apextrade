@@ -16,6 +16,7 @@ export interface AdminUserAccount {
   leverage: number;
   balanceCents: number;
   status: string;
+  nickname?: string | null;
 }
 
 export interface AdminUser {
@@ -28,12 +29,24 @@ export interface AdminUser {
   role: string;
   status: string;
   kycStatus: string;
+  kycNote?: string | null;
+  emailVerified: boolean;
+  activeSessionsCount: number;
   totpEnabled: boolean;
   referralCode: string;
   walletBalanceCents: number;
   accounts: AdminUserAccount[];
   accountsCount: number;
   createdAt: string;
+}
+
+export interface AdminSecurityStatus {
+  cfAccessConfigured: boolean;
+  cfAccessTeamDomain: string | null;
+  cfAccessAudConfigured: boolean;
+  cfAccessDetectedEmail: string | null;
+  adminAllowEmails: string[];
+  emailDeliveryConfigured: boolean;
 }
 
 export interface AdminKycDoc {
@@ -204,4 +217,5 @@ export interface AdminOverviewData {
   tickets: AdminTicket[];
   auditLogs: AdminAuditLog[];
   settings: Record<string, unknown>;
+  security?: AdminSecurityStatus;
 }

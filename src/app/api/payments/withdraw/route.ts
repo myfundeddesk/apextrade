@@ -6,6 +6,8 @@ import { debitWallet, genReference, InsufficientFundsError, notify } from '@/lib
 import { getSetting } from '@/lib/settings';
 import { ensureFeedStarted } from '@/lib/market/feed';
 import { computeMetrics } from '@/lib/trading/engine';
+import { sendEmailSafe } from '@/lib/mail';
+import { withdrawalReceiptEmail } from '@/lib/email/templates';
 
 const Schema = z.object({
   methodId: z.string().min(1),
@@ -91,6 +93,22 @@ export const POST = handle(async (req: Request) => {
       `Your $${(amountCents / 100).toFixed(2)} ${method.name} withdrawal is awaiting admin approval.`,
       '/pa/payments/history'
     );
+
+    const wdrMail = withdrawalReceiptEmail({
+      firstName: user.firstName,
+      reference,
+      amountUsd: amountCents / 100,
+      methodName: method.name,
+      destination: data.destination,
+      status: 'PENDING',
+      note: 'Your withdrawal request has been queued for Goltree compliance and treasury approval.',
+    });
+    await sendEmailSafe({
+      to: user.email,
+      subject: wdrMail.subject,
+      html: wdrMail.html,
+      text: wdrMail.text,
+    });
 
     return ok({ transaction: txRow }, { status: 201 });
   } catch (e) {

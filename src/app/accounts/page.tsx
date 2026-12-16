@@ -25,11 +25,11 @@ const TIER_META: Record<
   AccountType,
   { tone: IconTone; bar: string; badgeTone: 'blue' | 'cyan' | 'violet' | 'green' | 'amber'; icon: React.ComponentType<{ className?: string }> }
 > = {
-  STANDARD: { tone: 'blue', bar: 'from-blue-500 to-cyan-500', badgeTone: 'blue', icon: Layers },
-  STANDARD_CENT: { tone: 'cyan', bar: 'from-cyan-500 to-teal-500', badgeTone: 'cyan', icon: Coins },
-  PRO: { tone: 'violet', bar: 'from-violet-500 to-indigo-500', badgeTone: 'violet', icon: TrendingUp },
-  RAW_SPREAD: { tone: 'emerald', bar: 'from-emerald-500 to-teal-500', badgeTone: 'green', icon: Zap },
-  ZERO: { tone: 'amber', bar: 'from-amber-400 to-orange-500', badgeTone: 'amber', icon: Sparkles },
+  STANDARD: { tone: 'blue', bar: 'from-[#4E6E9A] to-[#6A8AB8]', badgeTone: 'blue', icon: Layers },
+  STANDARD_CENT: { tone: 'cyan', bar: 'from-[#4A7D8C] to-[#6499A8]', badgeTone: 'cyan', icon: Coins },
+  PRO: { tone: 'violet', bar: 'from-[#6E5C94] to-[#8B78B5]', badgeTone: 'violet', icon: TrendingUp },
+  RAW_SPREAD: { tone: 'emerald', bar: 'from-[#3B8C6B] to-[#4DA37E]', badgeTone: 'green', icon: Zap },
+  ZERO: { tone: 'amber', bar: 'from-[#9E8453] to-[#C2A773]', badgeTone: 'amber', icon: Sparkles },
 };
 
 const LEVERAGE_META: Record<InstrumentCategory, { tone: IconTone; icon: React.ComponentType<{ className?: string }> }> = {
@@ -43,14 +43,14 @@ const LEVERAGE_META: Record<InstrumentCategory, { tone: IconTone; icon: React.Co
 
 export default function PublicAccountsPage() {
   return (
-    <div className="min-h-screen bg-[#F3F6FB] dark:bg-[#090D16] text-slate-900 dark:text-slate-50">
+    <div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC]">
       <PublicHeader />
 
-      <section className="hero-mesh border-b border-slate-200/70 dark:border-slate-800/80">
+      <section className="hero-mesh border-b border-stone-300/60 dark:border-white/[0.065]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-12">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
-              <IconBadge tone="violet" size="lg">
+              <IconBadge tone="amber" size="lg">
                 <Layers className="w-6 h-6" />
               </IconBadge>
               <div>
@@ -58,10 +58,10 @@ export default function PublicAccountsPage() {
                   <Badge tone="green">0.0 Pip Raw Spreads</Badge>
                   <Badge tone="amber">Up to 1:2000 Leverage</Badge>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  Trading Account Specifications
+                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#181715] dark:text-[#F1F0EC]">
+                  Goltree Account Specifications
                 </h1>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+                <p className="text-sm text-stone-600 dark:text-[#98968F] mt-1.5">
                   Compare spreads, commissions, minimum deposits, and leverage limits across every Standard and Professional account tier.
                 </p>
               </div>
@@ -84,7 +84,7 @@ export default function PublicAccountsPage() {
             return (
               <Card key={spec.id} className="overflow-hidden flex flex-col justify-between">
                 <div>
-                  <div className={`h-1.5 w-full bg-gradient-to-r ${meta.bar}`} />
+                  <div className={`h-1 w-full bg-gradient-to-r ${meta.bar}`} />
                   <div className="p-4">
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <IconBadge tone={meta.tone} size="sm">
@@ -92,20 +92,20 @@ export default function PublicAccountsPage() {
                       </IconBadge>
                       <Badge tone={meta.badgeTone}>{spec.group}</Badge>
                     </div>
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white">{spec.name}</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    <h2 className="text-base font-bold text-[#181715] dark:text-[#F1F0EC]">{spec.name}</h2>
+                    <p className="text-xs text-stone-500 dark:text-[#98968F] mt-1 leading-relaxed">
                       {spec.description}
                     </p>
                   </div>
                 </div>
-                <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5 text-xs">
+                <div className="px-4 pb-4 pt-2 border-t border-stone-200/80 dark:border-white/[0.065] space-y-1.5 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Min Deposit</span>
+                    <span className="text-stone-500 dark:text-[#98968F]">Min Deposit</span>
                     <span className="font-bold tabular-nums">{formatUsdCents(spec.minDepositCents)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Spread</span>
-                    <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <span className="text-stone-500 dark:text-[#98968F]">Spread</span>
+                    <span className="font-bold tabular-nums text-[#3B8C6B] dark:text-[#6AB896]">
                       {spec.spreadMultiplier === 0 ? '0.0 Raw' : `${spec.spreadMultiplier}x`}
                     </span>
                   </div>
@@ -117,14 +117,14 @@ export default function PublicAccountsPage() {
 
         {/* Full Comparison Table */}
         <Card className="overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Full Side-by-Side Comparison</h2>
-            <Badge tone="blue">5 Account Types</Badge>
+          <div className="px-5 py-4 border-b border-stone-200/80 dark:border-white/[0.065] flex items-center justify-between">
+            <h2 className="text-base font-bold text-[#181715] dark:text-[#F1F0EC]">Full Side-by-Side Comparison</h2>
+            <Badge tone="amber">5 Account Types</Badge>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50/90 dark:bg-slate-900/70 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr className="bg-stone-100/80 dark:bg-[#1A1A20]/80 border-b border-stone-200/80 dark:border-white/[0.065] text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
                   <th className="py-3.5 px-5">Account Tier</th>
                   <th className="py-3.5 px-4">Group</th>
                   <th className="py-3.5 px-4">Min Deposit</th>
@@ -134,7 +134,7 @@ export default function PublicAccountsPage() {
                   <th className="py-3.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+              <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.055]">
                 {ACCOUNT_LIST.map((spec) => {
                   const meta = TIER_META[spec.id];
                   const Icon = meta.icon;
@@ -142,7 +142,7 @@ export default function PublicAccountsPage() {
                     <tr
                       key={spec.id}
                       id={spec.group === 'Standard' ? 'standard' : 'pro'}
-                      className="hover:bg-emerald-500/[0.04] dark:hover:bg-emerald-400/[0.04] transition-colors"
+                      className="hover:bg-[#9E8453]/[0.05] dark:hover:bg-[#C2A773]/[0.05] transition-colors"
                     >
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-3">
@@ -150,8 +150,8 @@ export default function PublicAccountsPage() {
                             <Icon className="w-4 h-4" />
                           </IconBadge>
                           <div>
-                            <div className="font-bold text-slate-900 dark:text-white">{spec.name}</div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{spec.description}</div>
+                            <div className="font-bold text-[#181715] dark:text-[#F1F0EC]">{spec.name}</div>
+                            <div className="text-xs text-stone-500 dark:text-[#98968F] mt-0.5">{spec.description}</div>
                           </div>
                         </div>
                       </td>
@@ -159,13 +159,13 @@ export default function PublicAccountsPage() {
                         <Badge tone={meta.badgeTone}>{spec.group}</Badge>
                       </td>
                       <td className="py-4 px-4 tabular-nums font-semibold">{formatUsdCents(spec.minDepositCents)}</td>
-                      <td className="py-4 px-4 tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                      <td className="py-4 px-4 tabular-nums font-semibold text-[#3B8C6B] dark:text-[#6AB896]">
                         {spec.spreadMultiplier === 0 ? '0.0 (Raw)' : `${spec.spreadMultiplier}x`}
                       </td>
                       <td className="py-4 px-4 tabular-nums">
                         {spec.commissionPerLotCents === 0 ? 'None ($0)' : `${formatUsdCents(spec.commissionPerLotCents)} / lot`}
                       </td>
-                      <td className="py-4 px-4 tabular-nums font-semibold text-blue-600 dark:text-blue-400">
+                      <td className="py-4 px-4 tabular-nums font-semibold text-[#856D41] dark:text-[#C4A974]">
                         1:{spec.maxLeverage}
                       </td>
                       <td className="py-4 px-5 text-right">
@@ -188,8 +188,8 @@ export default function PublicAccountsPage() {
               <ShieldCheck className="w-5 h-5" />
             </IconBadge>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Maximum Leverage by Asset Class</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <h2 className="text-lg font-bold text-[#181715] dark:text-[#F1F0EC]">Maximum Leverage by Asset Class</h2>
+              <p className="text-xs text-stone-500 dark:text-[#98968F]">
                 Dynamic margin protection automatically applies across all asset classes.
               </p>
             </div>
@@ -201,13 +201,13 @@ export default function PublicAccountsPage() {
               return (
                 <div
                   key={cat}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 flex flex-col gap-2"
+                  className="p-4 rounded-2xl bg-stone-100/80 dark:bg-[#1A1A20] border border-stone-300/60 dark:border-white/[0.065] flex flex-col gap-2"
                 >
                   <IconBadge tone={meta.tone} size="sm">
                     <Icon className="w-4 h-4" />
                   </IconBadge>
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{CATEGORY_LABEL[cat]}</div>
-                  <div className="text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  <div className="text-xs font-medium text-stone-500 dark:text-[#98968F]">{CATEGORY_LABEL[cat]}</div>
+                  <div className="text-lg font-extrabold tabular-nums text-[#181715] dark:text-[#F1F0EC]">
                     1:{CATEGORY_MAX_LEVERAGE[cat]}
                   </div>
                 </div>

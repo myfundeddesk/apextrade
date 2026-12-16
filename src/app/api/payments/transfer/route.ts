@@ -13,6 +13,8 @@ import {
 import { ensureFeedStarted } from '@/lib/market/feed';
 import { computeMetrics } from '@/lib/trading/engine';
 import { getSetting } from '@/lib/settings';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { transferReceiptEmail } from '@/lib/email/templates';
 
 const Schema = z.object({
   fromType: z.enum(['WALLET', 'ACCOUNT']),
@@ -49,7 +51,7 @@ export const POST = handle(async (req: Request) => {
   const reference = genReference('TRF');
 
   try {
-    const txRow = await db.$transaction(async (tx) => {
+    const { txRow, recipientInfo, destLabel } = await db.$transaction(async (tx) => {
       let resolvedFromId = user.id;
 
       if (data.fromType === 'WALLET') {
@@ -76,8 +78,12 @@ export const POST = handle(async (req: Request) => {
       }
 
       let resolvedToId = user.id;
+      let resolvedDestLabel = 'Funding Wallet';
+      let recipientMeta: { email: string; firstName: string; lastName: string } | null = null;
+
       if (data.toType === 'WALLET') {
         await creditWallet(tx, user.id, amountCents);
+        resolvedDestLabel = 'Funding Wallet';
       } else if (data.toType === 'ACCOUNT') {
         if (!data.toId) throw new ApiError(400, 'Select a destination trading account.');
         const dest = await tx.tradingAccount.findFirst({
@@ -86,11 +92,18 @@ export const POST = handle(async (req: Request) => {
         if (!dest) throw new ApiError(404, 'Destination real trading account not found.');
         await creditAccount(tx, dest.id, amountCents);
         resolvedToId = dest.id;
+        resolvedDestLabel = `Trading Account #${dest.number}`;
       } else if (data.toType === 'USER') {
         const recipient = await tx.user.findUnique({ where: { email: data.recipientEmail! } });
         if (!recipient) throw new ApiError(404, 'Recipient user not found.');
         await creditWallet(tx, recipient.id, amountCents);
         resolvedToId = recipient.id;
+        recipientMeta = {
+          email: recipient.email,
+          firstName: recipient.firstName,
+          lastName: recipient.lastName,
+        };
+        resolvedDestLabel = `${recipient.firstName} ${recipient.lastName} (${recipient.email})`;
         await notify(
           recipient.id,
           `Received $${(amountCents / 100).toFixed(2)}`,
@@ -100,7 +113,7 @@ export const POST = handle(async (req: Request) => {
         );
       }
 
-      return tx.transaction.create({
+      const created = await tx.transaction.create({
         data: {
           userId: user.id,
           reference,
@@ -117,7 +130,42 @@ export const POST = handle(async (req: Request) => {
           processedAt: new Date(),
         },
       });
+
+      return { txRow: created, recipientInfo: recipientMeta, destLabel: resolvedDestLabel };
     });
+
+    const walletUrl = `${getAppUrl()}/pa/payments/history`;
+    const senderMail = transferReceiptEmail({
+      firstName: user.firstName,
+      reference,
+      amountUsd: amountCents / 100,
+      direction: data.toType === 'USER' ? 'OUTBOUND' : 'INTERNAL',
+      counterparty: destLabel,
+      walletUrl,
+    });
+    await sendEmailSafe({
+      to: user.email,
+      subject: senderMail.subject,
+      html: senderMail.html,
+      text: senderMail.text,
+    });
+
+    if (recipientInfo) {
+      const recipientMail = transferReceiptEmail({
+        firstName: recipientInfo.firstName,
+        reference,
+        amountUsd: amountCents / 100,
+        direction: 'INBOUND',
+        counterparty: `${user.firstName} ${user.lastName} (${user.email})`,
+        walletUrl,
+      });
+      await sendEmailSafe({
+        to: recipientInfo.email,
+        subject: recipientMail.subject,
+        html: recipientMail.html,
+        text: recipientMail.text,
+      });
+    }
 
     return ok({ transaction: txRow }, { status: 201 });
   } catch (e) {

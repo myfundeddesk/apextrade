@@ -10,7 +10,8 @@ import {
 } from '@/lib/auth/password';
 import { createSession, toPublicUser } from '@/lib/auth/session';
 import { notify } from '@/lib/ledger';
-import { sendEmail } from '@/lib/mail';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { welcomeVerifyEmail } from '@/lib/email/templates';
 
 const Schema = z.object({
   email: z.string().trim().email().toLowerCase(),
@@ -76,16 +77,24 @@ export const POST = handle(async (req: Request) => {
     },
   });
 
-  await sendEmail(
-    user.email,
-    'Welcome to ApexTrade',
-    `<p>Hi ${user.firstName}, your ApexTrade account is ready. Your $10,000 Demo account (#${demoNumber}) has been created.</p>`
-  );
+  const verifyUrl = `${getAppUrl()}/api/auth/verify-email?token=${encodeURIComponent(rawToken)}`;
+  const welcomeEmail = welcomeVerifyEmail({
+    firstName: user.firstName,
+    demoNumber,
+    verifyUrl,
+  });
+
+  await sendEmailSafe({
+    to: user.email,
+    subject: welcomeEmail.subject,
+    html: welcomeEmail.html,
+    text: welcomeEmail.text,
+  });
 
   await notify(
     user.id,
-    'Welcome to ApexTrade',
-    `Your $10,000 Demo account (#${demoNumber}) is ready. Complete KYC to unlock real withdrawals.`,
+    'Welcome to Goltree',
+    `Your $10,000 Demo account (#${demoNumber}) is ready. Verify your email and complete KYC to unlock real withdrawals.`,
     '/pa/settings/verification'
   );
 

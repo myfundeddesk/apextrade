@@ -330,7 +330,7 @@ export default function SecurityPage() {
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-              A personal phrase included in all official ApexTrade security emails so you can verify authenticity.
+              A personal phrase included in all official Goltree security emails so you can verify authenticity.
             </p>
             <form id="phishing-form" onSubmit={handlePhishingSubmit} className="space-y-3.5">
               <div>

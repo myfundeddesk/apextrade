@@ -71,7 +71,7 @@ export default function PartnershipPage() {
     }
   }
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://apextrade.io';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://goltree.com';
   const referralUrl = data ? `${origin}/register?ref=${data.referralCode}` : '';
 
   return (

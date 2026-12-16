@@ -59,7 +59,7 @@ function ForgotPasswordForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-black text-[#1D1D1F] dark:text-[#F5F5F7] flex flex-col">
+    <div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC] flex flex-col">
       <PublicHeader />
 
       <main className="flex-1 flex items-center justify-center px-4 py-10">
@@ -68,9 +68,9 @@ function ForgotPasswordForm() {
             <h1 className="text-2xl font-semibold tracking-tight">
               {token ? 'Set new password' : 'Reset password'}
             </h1>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+            <p className="text-sm text-stone-500 dark:text-[#98968F] mt-1">
               {token
-                ? 'Choose a new password for your ApexTrade account.'
+                ? 'Choose a new password for your Goltree account.'
                 : 'Enter your email and we will send a password reset link.'}
             </p>
           </div>
@@ -90,7 +90,7 @@ function ForgotPasswordForm() {
           {token ? (
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
                   New password
                 </label>
                 <input
@@ -99,11 +99,11 @@ function ForgotPasswordForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 chars, upper, lower, number"
-                  className="w-full h-10 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none focus:border-zinc-900 dark:focus:border-white"
+                  className="w-full h-10 px-3.5 rounded-xl bg-stone-200/50 dark:bg-white/[0.04] border border-stone-300/70 dark:border-white/[0.08] text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
                   Confirm new password
                 </label>
                 <input
@@ -112,7 +112,7 @@ function ForgotPasswordForm() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat new password"
-                  className="w-full h-10 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none focus:border-zinc-900 dark:focus:border-white"
+                  className="w-full h-10 px-3.5 rounded-xl bg-stone-200/50 dark:bg-white/[0.04] border border-stone-300/70 dark:border-white/[0.08] text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
                 />
               </div>
               <Button type="submit" size="lg" className="w-full" disabled={loading}>
@@ -122,7 +122,7 @@ function ForgotPasswordForm() {
           ) : (
             <form onSubmit={handleRequestReset} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
                   Email
                 </label>
                 <input
@@ -130,8 +130,8 @@ function ForgotPasswordForm() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="w-full h-10 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-sm outline-none focus:border-zinc-900 dark:focus:border-white"
+                  placeholder="name@goltree.com"
+                  className="w-full h-10 px-3.5 rounded-xl bg-stone-200/50 dark:bg-white/[0.04] border border-stone-300/70 dark:border-white/[0.08] text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
                 />
               </div>
               <Button type="submit" size="lg" className="w-full" disabled={loading}>
@@ -140,8 +140,8 @@ function ForgotPasswordForm() {
             </form>
           )}
 
-          <p className="mt-5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] text-center text-xs text-zinc-500 dark:text-zinc-400">
-            <Link href="/login" className="font-medium text-zinc-900 dark:text-white hover:underline">
+          <p className="mt-5 pt-4 border-t border-stone-300/60 dark:border-white/[0.065] text-center text-xs text-stone-500 dark:text-[#98968F]">
+            <Link href="/login" className="font-medium text-[#947A49] dark:text-[#C2A773] hover:underline">
               Back to sign in
             </Link>
           </p>
@@ -153,7 +153,7 @@ function ForgotPasswordForm() {
 
 export default function ForgotPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F5F5F7] dark:bg-black" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E]" />}>
       <ForgotPasswordForm />
     </Suspense>
   );

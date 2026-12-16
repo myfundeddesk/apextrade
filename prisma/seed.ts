@@ -41,7 +41,7 @@ const PAYMENT_METHODS = [
     instructions: 'Send only USDT on the TRON (TRC20) network to the address below, then submit your TXID.',
     receiveDetails: JSON.stringify({
       network: 'TRON (TRC20)',
-      address: 'TX9kApex7Wv3LmPq92KsR41nB88dQvK29P',
+      address: 'TX9kGolt7Wv3LmPq92KsR41nB88dQvK29P',
     }),
     sortOrder: 2,
   },
@@ -58,7 +58,7 @@ const PAYMENT_METHODS = [
     instructions: 'Send only USDT on the Ethereum (ERC20) network, then submit your TXID.',
     receiveDetails: JSON.stringify({
       network: 'Ethereum (ERC20)',
-      address: '0x71C9ApexTrade89A2F4c8E12b904D1A5B8832E91',
+      address: '0x71C9Goltree89A2F4c8E12b904D1A5B8832E91',
     }),
     sortOrder: 3,
   },
@@ -75,7 +75,7 @@ const PAYMENT_METHODS = [
     instructions: 'Send BTC (Native SegWit) to the address below and submit the transaction hash.',
     receiveDetails: JSON.stringify({
       network: 'Bitcoin (SegWit)',
-      address: 'bc1qapextrade9x8s7d6f5g4h3j2k1l0m9n8p7q6r5',
+      address: 'bc1qgoltree9x8s7d6f5g4h3j2k1l0m9n8p7q6r5',
     }),
     sortOrder: 4,
   },
@@ -91,8 +91,8 @@ const PAYMENT_METHODS = [
     processingTime: 'Instant – 15 mins',
     instructions: 'Pay to the verified UPI ID below and submit your 12-digit UTR reference.',
     receiveDetails: JSON.stringify({
-      upiId: 'apextrade@icici',
-      payeeName: 'ApexTrade Markets Ltd',
+      upiId: 'goltree@icici',
+      payeeName: 'Goltree Markets Ltd',
     }),
     sortOrder: 5,
   },
@@ -109,7 +109,7 @@ const PAYMENT_METHODS = [
     instructions: 'Include your account email in the wire reference and submit the transfer reference.',
     receiveDetails: JSON.stringify({
       bankName: 'ClearBank Institutional Custody',
-      accountName: 'ApexTrade Markets Client Segregated',
+      accountName: 'Goltree Markets Client Segregated',
       iban: 'GB29CLRB04084012345678',
       swift: 'CLRBGB22',
     }),
@@ -169,6 +169,27 @@ async function main() {
     update: {},
   });
 
+  const goltreeAdmin = await db.user.upsert({
+    where: { email: 'admin@goltree.com' },
+    create: {
+      email: 'admin@goltree.com',
+      passwordHash: adminHash,
+      firstName: 'Goltree',
+      lastName: 'Admin',
+      role: 'ADMIN',
+      kycStatus: 'APPROVED',
+      emailVerifiedAt: new Date(),
+      referralCode: 'GOLTADMIN',
+      country: 'United Kingdom',
+    },
+    update: {},
+  });
+  await db.wallet.upsert({
+    where: { userId: goltreeAdmin.id },
+    create: { userId: goltreeAdmin.id, balanceCents: 0 },
+    update: {},
+  });
+
   const traderHash = await bcrypt.hash('Trader@1234', 12);
   const trader = await db.user.upsert({
     where: { email: 'trader@apextrade.local' },
@@ -217,7 +238,7 @@ async function main() {
     });
   }
 
-  console.log('[seed] Completed: settings, instruments, payment methods, admin@apextrade.local / Admin@1234, trader@apextrade.local / Trader@1234');
+  console.log('[seed] Completed: settings, instruments, payment methods, admin@goltree.com / Admin@1234, admin@apextrade.local / Admin@1234, trader@apextrade.local / Trader@1234');
 }
 
 main()

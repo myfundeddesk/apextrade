@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { hashPassword, sha256, validatePasswordStrength } from '@/lib/auth/password';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { securityChangedEmail } from '@/lib/email/templates';
 
 const Schema = z.object({
   token: z.string().min(10),
@@ -19,11 +21,24 @@ export const POST = handle(async (req: Request) => {
   }
 
   const passwordHash = await hashPassword(password);
-  await db.$transaction([
+  const [updatedUser] = await db.$transaction([
     db.user.update({ where: { id: row.userId }, data: { passwordHash } }),
     db.verificationToken.update({ where: { id: row.id }, data: { usedAt: new Date() } }),
     db.session.updateMany({ where: { userId: row.userId, revokedAt: null }, data: { revokedAt: new Date() } }),
   ]);
+
+  const mail = securityChangedEmail({
+    firstName: updatedUser.firstName,
+    changeTitle: 'Password Reset Completed',
+    details: 'Your Goltree account password was updated and all active sessions were signed out.',
+    securityUrl: `${getAppUrl()}/pa/settings/security`,
+  });
+  await sendEmailSafe({
+    to: updatedUser.email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+  });
 
   return ok({ ok: true });
 });

@@ -8,6 +8,8 @@ import {
   openMarketPosition,
   placePendingOrder,
 } from '@/lib/trading/engine';
+import { getAppUrl, sendEmailSafe } from '@/lib/mail';
+import { tradeConfirmationEmail } from '@/lib/email/templates';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,6 +113,34 @@ export const POST = handle(async (req: Request) => {
       stopLoss: data.stopLoss ?? null,
       takeProfit: data.takeProfit ?? null,
     });
+    void (async () => {
+      try {
+        const acc = await db.tradingAccount.findUnique({
+          where: { id: position.accountId },
+          select: { number: true },
+        });
+        const mail = tradeConfirmationEmail({
+          firstName: user.firstName,
+          action: 'OPEN',
+          ticket: position.ticket,
+          symbol: position.symbol,
+          side: position.side,
+          volume: position.volume,
+          price: position.openPrice,
+          pnlUsd: null,
+          accountNumber: acc?.number ?? position.accountId,
+          terminalUrl: `${getAppUrl()}/webtrading`,
+        });
+        await sendEmailSafe({
+          to: user.email,
+          subject: mail.subject,
+          html: mail.html,
+          text: mail.text,
+        });
+      } catch (err) {
+        console.error('[mail:trade-open]', err);
+      }
+    })();
     return ok({ kind: 'POSITION', position }, { status: 201 });
   }
 

@@ -110,7 +110,7 @@ export default function TerminalsPage() {
             <Monitor className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
-                ApexTrade WebTerminal
+                Goltree WebTerminal
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Browser-native trading workspace with real-time quotes, depth, and one-click execution.
@@ -156,7 +156,7 @@ export default function TerminalsPage() {
                   }
                   className={inputCls}
                 >
-                  <option value="WEBTRADING">ApexTrade WebTerminal</option>
+                  <option value="WEBTRADING">Goltree WebTerminal</option>
                   <option value="MT5">MetaTrader 5 (MT5)</option>
                   <option value="MT4">MetaTrader 4 (MT4)</option>
                 </select>
@@ -240,10 +240,10 @@ export default function TerminalsPage() {
               <Badge tone="neutral">Recommended</Badge>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Live Server: <code className="text-zinc-900 dark:text-zinc-200">ApexTrade-MT5Real</code>
+              Live Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-MT5Real</code>
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Demo Server: <code className="text-zinc-900 dark:text-zinc-200">ApexTrade-MT5Demo</code>
+              Demo Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-MT5Demo</code>
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Port: <code className="text-zinc-900 dark:text-zinc-200">443</code>
@@ -255,10 +255,10 @@ export default function TerminalsPage() {
               <Badge tone="neutral">Legacy</Badge>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Live Server: <code className="text-zinc-900 dark:text-zinc-200">ApexTrade-Real4</code>
+              Live Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-Real4</code>
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Demo Server: <code className="text-zinc-900 dark:text-zinc-200">ApexTrade-Trial4</code>
+              Demo Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-Demo4</code>
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Port: <code className="text-zinc-900 dark:text-zinc-200">443</code>

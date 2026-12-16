@@ -20,6 +20,7 @@ const PatchSchema = z.object({
   leverage: z.number().int().optional(),
   status: z.enum(['ACTIVE', 'ARCHIVED']).optional(),
   demoBalanceUsd: z.number().min(0).max(1_000_000).optional(),
+  topUpDemoUsd: z.number().positive().max(1_000_000).optional(),
 });
 
 export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
@@ -44,6 +45,13 @@ export const PATCH = handle(async (req: Request, ctx: { params: Promise<{ id: st
     }
     const maxDemo = await getSetting<number>('demo.maxBalanceCents', 100_000_000);
     nextBalance = Math.min(Math.round(data.demoBalanceUsd * 100), maxDemo);
+  }
+  if (data.topUpDemoUsd !== undefined) {
+    if (account.mode !== 'DEMO') {
+      throw new ApiError(400, 'Only demo accounts can be topped up.');
+    }
+    const maxDemo = await getSetting<number>('demo.maxBalanceCents', 100_000_000);
+    nextBalance = Math.min(nextBalance + Math.round(data.topUpDemoUsd * 100), maxDemo);
   }
 
   if (data.status === 'ARCHIVED') {

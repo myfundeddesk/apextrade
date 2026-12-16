@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, KeyRound, Moon, Sun } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Mail, Moon, Sun } from 'lucide-react';
 import { apiFetch } from '@/lib/client-api';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -23,6 +23,7 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
   const [needsTotp, setNeedsTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
   const submitSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,24 +60,10 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
           password,
         }),
       });
-      router.replace('/pa/trading/accounts');
+      setRegisteredEmail(email.trim().toLowerCase());
+      setLoading(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
-      setLoading(false);
-    }
-  };
-
-  const quickLogin = async (demoEmail: string, demoPassword: string, target: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      await apiFetch('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email: demoEmail, password: demoPassword }),
-      });
-      router.replace(target);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Demo login failed');
       setLoading(false);
     }
   };
@@ -152,14 +139,14 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
             <form onSubmit={submitSignIn} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-200 mb-1.5">
-                  Email or account number
+                  Email address
                 </label>
                 <input
-                  type="text"
+                  type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email or account number (FX...)"
+                  placeholder="you@example.com"
                   className="w-full h-11 px-3.5 rounded-lg bg-zinc-50 dark:bg-[#141418] border border-zinc-300 dark:border-white/[0.12] text-sm placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-[#C9972C]"
                 />
               </div>
@@ -221,28 +208,9 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
                 {loading ? 'SIGNING IN...' : 'SIGN IN'}
               </button>
 
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => void quickLogin('admin@apextrade.local', 'Admin@1234', '/admin')}
-                className="w-full h-11 rounded-lg bg-zinc-50 dark:bg-[#141418] border border-zinc-300 dark:border-white/[0.11] hover:border-zinc-400 dark:hover:border-white/25 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-              >
-                <KeyRound className="w-3.5 h-3.5 opacity-80" />
-                <span>Sign in with Passkey (Admin)</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => void quickLogin('trader@apextrade.local', 'Trader@1234', '/pa/trading/accounts')}
-                className="w-full h-11 rounded-lg bg-zinc-50 dark:bg-[#141418] border border-zinc-300 dark:border-white/[0.11] hover:border-[#C9972C]/50 text-xs font-semibold text-[#C9972C] transition-colors"
-              >
-                Demo Trader Login
-              </button>
-
               <div className="relative py-2 flex items-center justify-center">
                 <div className="w-full border-t border-zinc-200 dark:border-white/[0.08]" />
-                <span className="px-3 text-[11px] uppercase tracking-wider text-zinc-400 bg-white dark:bg-[#111114] absolute">
+                <span className="px-3 text-[11px] uppercase tracking-wider text-zinc-400 bg-[#FAF9F7] dark:bg-[#141418] absolute">
                   OR
                 </span>
               </div>
@@ -259,6 +227,38 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
                 Create an Account
               </button>
             </form>
+          ) : registeredEmail ? (
+            <div className="space-y-5 py-2 text-center">
+              <div className="mx-auto w-12 h-12 rounded-full bg-[#C2A773]/15 border border-[#C2A773]/40 flex items-center justify-center text-[#C2A773]">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-lg font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+                  Welcome to Goltree
+                </h2>
+                <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  Your account and <span className="font-semibold text-[#C2A773]">$10,000 Demo</span> trading
+                  profile are ready.
+                </p>
+              </div>
+              <div className="rounded-lg bg-zinc-100/80 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-[#9A8050]/30 p-3.5 text-left flex items-start gap-3">
+                <Mail className="w-4 h-4 text-[#C2A773] shrink-0 mt-0.5" />
+                <div className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  We sent an email verification link to{' '}
+                  <span className="font-semibold text-stone-900 dark:text-[#F1F0EC] break-all">
+                    {registeredEmail}
+                  </span>
+                  . Please check your inbox and verify your email to unlock full account verification.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.replace('/pa/trading/accounts')}
+                className="w-full h-11 rounded-lg goltree-gold-btn text-xs font-bold tracking-wider uppercase transition-all active:scale-[0.99]"
+              >
+                Continue to Personal Area
+              </button>
+            </div>
           ) : (
             <form onSubmit={submitSignUp} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">

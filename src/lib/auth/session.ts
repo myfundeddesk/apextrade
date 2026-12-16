@@ -11,6 +11,11 @@ import {
   signSessionToken,
   verifySessionToken,
 } from './jwt';
+import {
+  getAdminAllowEmails,
+  isCfAccessConfigured,
+  verifyCfAccessHeaders,
+} from './cf-access';
 
 export async function getRequestMeta() {
   const h = await headers();
@@ -91,7 +96,38 @@ export async function requireUserPage(nextPath?: string) {
   return user;
 }
 
+async function resolveCfAccessAdmin(): Promise<User | null> {
+  const h = await headers();
+  const jar = await cookies();
+  const identity = await verifyCfAccessHeaders(h, jar.get('CF_Authorization')?.value);
+  if (!identity) return null;
+
+  const allowList = getAdminAllowEmails();
+  const explicitlyAllowed = allowList.includes(identity.email);
+
+  const matched = await db.user.findUnique({ where: { email: identity.email } });
+  if (matched) {
+    if (matched.status !== 'ACTIVE') return null;
+    if (matched.role === 'ADMIN' || explicitlyAllowed) return matched;
+    return null;
+  }
+
+  if (explicitlyAllowed) {
+    return db.user.findFirst({
+      where: { role: 'ADMIN', status: 'ACTIVE' },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  return null;
+}
+
 export async function requireAdminPage() {
+  if (isCfAccessConfigured()) {
+    const admin = await resolveCfAccessAdmin();
+    if (!admin) redirect('/login?next=/admin');
+    return admin;
+  }
   const user = await getCurrentUser();
   if (!user) redirect('/login?next=/admin');
   if (user.role !== 'ADMIN') redirect('/pa/trading/accounts');
@@ -106,6 +142,11 @@ export async function requireUser() {
 }
 
 export async function requireAdmin() {
+  if (isCfAccessConfigured()) {
+    const admin = await resolveCfAccessAdmin();
+    if (!admin) throw new ApiError(403, 'Cloudflare Access authentication required.');
+    return admin;
+  }
   const user = await requireUser();
   if (user.role !== 'ADMIN') throw new ApiError(403, 'Admin access required.');
   return user;
