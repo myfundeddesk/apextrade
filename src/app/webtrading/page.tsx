@@ -269,6 +269,7 @@ function WebTradingInner() {
   // Auth & Accounts
   const [user, setUser] = useState<PublicUser | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [authRequired, setAuthRequired] = useState(false);
 
@@ -526,6 +527,7 @@ function WebTradingInner() {
         const accRes = await apiFetch<{ accounts: AccountItem[] }>('/api/accounts');
         const activeAccs = accRes.accounts || [];
         setAccounts(activeAccs);
+        setAccountsLoaded(true);
         setAuthRequired(false);
 
         const targetId =
@@ -547,6 +549,7 @@ function WebTradingInner() {
         }
       } catch {
         setAuthRequired(true);
+        setAccountsLoaded(true);
       }
     },
     [initialAccountId]
@@ -2036,6 +2039,8 @@ function WebTradingInner() {
                       ? formatUsdCents(metrics?.equityCents ?? selectedAccount.balanceCents, {
                           hide: hideBalance,
                         })
+                      : accountsLoaded
+                      ? 'No account'
                       : 'Loading…'}
                   </span>
                   <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
@@ -2067,6 +2072,14 @@ function WebTradingInner() {
                     </button>
                   </div>
                   <div className="max-h-60 overflow-y-auto space-y-1">
+                    {accountsLoaded && accounts.length === 0 ? (
+                      <Link
+                        href="/pa/new-account"
+                        className="block w-full px-3 py-2.5 rounded-lg text-center text-xs font-semibold bg-[#9A8050] text-[#FAF9F6] hover:bg-[#A88D5B]"
+                      >
+                        + Open Demo or Real Account
+                      </Link>
+                    ) : null}
                     {accounts.map((acc) => {
                       const active = acc.id === selectedAccountId;
                       return (
