@@ -1,18 +1,43 @@
+import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { handle, ok, parseJson, ApiError } from '@/lib/api';
 import { getSession, requireUser, toPublicUser } from '@/lib/auth/session';
+import { verifySessionToken } from '@/lib/auth/jwt';
 import { getOrCreateWallet } from '@/lib/ledger';
 import { hashPassword, validatePasswordStrength, verifyPassword } from '@/lib/auth/password';
 
+const ADMIN_ORIG_COOKIE = 'gt_admin_orig';
+
+async function isAdminImpersonating(): Promise<boolean> {
+  const jar = await cookies();
+  const origToken = jar.get(ADMIN_ORIG_COOKIE)?.value;
+  if (!origToken) return false;
+  const claims = await verifySessionToken(origToken);
+  if (!claims || claims.role !== 'ADMIN') return false;
+  const adminSession = await db.session.findUnique({
+    where: { id: claims.sid },
+    include: { user: { select: { id: true, role: true, status: true } } },
+  });
+  return Boolean(
+    adminSession &&
+      !adminSession.revokedAt &&
+      adminSession.userId === claims.uid &&
+      adminSession.user.status === 'ACTIVE' &&
+      adminSession.user.role === 'ADMIN'
+  );
+}
+
 export const GET = handle(async () => {
   const session = await getSession();
-  if (!session) return ok({ user: null });
+  const impersonating = await isAdminImpersonating();
+  if (!session) return ok({ user: null, impersonating });
   const { user } = session;
   const wallet = await getOrCreateWallet(user.id);
   const unreadCount = await db.notification.count({ where: { userId: user.id, readAt: null } });
   return ok({
     user: toPublicUser(user),
+    impersonating,
     wallet: { balanceCents: wallet.balanceCents, currency: wallet.currency },
     unreadNotifications: unreadCount,
     antiPhishingCode: user.antiPhishingCode,

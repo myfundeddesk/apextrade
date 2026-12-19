@@ -87,6 +87,7 @@ export default function TransactionHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<TxRow | null>(null);
+  const [depositSuccessRef, setDepositSuccessRef] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -108,6 +109,12 @@ export default function TransactionHistoryPage() {
 
   useEffect(() => {
     load();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('deposit') === 'success') {
+        setDepositSuccessRef(params.get('ref') || 'confirmed');
+      }
+    }
   }, [load]);
 
   const filtered = useMemo(() => {
@@ -215,38 +222,51 @@ export default function TransactionHistoryPage() {
             />
           </div>
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search reference or method..."
-              className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+              className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] text-xs text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
             />
           </div>
         </div>
       </div>
 
+      {depositSuccessRef && (
+        <Card className="p-4 border-[#4DA37E]/35 bg-[#4DA37E]/10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium text-[#347D5F] dark:text-[#6AB896]">
+              Deposit checkout completed ({depositSuccessRef}). Your ledger will update as soon as payment settles.
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => setDepositSuccessRef(null)}>
+              Dismiss
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm font-medium text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
       <Card className="overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-8 text-center text-sm text-stone-500 dark:text-[#98968F]">
             Loading transactions...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-10 text-center text-sm text-stone-500 dark:text-[#98968F]">
             No transactions match your filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[680px]">
               <thead>
-                <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
                   <th className="py-3 px-4">Reference</th>
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Method</th>
@@ -255,16 +275,16 @@ export default function TransactionHistoryPage() {
                   <th className="py-3 px-4 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+              <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] text-sm">
                 {filtered.map((tx) => {
                   const tv = typeVisual(tx.type);
                   return (
                     <tr
                       key={tx.id}
                       onClick={() => setReceipt(tx)}
-                      className="cursor-pointer hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="cursor-pointer hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-stone-900 dark:text-[#F1F0EC]">
                         {tx.reference}
                       </td>
                       <td className="py-3.5 px-4">
@@ -275,10 +295,10 @@ export default function TransactionHistoryPage() {
                           <Badge tone={tv.badgeTone}>{tx.type.replace('_', ' ')}</Badge>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <td className="py-3.5 px-4 text-xs font-medium text-stone-700 dark:text-[#D5D2CA]">
                         {TX_METHOD_LABEL[tx.method] || tx.method}
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-xs text-stone-500 dark:text-[#98968F] whitespace-nowrap">
                         {formatDateTime(tx.createdAt)}
                       </td>
                       <td className="py-3.5 px-4">
@@ -287,10 +307,10 @@ export default function TransactionHistoryPage() {
                       <td
                         className={`py-3.5 px-4 text-right font-bold tabular-nums ${
                           tx.type === 'DEPOSIT'
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-[#347D5F] dark:text-[#6AB896]'
                             : tx.type === 'WITHDRAWAL'
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-900 dark:text-white'
+                            ? 'text-[#A1454D] dark:text-[#D98289]'
+                            : 'text-stone-900 dark:text-[#F1F0EC]'
                         }`}
                       >
                         {formatUsdCents(tx.amountCents)}
@@ -313,17 +333,17 @@ export default function TransactionHistoryPage() {
       >
         {receipt && (
           <div className="space-y-5">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Amount</p>
-                <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                <p className="text-xs text-stone-500 dark:text-[#98968F]">Amount</p>
+                <p className="text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums mt-0.5">
                   {formatUsdCents(receipt.amountCents)}
                 </p>
               </div>
               <Badge tone={statusTone(receipt.status)}>{receipt.status}</Badge>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            <div className="divide-y divide-stone-200/70 dark:divide-white/[0.06] text-xs">
               {[
                 ['Reference', receipt.reference],
                 ['Type', receipt.type.replace('_', ' ')],
@@ -339,8 +359,8 @@ export default function TransactionHistoryPage() {
                 ['External Ref', receipt.externalRef || '—'],
               ].map(([label, val]) => (
                 <div key={label} className="py-2.5 flex items-center justify-between gap-4">
-                  <span className="text-slate-500 dark:text-slate-400">{label}</span>
-                  <span className="font-semibold text-slate-900 dark:text-white text-right break-all">
+                  <span className="text-stone-500 dark:text-[#98968F]">{label}</span>
+                  <span className="font-semibold text-stone-900 dark:text-[#F1F0EC] text-right break-all">
                     {val}
                   </span>
                 </div>
@@ -348,20 +368,20 @@ export default function TransactionHistoryPage() {
             </div>
 
             {receipt.adminNote && (
-              <div className="p-3.5 rounded-xl bg-amber-500/8 border border-amber-500/25 text-xs">
-                <p className="font-bold text-amber-800 dark:text-amber-300 mb-1">Admin Note</p>
-                <p className="text-slate-700 dark:text-slate-300">{receipt.adminNote}</p>
+              <div className="p-3.5 rounded-xl bg-[#9A8050]/10 border border-[#9A8050]/25 text-xs">
+                <p className="font-bold text-[#856D41] dark:text-[#C2A773] mb-1">Admin Note</p>
+                <p className="text-stone-700 dark:text-[#D5D2CA]">{receipt.adminNote}</p>
               </div>
             )}
 
             {receipt.details && Object.keys(receipt.details).length > 0 && (
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
-                <p className="font-bold text-slate-900 dark:text-white">Additional Details</p>
+              <div className="p-3.5 rounded-xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] space-y-1.5 text-xs">
+                <p className="font-bold text-stone-900 dark:text-[#F1F0EC]">Additional Details</p>
                 {Object.entries(receipt.details).map(([k, v]) =>
                   v ? (
                     <div key={k} className="flex items-center justify-between gap-3">
-                      <span className="text-slate-500 dark:text-slate-400 capitalize">{k}</span>
-                      <span className="text-slate-900 dark:text-white font-mono break-all">
+                      <span className="text-stone-500 dark:text-[#98968F] capitalize">{k}</span>
+                      <span className="text-stone-900 dark:text-[#F1F0EC] font-mono break-all">
                         {String(v)}
                       </span>
                     </div>

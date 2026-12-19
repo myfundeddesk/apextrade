@@ -217,6 +217,63 @@ export interface OpenInput {
   takeProfit?: number | null;
 }
 
+async function enforceTerminalSwitches(
+  tx: Tx,
+  opts: { accountId: string; side: Side; volume: number; isPending: boolean; openCount?: number }
+) {
+  const [
+    ordersEnabled,
+    ordersOffMessage,
+    buyEnabled,
+    sellEnabled,
+    pendingOrdersEnabled,
+    maxLotsPerOrder,
+    maxOpenPositionsPerAccount,
+  ] = await Promise.all([
+    getSetting<boolean>('terminal.ordersEnabled', true, tx),
+    getSetting<string>(
+      'terminal.ordersOffMessage',
+      'New order placement is temporarily disabled by the brokerage desk.',
+      tx
+    ),
+    getSetting<boolean>('terminal.buyEnabled', true, tx),
+    getSetting<boolean>('terminal.sellEnabled', true, tx),
+    getSetting<boolean>('terminal.pendingOrdersEnabled', true, tx),
+    getSetting<number>('terminal.maxLotsPerOrder', 100, tx),
+    getSetting<number>('terminal.maxOpenPositionsPerAccount', 200, tx),
+  ]);
+
+  if (!ordersEnabled) {
+    throw new ApiError(
+      403,
+      ordersOffMessage?.trim() || 'New order placement is temporarily disabled by the brokerage desk.'
+    );
+  }
+  if (opts.isPending && !pendingOrdersEnabled) {
+    throw new ApiError(403, 'Pending orders are currently disabled by the brokerage desk.');
+  }
+  if (opts.side === 'BUY' && !buyEnabled) {
+    throw new ApiError(403, 'BUY orders are currently disabled by the brokerage desk.');
+  }
+  if (opts.side === 'SELL' && !sellEnabled) {
+    throw new ApiError(403, 'SELL orders are currently disabled by the brokerage desk.');
+  }
+  if (Number.isFinite(maxLotsPerOrder) && maxLotsPerOrder > 0 && opts.volume > maxLotsPerOrder) {
+    throw new ApiError(400, `Maximum volume per order is ${maxLotsPerOrder} lots.`);
+  }
+  if (Number.isFinite(maxOpenPositionsPerAccount) && maxOpenPositionsPerAccount > 0) {
+    const openCount =
+      opts.openCount ??
+      (await tx.position.count({ where: { accountId: opts.accountId, status: 'OPEN' } }));
+    if (openCount >= maxOpenPositionsPerAccount) {
+      throw new ApiError(
+        400,
+        `Maximum open positions limit (${maxOpenPositionsPerAccount}) reached for this account.`
+      );
+    }
+  }
+}
+
 /** Opens a market position at the current live price. */
 export async function openMarketPosition(input: OpenInput) {
   await ensureFeedStarted();
@@ -224,12 +281,19 @@ export async function openMarketPosition(input: OpenInput) {
     const account = await loadTradableAccount(tx, input.accountId, input.userId);
     const { inst, quote } = requireLiveQuote(input.symbol, account.type);
     validateVolume(inst, input.volume);
+    const open = await tx.position.findMany({ where: { accountId: account.id, status: 'OPEN' } });
+    await enforceTerminalSwitches(tx, {
+      accountId: account.id,
+      side: input.side,
+      volume: input.volume,
+      isPending: false,
+      openCount: open.length,
+    });
     const price = input.side === 'BUY' ? quote.ask : quote.bid;
     validateStops(input.side, price, input.stopLoss, input.takeProfit);
 
     const margin = requiredMarginCents(account, inst, input.volume, price);
     const commission = commissionPerSideCents(account.type, input.volume);
-    const open = await tx.position.findMany({ where: { accountId: account.id, status: 'OPEN' } });
     const metrics = computeMetrics(account, open);
     if (metrics.freeMarginCents < margin + commission) {
       throw new ApiError(
@@ -365,6 +429,12 @@ export async function placePendingOrder(input: PendingInput) {
     const inst = getInstrument(input.symbol);
     if (!inst) throw new ApiError(404, `Unknown instrument ${input.symbol}.`);
     validateVolume(inst, input.volume);
+    await enforceTerminalSwitches(tx, {
+      accountId: account.id,
+      side: input.side,
+      volume: input.volume,
+      isPending: true,
+    });
     const quote = getQuote(input.symbol, account.type as AccountType);
     if (!quote) throw new ApiError(503, `No price available for ${input.symbol} yet.`);
     const market = input.side === 'BUY' ? quote.ask : quote.bid;

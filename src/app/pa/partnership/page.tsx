@@ -106,21 +106,25 @@ export default function PartnershipPage() {
       )}
 
       {/* Referral Link */}
-      <Card className="p-6">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
+      <Card className="p-5 sm:p-6">
+        <p className="text-xs font-medium text-stone-500 dark:text-[#98968F] mb-2">
           Your Partner Referral Link
         </p>
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <code className="flex-1 px-4 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] text-sm font-mono text-zinc-900 dark:text-zinc-100 truncate">
+          <code className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.09] text-xs sm:text-sm font-mono text-stone-900 dark:text-[#F1F0EC] truncate">
             {loading ? 'Loading…' : referralUrl}
           </code>
           <Button
             variant="secondary"
             disabled={!referralUrl}
-            onClick={() => {
-              navigator.clipboard.writeText(referralUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(referralUrl);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              } catch {
+                setError('Clipboard unavailable. Copy the referral link manually.');
+              }
             }}
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -130,28 +134,28 @@ export default function PartnershipPage() {
       </Card>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Referred Clients</p>
-          <p className="text-2xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs text-stone-500 dark:text-[#98968F]">Referred Clients</p>
+          <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-1 tabular-nums">
             {data?.referralCount ?? 0}
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Total Traded Volume</p>
-          <p className="text-2xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
-            {data ? `${data.totalLots.toFixed(2)} lots` : '0.00 lots'}
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs text-stone-500 dark:text-[#98968F]">Total Traded Volume</p>
+          <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-1 tabular-nums">
+            {data ? `${(data.totalLots ?? 0).toFixed(2)} lots` : '0.00 lots'}
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Total Earned</p>
-          <p className="text-2xl font-semibold text-zinc-900 dark:text-white mt-1 tabular-nums">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs text-stone-500 dark:text-[#98968F]">Total Earned</p>
+          <p className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-1 tabular-nums">
             {formatUsdCents(data?.totalEarnedCents ?? 0)}
           </p>
         </Card>
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Unpaid Balance</p>
-          <p className="text-2xl font-semibold text-[#248A3D] dark:text-[#30D158] mt-1 tabular-nums">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs text-stone-500 dark:text-[#98968F]">Unpaid Balance</p>
+          <p className="text-xl sm:text-2xl font-bold text-[#9A8050] dark:text-[#C2A773] mt-1 tabular-nums">
             {formatUsdCents(data?.unpaidCents ?? 0)}
           </p>
         </Card>

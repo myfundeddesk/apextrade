@@ -16,7 +16,7 @@ interface Preferences {
 }
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-900 dark:focus:border-white transition-colors';
+  'w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773] transition-colors';
 
 export default function TerminalsPage() {
   const [loading, setLoading] = useState(true);
@@ -234,34 +234,34 @@ export default function TerminalsPage() {
           </h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08] space-y-1.5">
+          <div className="p-4 rounded-xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-zinc-900 dark:text-white">MetaTrader 5</span>
-              <Badge tone="neutral">Recommended</Badge>
+              <span className="font-semibold text-stone-900 dark:text-[#F1F0EC]">MetaTrader 5</span>
+              <Badge tone="amber">Recommended</Badge>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Live Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-MT5Real</code>
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">
+              Live Server: <code className="text-stone-900 dark:text-[#F1F0EC]">Goltree-MT5Real</code>
             </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Demo Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-MT5Demo</code>
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">
+              Demo Server: <code className="text-stone-900 dark:text-[#F1F0EC]">Goltree-MT5Demo</code>
             </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Port: <code className="text-zinc-900 dark:text-zinc-200">443</code>
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">
+              Port: <code className="text-stone-900 dark:text-[#F1F0EC]">443</code>
             </p>
           </div>
-          <div className="p-4 rounded-xl bg-[#F5F5F7] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08] space-y-1.5">
+          <div className="p-4 rounded-xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-zinc-900 dark:text-white">MetaTrader 4</span>
+              <span className="font-semibold text-stone-900 dark:text-[#F1F0EC]">MetaTrader 4</span>
               <Badge tone="neutral">Legacy</Badge>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Live Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-Real4</code>
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">
+              Live Server: <code className="text-stone-900 dark:text-[#F1F0EC]">Goltree-Real4</code>
             </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Demo Server: <code className="text-zinc-900 dark:text-zinc-200">Goltree-Demo4</code>
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">
+              Demo Server: <code className="text-stone-900 dark:text-[#F1F0EC]">Goltree-Demo4</code>
             </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Port: <code className="text-zinc-900 dark:text-zinc-200">443</code>
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">
+              Port: <code className="text-stone-900 dark:text-[#F1F0EC]">443</code>
             </p>
           </div>
         </div>

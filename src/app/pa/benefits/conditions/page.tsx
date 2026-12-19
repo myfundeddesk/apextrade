@@ -25,14 +25,15 @@ export default function TradingConditionsPage() {
   const [instruments, setInstruments] = useState<InstrumentRow[]>([]);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch<{ instruments: InstrumentRow[]; quotes: QuoteRow[] }>('/api/market/quotes')
       .then((res) => {
-        setInstruments(res.instruments);
-        setQuotes(res.quotes);
+        setInstruments(res.instruments || []);
+        setQuotes(res.quotes || []);
       })
-      .catch(() => {})
+      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load instruments.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -45,15 +46,21 @@ export default function TradingConditionsPage() {
         subtitle="Account specifications, leverage caps, and live market trading hours."
       />
 
+      {error && (
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm text-[#A1454D] dark:text-[#D98289]">{error}</p>
+        </Card>
+      )}
+
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center gap-2">
-          <Layers className="w-4 h-4 text-zinc-500" />
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-white">
+        <div className="px-4 sm:px-6 py-4 border-b border-stone-200/70 dark:border-white/[0.06] flex items-center gap-2">
+          <Layers className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+          <h2 className="text-base font-semibold text-stone-900 dark:text-[#F1F0EC]">
             Account Type Specifications
           </h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm min-w-[640px]">
             <thead className="border-b border-black/[0.06] dark:border-white/[0.08] text-xs text-zinc-500 dark:text-zinc-400">
               <tr>
                 <th className="px-6 py-3 font-medium">Account</th>
@@ -105,10 +112,10 @@ export default function TradingConditionsPage() {
         </div>
 
         {loading ? (
-          <div className="px-6 py-10 text-sm text-zinc-500">Loading instruments…</div>
+          <div className="px-6 py-10 text-sm text-stone-500 dark:text-[#98968F]">Loading instruments…</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm min-w-[700px]">
               <thead className="border-b border-black/[0.06] dark:border-white/[0.08] text-xs text-zinc-500 dark:text-zinc-400">
                 <tr>
                   <th className="px-6 py-3 font-medium">Symbol</th>

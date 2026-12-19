@@ -36,6 +36,7 @@ interface PaymentMethod {
   maxCents: number;
   feePercent: number;
   processingTime: string;
+  instructions?: string;
 }
 
 interface TradingAccount {
@@ -138,7 +139,7 @@ export default function WithdrawalPage() {
         (a) => a.mode === 'REAL' && a.status === 'ACTIVE'
       );
       setAccounts(realAccs);
-      if (realAccs.length > 0 && !sourceId) setSourceId(realAccs[0].id);
+      setSourceId((prev) => prev || realAccs[0]?.id || '');
       setWalletCents(meRes.wallet?.balanceCents ?? 0);
       setKycStatus(meRes.user?.kycStatus ?? 'NONE');
     } catch (e) {
@@ -146,7 +147,7 @@ export default function WithdrawalPage() {
     } finally {
       setLoading(false);
     }
-  }, [sourceId]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -157,7 +158,9 @@ export default function WithdrawalPage() {
     setFormError('');
     setSuccessRef(null);
     setDestination('');
-    setAmountUsd(String(Math.max(10, Math.ceil(m.minCents / 100))));
+    const minUsd = Math.ceil(m.minCents / 100);
+    const maxUsd = Math.floor(m.maxCents / 100);
+    setAmountUsd(String(Math.min(maxUsd || minUsd, Math.max(10, minUsd))));
   };
 
   const selectedAccount = accounts.find((a) => a.id === sourceId);
@@ -270,17 +273,17 @@ export default function WithdrawalPage() {
       )}
 
       <Card className="p-5 relative overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-orange-500" />
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <IconBadge tone="amber" size="lg">
               <Wallet className="w-5 h-5" />
             </IconBadge>
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-stone-500 dark:text-[#98968F]">
                 Funding Wallet Balance
               </p>
-              <p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+              <p className="text-2xl font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC] tabular-nums">
                 {formatUsdCents(walletCents)}
               </p>
             </div>
@@ -295,14 +298,14 @@ export default function WithdrawalPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="p-5 h-36 animate-pulse">
-              <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded mb-3" />
-              <div className="h-3 w-48 bg-slate-100 dark:bg-slate-800/70 rounded" />
+              <div className="h-4 w-32 bg-stone-200 dark:bg-[#1A1A20] rounded mb-3" />
+              <div className="h-3 w-48 bg-stone-200/70 dark:bg-[#1A1A20]/70 rounded" />
             </Card>
           ))}
         </div>
       ) : methods.length === 0 ? (
         <Card className="p-10 text-center">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-stone-500 dark:text-[#98968F]">
             No withdrawal methods are currently enabled.
           </p>
         </Card>
@@ -316,7 +319,7 @@ export default function WithdrawalPage() {
                 key={m.id}
                 onClick={() => openMethod(m)}
                 className={`p-5 flex flex-col justify-between gap-4 transition-all ${vis.ring} ${
-                  isSelected ? 'ring-2 ring-emerald-500 border-emerald-500' : ''
+                  isSelected ? 'ring-2 ring-[#9A8050] border-[#9A8050]' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -325,10 +328,10 @@ export default function WithdrawalPage() {
                       {vis.icon}
                     </IconBadge>
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                      <h3 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
                         {TX_METHOD_LABEL[m.id] || m.name}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs text-stone-500 dark:text-[#98968F] mt-0.5">
                         {m.processingTime}
                       </p>
                     </div>
@@ -338,11 +341,11 @@ export default function WithdrawalPage() {
                   </Badge>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-stone-200/70 dark:border-white/[0.06] text-xs">
+                  <span className="text-stone-500 dark:text-[#98968F] tabular-nums">
                     Limits: {formatUsdCents(m.minCents)} – {formatUsdCents(m.maxCents)}
                   </span>
-                  <span className={`inline-flex items-center gap-1 font-bold shrink-0 ${vis.accent}`}>
+                  <span className="inline-flex items-center gap-1 font-bold shrink-0 text-[#9A8050] dark:text-[#C2A773]">
                     Withdraw <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -385,7 +388,7 @@ export default function WithdrawalPage() {
 
             {/* Source */}
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F]">
                 Source
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -394,8 +397,8 @@ export default function WithdrawalPage() {
                   onClick={() => setSourceType('WALLET')}
                   className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all ${
                     sourceType === 'WALLET'
-                      ? 'border-emerald-500 ring-2 ring-emerald-500/15 bg-emerald-500/8 text-slate-900 dark:text-white'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                      ? 'border-[#9A8050] ring-2 ring-[#9A8050]/20 bg-[#9A8050]/10 text-stone-900 dark:text-[#F1F0EC]'
+                      : 'border-stone-300/80 dark:border-white/[0.09] text-stone-600 dark:text-[#98968F]'
                   }`}
                 >
                   <div>Funding Wallet</div>
@@ -409,8 +412,8 @@ export default function WithdrawalPage() {
                   onClick={() => setSourceType('ACCOUNT')}
                   className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all disabled:opacity-40 ${
                     sourceType === 'ACCOUNT'
-                      ? 'border-emerald-500 ring-2 ring-emerald-500/15 bg-emerald-500/8 text-slate-900 dark:text-white'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                      ? 'border-[#9A8050] ring-2 ring-[#9A8050]/20 bg-[#9A8050]/10 text-stone-900 dark:text-[#F1F0EC]'
+                      : 'border-stone-300/80 dark:border-white/[0.09] text-stone-600 dark:text-[#98968F]'
                   }`}
                 >
                   <div>Trading Account</div>
@@ -424,7 +427,7 @@ export default function WithdrawalPage() {
                 <select
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
-                  className="w-full mt-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full mt-2 h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -438,14 +441,14 @@ export default function WithdrawalPage() {
 
             {/* Amount */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <label className="font-semibold text-slate-600 dark:text-slate-400">
+              <div className="flex items-center justify-between text-xs gap-2">
+                <label className="font-semibold text-stone-600 dark:text-[#98968F]">
                   Amount (USD)
                 </label>
                 <button
                   type="button"
                   onClick={() => setAmountUsd((availableCents / 100).toFixed(2))}
-                  className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline tabular-nums"
+                  className="text-[#9A8050] dark:text-[#C2A773] font-semibold hover:underline tabular-nums"
                 >
                   Available: {formatUsdCents(availableCents)}
                 </button>
@@ -457,10 +460,10 @@ export default function WithdrawalPage() {
                 max={selected.maxCents / 100}
                 value={amountUsd}
                 onChange={(e) => setAmountUsd(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-emerald-500"
+                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] tabular-nums focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 required
               />
-              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-[#98968F] tabular-nums">
                 <span>
                   Limits: {formatUsdCents(selected.minCents)} – {formatUsdCents(selected.maxCents)}
                 </span>
@@ -468,9 +471,15 @@ export default function WithdrawalPage() {
               </div>
             </div>
 
+            {selected.instructions && (
+              <div className="p-3.5 rounded-xl bg-[#9A8050]/10 border border-[#9A8050]/25 text-xs text-stone-700 dark:text-[#D5D2CA] leading-relaxed">
+                {selected.instructions}
+              </div>
+            )}
+
             {/* Destination */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F]">
                 Destination{' '}
                 {selected.kind === 'CRYPTO'
                   ? 'Wallet Address'
@@ -491,7 +500,7 @@ export default function WithdrawalPage() {
                     : 'IBAN / Account & Routing'
                 }
                 maxLength={200}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 required
               />
             </div>

@@ -51,7 +51,7 @@ const CATEGORIES: TicketCategory[] = [
 ];
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors';
+  'w-full px-3.5 py-2.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] placeholder:text-stone-400 focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773] transition-colors';
 
 function ticketBadge(status: string) {
   if (status === 'OPEN') return <Badge tone="blue">Open</Badge>;
@@ -167,32 +167,32 @@ export default function SupportPage() {
       />
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-600 dark:text-rose-400">
+        <div className="rounded-xl border border-[#C9626A]/35 bg-[#C9626A]/10 px-4 py-3 text-sm font-medium text-[#A1454D] dark:text-[#D98289]">
           {error}
         </div>
       )}
 
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-5 sm:px-6 py-4 border-b border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <IconBadge tone="blue" size="sm">
+            <IconBadge tone="amber" size="sm">
               <LifeBuoy className="w-4 h-4" />
             </IconBadge>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Your Tickets</h2>
+            <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">Your Tickets</h2>
           </div>
-          <Badge tone="blue">{tickets.length} total</Badge>
+          <Badge tone="amber">{tickets.length} total</Badge>
         </div>
 
         {loading ? (
-          <div className="px-6 py-10 text-sm text-slate-500">Loading tickets…</div>
+          <div className="px-6 py-10 text-sm text-stone-500 dark:text-[#98968F]">Loading tickets…</div>
         ) : tickets.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-3">
             <div className="flex justify-center">
-              <IconBadge tone="violet" size="lg">
+              <IconBadge tone="amber" size="lg">
                 <MessageSquare className="w-6 h-6" />
               </IconBadge>
             </div>
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+            <p className="text-sm font-medium text-stone-600 dark:text-[#98968F]">
               No support tickets yet. Need help with funding, verification, or VPS?
             </p>
             <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
@@ -200,33 +200,33 @@ export default function SupportPage() {
             </Button>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="divide-y divide-stone-200/70 dark:divide-white/[0.06]">
             {tickets.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTicketId(t.id)}
-                className="w-full text-left px-6 py-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="w-full text-left px-5 sm:px-6 py-4 hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-semibold text-slate-400">
+                    <span className="text-xs font-mono font-semibold text-stone-400 dark:text-[#98968F]">
                       #{t.number}
                     </span>
-                    <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    <span className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC] break-words">
                       {t.subject}
                     </span>
                     <Badge tone={categoryTone(t.category)}>{t.category}</Badge>
                     {t.priority === 'HIGH' && <Badge tone="red">High Priority</Badge>}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-stone-500 dark:text-[#98968F]">
                     Updated {formatDateTime(t.updatedAt)} · {t.messages.length}{' '}
                     {t.messages.length === 1 ? 'message' : 'messages'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
                   {ticketBadge(t.status)}
-                  <MessageSquare className="w-4 h-4 text-slate-400" />
+                  <MessageSquare className="w-4 h-4 text-stone-400" />
                 </div>
               </button>
             ))}
@@ -237,7 +237,7 @@ export default function SupportPage() {
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Support Ticket">
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+            <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
               Subject
             </label>
             <input
@@ -252,9 +252,9 @@ export default function SupportPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
                 Category
               </label>
               <select
@@ -270,7 +270,7 @@ export default function SupportPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
                 Priority
               </label>
               <select
@@ -285,7 +285,7 @@ export default function SupportPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+            <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
               Message
             </label>
             <textarea
@@ -325,24 +325,24 @@ export default function SupportPage() {
                   key={m.id}
                   className={`p-3.5 rounded-2xl border ${
                     m.isStaff
-                      ? 'bg-blue-500/8 border-blue-500/25'
-                      : 'bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-800'
+                      ? 'bg-[#9A8050]/10 border-[#9A8050]/25'
+                      : 'bg-stone-200/50 dark:bg-[#1A1A20] border-stone-300/70 dark:border-white/[0.08]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] flex items-center gap-1.5">
                       {m.author
                         ? `${m.author.firstName} ${m.author.lastName}`
                         : m.isStaff
                         ? 'Support Desk'
                         : 'You'}
-                      {m.isStaff && <Badge tone="blue">STAFF</Badge>}
+                      {m.isStaff && <Badge tone="amber">STAFF</Badge>}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-stone-500 dark:text-[#98968F]">
                       {formatDateTime(m.createdAt)}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+                  <p className="text-sm text-stone-700 dark:text-[#D5D2CA] whitespace-pre-wrap break-words">
                     {m.body}
                   </p>
                 </div>
@@ -351,7 +351,7 @@ export default function SupportPage() {
 
             <form
               onSubmit={handleReply}
-              className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3"
+              className="pt-4 border-t border-stone-200/70 dark:border-white/[0.06] space-y-3"
             >
               <textarea
                 required

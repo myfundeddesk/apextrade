@@ -5,11 +5,13 @@ import Link from 'next/link';
 import {
   Activity,
   ArrowRight,
+  Award,
   BarChart3,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Command,
+  Download,
   ExternalLink,
   FileCheck2,
   LayoutDashboard,
@@ -17,6 +19,7 @@ import {
   Megaphone,
   Menu,
   Moon,
+  Power,
   RefreshCw,
   Search,
   Send,
@@ -25,6 +28,7 @@ import {
   SlidersHorizontal,
   Sun,
   TrendingUp,
+  UserPlus,
   Users,
   Wallet,
   X,
@@ -32,15 +36,36 @@ import {
 import { useTheme } from '@/context/ThemeContext';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
-import type { AdminOverviewData, AdminPosition, AdminSection, AdminUser } from './_components/types';
+import type {
+  AdminAnalytics,
+  AdminOverviewData,
+  AdminPaymentMethod,
+  AdminPosition,
+  AdminSection,
+  AdminUser,
+} from './_components/types';
 import { User360Drawer } from './_components/User360Drawer';
 import {
-  ForceCloseModal,
   InstrumentsWorkspace,
   LiveTradingWorkspace,
+  TerminalControlsWorkspace,
 } from './_components/TradingAndInstruments';
 import { KycWorkspace, TreasuryWorkspace } from './_components/TreasuryAndKyc';
-import { SupportWorkspace, SystemWorkspace } from './_components/SupportAndSystem';
+import {
+  PartnersWorkspace,
+  SupportWorkspace,
+  SystemWorkspace,
+} from './_components/SupportAndSystem';
+import {
+  AddTradeModal,
+  CloseTradeCustomModal,
+  CreateUserModal,
+  EditTradeModal,
+  ManualTransactionModal,
+  PaymentRailEditorModal,
+  exportCsv,
+  type EditableTrade,
+} from './_components/FullControlModals';
 
 const NAV_GROUPS: {
   group: string;
@@ -49,7 +74,7 @@ const NAV_GROUPS: {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     iconColor: string;
-    badgeTone?: 'amber' | 'rose' | 'emerald' | 'sapphire';
+    badgeTone?: 'gold' | 'crimson' | 'emerald';
   }[];
 }[] = [
   {
@@ -59,7 +84,7 @@ const NAV_GROUPS: {
         id: 'overview',
         label: 'Overview',
         icon: LayoutDashboard,
-        iconColor: 'text-[#2bd391]',
+        iconColor: 'text-[#C2A773]',
       },
     ],
   },
@@ -70,7 +95,7 @@ const NAV_GROUPS: {
         id: 'users',
         label: 'Users & Full Control',
         icon: Users,
-        iconColor: 'text-[#3B82F6]',
+        iconColor: 'text-[#C2A773]',
       },
     ],
   },
@@ -79,28 +104,40 @@ const NAV_GROUPS: {
     items: [
       {
         id: 'trading',
-        label: 'Live Trading Monitor',
+        label: 'Trading Desk & Risk',
         icon: Activity,
-        iconColor: 'text-[#2bd391]',
+        iconColor: 'text-[#4DA37E]',
         badgeTone: 'emerald',
+      },
+      {
+        id: 'terminal_controls',
+        label: 'Terminal Controls',
+        icon: Power,
+        iconColor: 'text-[#C2A773]',
       },
       {
         id: 'instruments',
         label: 'Instruments & Spreads',
         icon: SlidersHorizontal,
-        iconColor: 'text-[#8B5CF6]',
+        iconColor: 'text-[#9A8050] dark:text-[#C2A773]',
       },
     ],
   },
   {
-    group: 'Treasury',
+    group: 'Treasury & Partners',
     items: [
       {
         id: 'treasury',
         label: 'Treasury & Payments',
         icon: Wallet,
-        iconColor: 'text-[#F59E0B]',
-        badgeTone: 'amber',
+        iconColor: 'text-[#C2A773]',
+        badgeTone: 'gold',
+      },
+      {
+        id: 'partners',
+        label: 'Partners & API Keys',
+        icon: Award,
+        iconColor: 'text-[#4DA37E]',
       },
     ],
   },
@@ -111,15 +148,15 @@ const NAV_GROUPS: {
         id: 'kyc',
         label: 'KYC Verification Queue',
         icon: FileCheck2,
-        iconColor: 'text-[#F43F5E]',
-        badgeTone: 'rose',
+        iconColor: 'text-[#C9626A]',
+        badgeTone: 'crimson',
       },
       {
         id: 'support',
         label: 'Support & Broadcasts',
         icon: LifeBuoy,
-        iconColor: 'text-[#3B82F6]',
-        badgeTone: 'sapphire',
+        iconColor: 'text-[#C2A773]',
+        badgeTone: 'gold',
       },
     ],
   },
@@ -128,9 +165,9 @@ const NAV_GROUPS: {
     items: [
       {
         id: 'system',
-        label: 'Risk Settings & Audit',
+        label: 'System, Security & Exports',
         icon: Settings,
-        iconColor: 'text-[#8B5CF6]',
+        iconColor: 'text-[#9A8050] dark:text-[#C2A773]',
       },
     ],
   },
@@ -165,9 +202,20 @@ export default function AdminConsolePage() {
   const [userRoleFilter, setUserRoleFilter] = useState('ALL');
   const [userStatusFilter, setUserStatusFilter] = useState('ALL');
 
-  // Selected User 360 Drawer & Force Close Modal
+  // Selected User 360 Drawer & Full-Control Modals
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [forceCloseTarget, setForceCloseTarget] = useState<AdminPosition | null>(null);
+  const [createUserOpen, setCreateUserOpen] = useState(false);
+  const [addTradeModal, setAddTradeModal] = useState<{
+    open: boolean;
+    accountId?: string | null;
+  }>({ open: false, accountId: null });
+  const [editTradeTarget, setEditTradeTarget] = useState<EditableTrade | null>(null);
+  const [closeCustomTarget, setCloseCustomTarget] = useState<AdminPosition | null>(null);
+  const [manualTxModal, setManualTxModal] = useState<{
+    open: boolean;
+    userId?: string | null;
+  }>({ open: false, userId: null });
+  const [editRailTarget, setEditRailTarget] = useState<AdminPaymentMethod | null>(null);
 
   // Quick Broadcast on Overview
   const [quickBcTitle, setQuickBcTitle] = useState('');
@@ -178,7 +226,7 @@ export default function AdminConsolePage() {
     setToast({ msg, tone });
     setTimeout(() => {
       setToast((curr) => (curr?.msg === msg ? null : curr));
-    }, 3800);
+    }, 4200);
   }, []);
 
   const load = useCallback(async (manual = false) => {
@@ -236,6 +284,56 @@ export default function AdminConsolePage() {
     return data.users.find((u) => u.id === selectedUserId) ?? null;
   }, [data, selectedUserId]);
 
+  // 7-day Visual Analytics (uses backend analytics if provided, otherwise derives cleanly from overview data)
+  const analytics: AdminAnalytics = useMemo(() => {
+    if (!data) return { daily: [], topSymbols: [] };
+    if (data.analytics && data.analytics.daily.length > 0) return data.analytics;
+
+    const days: string[] = [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+      days.push(d.toISOString().slice(0, 10));
+    }
+    const dayMap = new Map(
+      days.map((date) => [
+        date,
+        { date, depositsCents: 0, withdrawalsCents: 0, signups: 0, realizedPnlCents: 0 },
+      ])
+    );
+
+    for (const tx of data.recentTx) {
+      if (tx.status !== 'COMPLETED') continue;
+      const day = tx.createdAt.slice(0, 10);
+      const bucket = dayMap.get(day);
+      if (!bucket) continue;
+      if (tx.type === 'DEPOSIT') bucket.depositsCents += tx.amountCents;
+      if (tx.type === 'WITHDRAWAL') bucket.withdrawalsCents += tx.amountCents;
+    }
+    for (const u of data.users) {
+      const bucket = dayMap.get(u.createdAt.slice(0, 10));
+      if (bucket) bucket.signups += 1;
+    }
+    for (const cp of data.closedPositions ?? []) {
+      const day = (cp.closedAt || cp.openedAt).slice(0, 10);
+      const bucket = dayMap.get(day);
+      if (bucket) bucket.realizedPnlCents += cp.profitCents;
+    }
+
+    const symMap = new Map<string, { symbol: string; trades: number; volume: number }>();
+    for (const p of [...data.openPositions, ...(data.closedPositions ?? [])]) {
+      const curr = symMap.get(p.symbol) || { symbol: p.symbol, trades: 0, volume: 0 };
+      curr.trades += 1;
+      curr.volume += p.volume;
+      symMap.set(p.symbol, curr);
+    }
+    const topSymbols = Array.from(symMap.values())
+      .sort((a, b) => b.volume - a.volume)
+      .slice(0, 6);
+
+    return { daily: Array.from(dayMap.values()), topSymbols };
+  }, [data]);
+
   const badgeCount = (id: AdminSection) => {
     if (!data) return 0;
     if (id === 'kyc') return data.stats.pendingKycCount;
@@ -243,6 +341,8 @@ export default function AdminConsolePage() {
       return data.stats.pendingDepositsCount + data.stats.pendingWithdrawalsCount;
     if (id === 'trading') return data.stats.openPositionsCount;
     if (id === 'support') return data.stats.openTicketsCount;
+    if (id === 'partners')
+      return (data.commissions ?? []).filter((c) => !c.paidOut).length;
     return 0;
   };
 
@@ -290,19 +390,6 @@ export default function AdminConsolePage() {
     });
   }, [data, userSearch, userKycFilter, userRoleFilter, userStatusFilter]);
 
-  const handleForceCloseConfirm = async (positionId: string, reason: string) => {
-    try {
-      await apiFetch('/api/admin/controls', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'FORCE_CLOSE_POSITION', positionId, reason }),
-      });
-      flash('Position force-closed & trader notified.', 'ok');
-      await load(true);
-    } catch (err) {
-      flash(err instanceof Error ? err.message : 'Force close failed.', 'err');
-    }
-  };
-
   const handleQuickBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickBcTitle.trim() || !quickBcBody.trim()) return;
@@ -343,7 +430,7 @@ export default function AdminConsolePage() {
     return (
       <div className="min-h-screen bg-[#F7F7F9] dark:bg-[#0C0C0E] flex items-center justify-center p-4">
         <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-8 text-center space-y-4 shadow-xl">
-          <div className="h-12 w-12 rounded-2xl bg-[#F43F5E]/15 text-[#F43F5E] flex items-center justify-center mx-auto">
+          <div className="h-12 w-12 rounded-2xl bg-[#C9626A]/15 text-[#C9626A] flex items-center justify-center mx-auto">
             <ShieldAlert className="w-6 h-6" />
           </div>
           <h1 className="text-lg font-bold">Admin Access Required</h1>
@@ -372,6 +459,18 @@ export default function AdminConsolePage() {
   const floatingPnlCents =
     data.stats.totalFloatingPnlCents ??
     data.openPositions.reduce((s, p) => s + p.profitCents, 0);
+  const terminalOrdersEnabled = Boolean(data.settings['terminal.ordersEnabled'] ?? true);
+
+  // Analytics chart scaling
+  const maxDailyCashCents = Math.max(
+    100,
+    ...analytics.daily.map((d) => Math.max(d.depositsCents, d.withdrawalsCents))
+  );
+  const total7dDeposits = analytics.daily.reduce((s, d) => s + d.depositsCents, 0);
+  const total7dWithdrawals = analytics.daily.reduce((s, d) => s + d.withdrawalsCents, 0);
+  const total7dSignups = analytics.daily.reduce((s, d) => s + d.signups, 0);
+  const total7dRealized = analytics.daily.reduce((s, d) => s + d.realizedPnlCents, 0);
+  const maxSymVol = Math.max(0.01, ...analytics.topSymbols.map((s) => s.volume));
 
   const renderSidebar = (isMobile = false) => {
     const mini = sidebarCollapsed && !isMobile;
@@ -446,10 +545,14 @@ export default function AdminConsolePage() {
             return (
               <div
                 key={grp.group}
-                className={mini ? 'pt-2 border-t border-[#E6EBEF] dark:border-[#1F2730] first:border-0 first:pt-0' : ''}
+                className={
+                  mini
+                    ? 'pt-2 border-t border-zinc-200 dark:border-white/[0.06] first:border-0 first:pt-0'
+                    : ''
+                }
               >
                 {!mini && (
-                  <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#63707C]">
+                  <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     {grp.group}
                   </div>
                 )}
@@ -459,13 +562,11 @@ export default function AdminConsolePage() {
                     const active = section === item.id;
                     const count = badgeCount(item.id);
                     const badgeClass =
-                      item.badgeTone === 'rose'
-                        ? 'bg-[#F43F5E]/15 text-[#F43F5E]'
-                        : item.badgeTone === 'amber'
-                        ? 'bg-[#F59E0B]/15 text-[#F59E0B]'
-                        : item.badgeTone === 'sapphire'
-                        ? 'bg-[#3B82F6]/15 text-[#3B82F6]'
-                        : 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]';
+                      item.badgeTone === 'crimson'
+                        ? 'bg-[#C9626A]/15 text-[#C9626A]'
+                        : item.badgeTone === 'emerald'
+                        ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                        : 'bg-[#C2A773]/18 text-[#9A8050] dark:text-[#C2A773]';
 
                     return (
                       <button
@@ -478,7 +579,7 @@ export default function AdminConsolePage() {
                         title={mini ? item.label : undefined}
                         className={`relative w-full flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${
                           active
-                            ? 'bg-[#C2A773]/12 text-zinc-900 dark:text-white font-semibold'
+                            ? 'bg-[#C2A773]/14 text-zinc-900 dark:text-white font-semibold'
                             : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05]'
                         } ${mini ? 'justify-center px-0' : ''}`}
                       >
@@ -499,7 +600,7 @@ export default function AdminConsolePage() {
                           </>
                         )}
                         {mini && count > 0 && (
-                          <span className="absolute top-1 right-1.5 h-2 w-2 rounded-full bg-[#F59E0B]" />
+                          <span className="absolute top-1 right-1.5 h-2 w-2 rounded-full bg-[#C2A773]" />
                         )}
                       </button>
                     );
@@ -516,7 +617,7 @@ export default function AdminConsolePage() {
             mini ? 'justify-center' : ''
           }`}
         >
-          <span className="h-8 w-8 rounded-full bg-[#C2A773]/15 text-[#C2A773] font-bold text-xs flex items-center justify-center shrink-0">
+          <span className="h-8 w-8 rounded-full bg-gradient-to-br from-[#C2A773] to-[#9A8050] text-[#0C0C0E] font-bold text-xs flex items-center justify-center shrink-0">
             {data.admin ? `${data.admin.firstName[0]}${data.admin.lastName[0]}` : 'AD'}
           </span>
           {!mini && (
@@ -524,7 +625,7 @@ export default function AdminConsolePage() {
               <div className="text-xs font-bold truncate">
                 {data.admin ? `${data.admin.firstName} ${data.admin.lastName}` : 'Administrator'}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-[#8795A3] truncate">
+              <div className="text-[11px] text-zinc-500 truncate">
                 {data.admin?.email || 'Super Admin'}
               </div>
             </div>
@@ -535,11 +636,11 @@ export default function AdminConsolePage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F7F7F9] dark:bg-[#0C0C0E] text-zinc-900 dark:text-white">
+    <div className="min-h-screen flex bg-[#F7F7F9] dark:bg-[#0C0C0E] text-zinc-900 dark:text-white overflow-x-clip">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-all duration-200 ${
-          sidebarCollapsed ? 'w-[68px]' : 'w-[252px]'
+          sidebarCollapsed ? 'w-[68px]' : 'w-[258px]'
         }`}
       >
         {renderSidebar(false)}
@@ -549,7 +650,7 @@ export default function AdminConsolePage() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
             onClick={() => setMobileNavOpen(false)}
           />
           <div className="relative z-10 w-[268px] max-w-[85vw] h-full shadow-2xl">
@@ -561,7 +662,7 @@ export default function AdminConsolePage() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Bar */}
-        <header className="sticky top-0 z-30 h-[60px] px-4 lg:px-7 bg-[#F7F7F9]/85 dark:bg-[#0C0C0E]/85 backdrop-blur-md border-b border-zinc-200 dark:border-white/[0.08] flex items-center gap-3">
+        <header className="sticky top-0 z-30 h-[60px] px-3 sm:px-4 lg:px-7 bg-[#F7F7F9]/90 dark:bg-[#0C0C0E]/90 backdrop-blur-md border-b border-zinc-200 dark:border-white/[0.08] flex items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
@@ -572,7 +673,7 @@ export default function AdminConsolePage() {
           </button>
 
           {/* Global / Search */}
-          <div className="relative flex-1 max-w-lg">
+          <div className="relative flex-1 min-w-0 max-w-lg">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchRef}
@@ -582,7 +683,7 @@ export default function AdminConsolePage() {
               onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
               onChange={(e) => setGlobalQuery(e.target.value)}
               placeholder="Search users, #accounts, TX refs, symbols…"
-              className="w-full h-9 pl-9 pr-10 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773] shadow-xs"
+              className="w-full h-9 pl-9 pr-8 sm:pr-10 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773] shadow-xs"
             />
             <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] font-mono text-[10px] text-zinc-400">
               /
@@ -594,14 +695,14 @@ export default function AdminConsolePage() {
                 {globalMatches.users.length === 0 &&
                 globalMatches.transactions.length === 0 &&
                 globalMatches.instruments.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-xs text-slate-500">
+                  <div className="px-4 py-6 text-center text-xs text-zinc-500">
                     No matches for “{globalQuery}”
                   </div>
                 ) : (
                   <>
                     {globalMatches.users.length > 0 && (
                       <div>
-                        <div className="px-3.5 py-1 text-[10px] font-bold uppercase text-slate-400">
+                        <div className="px-3.5 py-1 text-[10px] font-bold uppercase text-zinc-400">
                           Traders
                         </div>
                         {globalMatches.users.map((u) => (
@@ -614,13 +715,13 @@ export default function AdminConsolePage() {
                             }}
                             className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
-                            <div>
-                              <div className="font-semibold">
+                            <div className="min-w-0">
+                              <div className="font-semibold truncate">
                                 {u.firstName} {u.lastName}
                               </div>
-                              <div className="text-[11px] text-slate-500">{u.email}</div>
+                              <div className="text-[11px] text-zinc-500 truncate">{u.email}</div>
                             </div>
-                            <span className="font-mono text-[11px] text-[#0c9a63] dark:text-[#2bd391] font-bold">
+                            <span className="font-mono text-[11px] text-[#4DA37E] font-bold shrink-0 ml-2">
                               {formatUsdCents(u.walletBalanceCents)}
                             </span>
                           </button>
@@ -629,7 +730,7 @@ export default function AdminConsolePage() {
                     )}
                     {globalMatches.transactions.length > 0 && (
                       <div>
-                        <div className="px-3.5 py-1 text-[10px] font-bold uppercase text-slate-400">
+                        <div className="px-3.5 py-1 text-[10px] font-bold uppercase text-zinc-400">
                           Transactions
                         </div>
                         {globalMatches.transactions.map((t) => (
@@ -642,10 +743,10 @@ export default function AdminConsolePage() {
                             }}
                             className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
-                            <span className="font-mono font-semibold">
+                            <span className="font-mono font-semibold truncate">
                               {t.reference} · {t.type}
                             </span>
-                            <span className="font-mono font-bold">
+                            <span className="font-mono font-bold shrink-0 ml-2">
                               {formatUsdCents(t.amountCents)}
                             </span>
                           </button>
@@ -654,7 +755,7 @@ export default function AdminConsolePage() {
                     )}
                     {globalMatches.instruments.length > 0 && (
                       <div>
-                        <div className="px-3.5 py-1 text-[10px] font-bold uppercase text-slate-400">
+                        <div className="px-3.5 py-1 text-[10px] font-bold uppercase text-zinc-400">
                           Instruments
                         </div>
                         {globalMatches.instruments.map((i) => (
@@ -668,7 +769,7 @@ export default function AdminConsolePage() {
                             className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
                             <span className="font-bold">{i.symbol}</span>
-                            <span className="text-[11px] text-slate-500">{i.name}</span>
+                            <span className="text-[11px] text-zinc-500 truncate ml-2">{i.name}</span>
                           </button>
                         ))}
                       </div>
@@ -681,8 +782,18 @@ export default function AdminConsolePage() {
 
           {/* Right Utilities */}
           <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            {!terminalOrdersEnabled && (
+              <button
+                type="button"
+                onClick={() => setSection('terminal_controls')}
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-[#C9626A]/15 border border-[#C9626A]/40 text-[#C9626A] text-[11px] font-bold"
+              >
+                <Power className="w-3 h-3" /> Orders PAUSED
+              </button>
+            )}
+
             <div className="hidden xl:flex items-center gap-2 px-2.5 h-8 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-              <span className="h-2 w-2 rounded-full bg-[#2bd391] animate-pulse" title="Live 5s sync" />
+              <span className="h-2 w-2 rounded-full bg-[#4DA37E] animate-pulse" title="Live 5s sync" />
               <span className="tabular-nums">{utcTime}</span>
             </div>
 
@@ -726,20 +837,20 @@ export default function AdminConsolePage() {
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-3.5 h-3.5 text-[#C2A773]" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-[#3B82F6]" />
+                <Moon className="w-3.5 h-3.5 text-[#9A8050]" />
               )}
             </button>
 
             <Link
               href="/pa/trading/accounts"
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#3B82F6]/12 text-[#3B82F6] text-[11px] font-bold hover:bg-[#3B82F6]/20"
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] text-[11px] font-bold hover:bg-[#C2A773]/25"
             >
               <span>PA</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
             <Link
               href="/webtrading"
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391] text-[11px] font-bold hover:bg-[#2bd391]/25"
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#4DA37E]/15 text-[#4DA37E] text-[11px] font-bold hover:bg-[#4DA37E]/25"
             >
               <span>Terminal</span>
               <ExternalLink className="w-3 h-3" />
@@ -748,14 +859,14 @@ export default function AdminConsolePage() {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-4 lg:p-7 max-w-[1520px] w-full mx-auto space-y-6 pb-16">
+        <main className="flex-1 p-3 sm:p-4 lg:p-7 max-w-[1560px] w-full mx-auto space-y-6 pb-16 min-w-0">
           {/* Live Toast Banner */}
           {toast && (
             <div
-              className={`rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between border ${
+              className={`rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 border ${
                 toast.tone === 'ok'
-                  ? 'bg-[#2bd391]/12 border-[#2bd391]/35 text-[#0c9a63] dark:text-[#2bd391]'
-                  : 'bg-[#F43F5E]/12 border-[#F43F5E]/35 text-[#F43F5E]'
+                  ? 'bg-[#4DA37E]/12 border-[#4DA37E]/35 text-[#4DA37E]'
+                  : 'bg-[#C9626A]/12 border-[#C9626A]/35 text-[#C9626A]'
               }`}
             >
               <span>{toast.msg}</span>
@@ -766,26 +877,33 @@ export default function AdminConsolePage() {
           )}
 
           {/* ================================================================
-           * 1. OVERVIEW (COMMAND CENTER)
+           * 1. OVERVIEW (COMMAND CENTER + 7-DAY VISUAL ANALYTICS)
            * ================================================================ */}
           {section === 'overview' && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight">Command Center</h1>
-                  <p className="text-xs text-slate-500 dark:text-[#8795A3] mt-1">
-                    Real-time brokerage custody, live market exposure, compliance queues, and instant trader controls.
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    Real-time brokerage custody, 7-day flow analytics, live market exposure, compliance queues, and instant trader controls.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2bd391]/12 text-[#0c9a63] dark:text-[#2bd391] font-bold">
-                    <span className="h-2 w-2 rounded-full bg-[#2bd391] animate-pulse" />
-                    {data.stats.liveQuotesCount} Live Feeds Online
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setCreateUserOpen(true)}
+                    className="h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" /> Create User
+                  </button>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#4DA37E]/12 text-[#4DA37E] font-bold">
+                    <span className="h-2 w-2 rounded-full bg-[#4DA37E] animate-pulse" />
+                    {data.stats.liveQuotesCount} Live Feeds
                   </span>
                 </div>
               </div>
 
-              {/* 6 Vibrant KPI Cards */}
+              {/* 6 Luxury Obsidian-Gold KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {[
                   {
@@ -793,8 +911,8 @@ export default function AdminConsolePage() {
                     value: String(data.stats.totalUsers),
                     sub: `${data.stats.verifiedUsers} KYC approved · ${data.accounts.length} accounts`,
                     icon: Users,
-                    accent: 'text-[#3B82F6] bg-[#3B82F6]/15',
-                    borderHover: 'hover:border-[#3B82F6]/50',
+                    accent: 'text-[#C2A773] bg-[#C2A773]/15',
+                    borderHover: 'hover:border-[#C2A773]/50',
                     target: 'users' as AdminSection,
                   },
                   {
@@ -802,8 +920,8 @@ export default function AdminConsolePage() {
                     value: formatUsdCents(data.stats.totalRealAccountBalanceCents),
                     sub: 'Active REAL trading accounts',
                     icon: TrendingUp,
-                    accent: 'text-[#2bd391] bg-[#2bd391]/15',
-                    borderHover: 'hover:border-[#2bd391]/50',
+                    accent: 'text-[#4DA37E] bg-[#4DA37E]/15',
+                    borderHover: 'hover:border-[#4DA37E]/50',
                     target: 'trading' as AdminSection,
                   },
                   {
@@ -811,8 +929,8 @@ export default function AdminConsolePage() {
                     value: formatUsdCents(data.stats.totalWalletCustodyCents),
                     sub: `Deposits ${formatUsdCents(data.stats.completedDepositsCents)} · Wdr ${formatUsdCents(data.stats.completedWithdrawalsCents)}`,
                     icon: Wallet,
-                    accent: 'text-[#8B5CF6] bg-[#8B5CF6]/15',
-                    borderHover: 'hover:border-[#8B5CF6]/50',
+                    accent: 'text-[#C2A773] bg-[#C2A773]/15',
+                    borderHover: 'hover:border-[#C2A773]/50',
                     target: 'treasury' as AdminSection,
                   },
                   {
@@ -822,9 +940,9 @@ export default function AdminConsolePage() {
                     icon: Activity,
                     accent:
                       floatingPnlCents >= 0
-                        ? 'text-[#2bd391] bg-[#2bd391]/15'
-                        : 'text-[#F43F5E] bg-[#F43F5E]/15',
-                    borderHover: 'hover:border-[#2bd391]/50',
+                        ? 'text-[#4DA37E] bg-[#4DA37E]/15'
+                        : 'text-[#C9626A] bg-[#C9626A]/15',
+                    borderHover: 'hover:border-[#4DA37E]/50',
                     target: 'trading' as AdminSection,
                   },
                   {
@@ -834,8 +952,8 @@ export default function AdminConsolePage() {
                     ),
                     sub: `${data.stats.pendingDepositsCount} deposits · ${data.stats.pendingWithdrawalsCount} withdrawals`,
                     icon: BarChart3,
-                    accent: 'text-[#F59E0B] bg-[#F59E0B]/15',
-                    borderHover: 'hover:border-[#F59E0B]/50',
+                    accent: 'text-[#C2A773] bg-[#C2A773]/15',
+                    borderHover: 'hover:border-[#C2A773]/50',
                     target: 'treasury' as AdminSection,
                   },
                   {
@@ -843,8 +961,8 @@ export default function AdminConsolePage() {
                     value: `${data.stats.pendingKycCount} KYC · ${data.stats.openTicketsCount} Tickets`,
                     sub: 'Awaiting administrator review',
                     icon: FileCheck2,
-                    accent: 'text-[#F43F5E] bg-[#F43F5E]/15',
-                    borderHover: 'hover:border-[#F43F5E]/50',
+                    accent: 'text-[#C9626A] bg-[#C9626A]/15',
+                    borderHover: 'hover:border-[#C9626A]/50',
                     target: 'kyc' as AdminSection,
                   },
                 ].map((kpi) => {
@@ -857,7 +975,7 @@ export default function AdminConsolePage() {
                       className={`text-left rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] ${kpi.borderHover} p-5 transition-all shadow-sm hover:-translate-y-0.5`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-500 dark:text-[#8795A3]">
+                        <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                           {kpi.label}
                         </span>
                         <span
@@ -869,12 +987,149 @@ export default function AdminConsolePage() {
                       <div className="text-2xl font-bold font-mono tracking-tight mt-2">
                         {kpi.value}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-[#8795A3] mt-1 truncate">
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 truncate">
                         {kpi.sub}
                       </div>
                     </button>
                   );
                 })}
+              </div>
+
+              {/* 7-Day Visual Analytics Panel */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 text-[#C2A773]" />
+                        7-Day Cashflow &amp; Activity Analytics
+                      </h2>
+                      <p className="text-[11px] text-zinc-500">
+                        Daily settled deposits vs withdrawals, trader signups &amp; realized PnL
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1.5 text-[#4DA37E]">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#4DA37E]" /> Deposits
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[#C9626A]">
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#C9626A]" /> Withdrawals
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 4 Metric Pills */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
+                      <div className="text-[10px] uppercase font-bold text-zinc-500">7d Deposits</div>
+                      <div className="text-sm font-mono font-bold text-[#4DA37E] mt-0.5">
+                        {formatUsdCents(total7dDeposits)}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
+                      <div className="text-[10px] uppercase font-bold text-zinc-500">
+                        7d Withdrawals
+                      </div>
+                      <div className="text-sm font-mono font-bold text-[#C9626A] mt-0.5">
+                        {formatUsdCents(total7dWithdrawals)}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
+                      <div className="text-[10px] uppercase font-bold text-zinc-500">7d Signups</div>
+                      <div className="text-sm font-mono font-bold text-[#C2A773] mt-0.5">
+                        +{total7dSignups}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
+                      <div className="text-[10px] uppercase font-bold text-zinc-500">
+                        7d Realized PnL
+                      </div>
+                      <div
+                        className={`text-sm font-mono font-bold mt-0.5 ${
+                          total7dRealized >= 0 ? 'text-[#4DA37E]' : 'text-[#C9626A]'
+                        }`}
+                      >
+                        {formatUsdCents(total7dRealized, { sign: true })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pure Responsive Bar Chart */}
+                  <div className="grid grid-cols-7 gap-2 pt-2 items-end h-40">
+                    {analytics.daily.map((d) => {
+                      const depH = Math.max(
+                        4,
+                        Math.round((d.depositsCents / maxDailyCashCents) * 100)
+                      );
+                      const wdrH = Math.max(
+                        4,
+                        Math.round((d.withdrawalsCents / maxDailyCashCents) * 100)
+                      );
+                      const label = d.date.slice(5); // MM-DD
+                      return (
+                        <div
+                          key={d.date}
+                          className="flex flex-col items-center justify-end h-full gap-1.5 group"
+                          title={`${d.date} | Dep: ${formatUsdCents(d.depositsCents)} | Wdr: ${formatUsdCents(d.withdrawalsCents)} | Signups: ${d.signups} | PnL: ${formatUsdCents(d.realizedPnlCents, { sign: true })}`}
+                        >
+                          <div className="flex-1 w-full flex items-end justify-center gap-1 px-0.5">
+                            <div
+                              className="w-1/2 max-w-[16px] rounded-t-md bg-[#4DA37E]/85 group-hover:bg-[#4DA37E] transition-all"
+                              style={{ height: `${d.depositsCents > 0 ? depH : 4}%` }}
+                            />
+                            <div
+                              className="w-1/2 max-w-[16px] rounded-t-md bg-[#C9626A]/85 group-hover:bg-[#C9626A] transition-all"
+                              style={{ height: `${d.withdrawalsCents > 0 ? wdrH : 4}%` }}
+                            />
+                          </div>
+                          <div className="text-[10px] font-mono text-zinc-500">{label}</div>
+                          <div className="text-[9px] font-mono text-[#C2A773]">
+                            {d.signups > 0 ? `+${d.signups}u` : '·'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Top Traded Symbols */}
+                <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold">Top Traded Symbols</h2>
+                    <span className="text-[11px] text-zinc-500">By lot volume</span>
+                  </div>
+                  {analytics.topSymbols.length === 0 ? (
+                    <div className="py-12 text-center text-xs text-zinc-500">
+                      No trading volume recorded yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {analytics.topSymbols.map((s) => {
+                        const pct = Math.max(8, Math.round((s.volume / maxSymVol) * 100));
+                        const tradeNum = s.trades ?? s.tradesCount ?? 0;
+                        return (
+                          <div key={s.symbol} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-mono font-bold">{s.symbol}</span>
+                              <span className="font-mono text-[11px] text-zinc-500">
+                                <b className="text-zinc-900 dark:text-white">
+                                  {s.volume.toFixed(2)}
+                                </b>{' '}
+                                lots · {tradeNum} trade{tradeNum === 1 ? '' : 's'}
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-zinc-100 dark:bg-[#0C0C0E] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#9A8050] to-[#C2A773]"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Priority Queues + Quick Broadcast & System Health */}
@@ -892,48 +1147,59 @@ export default function AdminConsolePage() {
                         desc: 'Approve or reject client funding requests',
                         count:
                           data.stats.pendingDepositsCount + data.stats.pendingWithdrawalsCount,
-                        tone: 'text-[#F59E0B]',
+                        tone: 'text-[#C2A773]',
                         target: 'treasury' as AdminSection,
                       },
                       {
                         label: 'KYC Document Verification',
                         desc: 'Review uploaded ID & proof of address files',
                         count: data.stats.pendingKycCount,
-                        tone: 'text-[#F43F5E]',
+                        tone: 'text-[#C9626A]',
                         target: 'kyc' as AdminSection,
                       },
                       {
                         label: 'Open Support Tickets',
                         desc: 'Reply to clients and update ticket status',
                         count: data.stats.openTicketsCount,
-                        tone: 'text-[#3B82F6]',
+                        tone: 'text-[#C2A773]',
                         target: 'support' as AdminSection,
                       },
                       {
-                        label: 'Live Open Positions',
-                        desc: 'Monitor mark-to-market risk & force close if needed',
+                        label: 'Live Open Positions & Risk Monitor',
+                        desc: 'Monitor mark-to-market risk, edit/close trades or liquidate',
                         count: data.stats.openPositionsCount,
-                        tone: 'text-[#2bd391]',
+                        tone: 'text-[#4DA37E]',
                         target: 'trading' as AdminSection,
+                      },
+                      {
+                        label: 'Unpaid Partner IB Commissions',
+                        desc: 'Settle introducing broker volume rebates',
+                        count: (data.commissions ?? []).filter((c) => !c.paidOut).length,
+                        tone: 'text-[#4DA37E]',
+                        target: 'partners' as AdminSection,
                       },
                     ].map((q) => (
                       <button
                         key={q.label}
                         type="button"
                         onClick={() => setSection(q.target)}
-                        className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition-colors text-left"
+                        className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors text-left"
                       >
                         <div>
                           <div className="text-xs font-bold">{q.label}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-[#8795A3]">
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                             {q.desc}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5">
-                          <span className={`font-mono font-bold text-base ${q.count > 0 ? q.tone : 'text-slate-400'}`}>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span
+                            className={`font-mono font-bold text-base ${
+                              q.count > 0 ? q.tone : 'text-zinc-400'
+                            }`}
+                          >
                             {q.count}
                           </span>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
+                          <ArrowRight className="w-4 h-4 text-zinc-400" />
                         </div>
                       </button>
                     ))}
@@ -972,37 +1238,60 @@ export default function AdminConsolePage() {
                       className="w-full h-9 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      {sendingQuickBc ? 'Broadcasting…' : `Broadcast to All (${data.stats.totalUsers})`}
+                      {sendingQuickBc
+                        ? 'Broadcasting…'
+                        : `Broadcast to All (${data.stats.totalUsers})`}
                     </button>
                   </form>
 
                   <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-2.5 shadow-sm">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#2bd391]" />
-                      <h2 className="text-sm font-bold">System Health</h2>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-[#4DA37E]" />
+                        <h2 className="text-sm font-bold">System Health</h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSection('terminal_controls')}
+                        className="text-[11px] font-bold text-[#C2A773] hover:underline"
+                      >
+                        Controls →
+                      </button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
+                        <div className="text-[10px] text-zinc-500">Order Engine</div>
+                        <div
+                          className={`font-bold ${
+                            terminalOrdersEnabled ? 'text-[#4DA37E]' : 'text-[#C9626A]'
+                          }`}
+                        >
+                          {terminalOrdersEnabled ? 'ONLINE' : 'PAUSED'}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
                         <div className="text-[10px] text-zinc-500">Instruments</div>
-                        <div className="font-mono font-bold text-[#0c9a63] dark:text-[#2bd391]">
-                          {data.instruments.filter((i) => i.enabled).length} / {data.instruments.length} Active
+                        <div className="font-mono font-bold text-[#4DA37E]">
+                          {data.instruments.filter((i) => i.enabled).length} /{' '}
+                          {data.instruments.length} Active
                         </div>
                       </div>
                       <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
                         <div className="text-[10px] text-zinc-500">Payment Rails</div>
-                        <div className="font-mono font-bold text-[#3B82F6]">
-                          {data.paymentMethods.filter((p) => p.depositEnabled).length} / {data.paymentMethods.length} Online
-                        </div>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
-                        <div className="text-[10px] text-zinc-500">Stop-Out / Margin Call</div>
-                        <div className="font-mono font-bold">
-                          {String(data.settings['risk.stopOutLevel'] ?? 20)}% / {String(data.settings['risk.marginCallLevel'] ?? 60)}%
+                        <div className="font-mono font-bold text-[#C2A773]">
+                          {data.paymentMethods.filter((p) => p.depositEnabled).length} /{' '}
+                          {data.paymentMethods.length} Online
                         </div>
                       </div>
                       <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
                         <div className="text-[10px] text-zinc-500">Maintenance Mode</div>
-                        <div className={`font-bold ${data.settings['platform.maintenanceMode'] ? 'text-[#F43F5E]' : 'text-[#2bd391]'}`}>
+                        <div
+                          className={`font-bold ${
+                            data.settings['platform.maintenanceMode']
+                              ? 'text-[#C9626A]'
+                              : 'text-[#4DA37E]'
+                          }`}
+                        >
                           {data.settings['platform.maintenanceMode'] ? 'ENABLED' : 'Normal'}
                         </div>
                       </div>
@@ -1014,20 +1303,66 @@ export default function AdminConsolePage() {
           )}
 
           {/* ================================================================
-           * 2. USERS & FULL CONTROL
+           * 2. USERS & FULL CONTROL DIRECTORY
            * ================================================================ */}
           {section === 'users' && (
             <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight">Users & Full Control</h1>
-                <p className="text-xs text-slate-500 dark:text-[#8795A3] mt-1">
-                  Click any user to open the User 360 Control Drawer — credit/debit wallets, edit trading accounts, override KYC, or manage roles.
-                </p>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight">Users &amp; Full Control</h1>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    Create users directly or click any trader to open User 360 — impersonate, adjust wallets, manage accounts/trades, sessions, or delete.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      exportCsv(
+                        `goltree-users-${new Date().toISOString().slice(0, 10)}.csv`,
+                        [
+                          'ID',
+                          'First Name',
+                          'Last Name',
+                          'Email',
+                          'Role',
+                          'Status',
+                          'KYC',
+                          'Wallet USD',
+                          'Accounts',
+                          'Joined',
+                        ],
+                        filteredUsers.map((u) => [
+                          u.id,
+                          u.firstName,
+                          u.lastName,
+                          u.email,
+                          u.role,
+                          u.status,
+                          u.kycStatus,
+                          (u.walletBalanceCents / 100).toFixed(2),
+                          u.accountsCount,
+                          u.createdAt,
+                        ])
+                      )
+                    }
+                    className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#141418] hover:border-[#C2A773] text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#C2A773]" /> Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreateUserOpen(true)}
+                    className="h-9 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" /> + Create User
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative flex-1 min-w-[220px] max-w-sm">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
+                  <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="search"
                     value={userSearch}
@@ -1081,28 +1416,26 @@ export default function AdminConsolePage() {
                         <th className="text-right px-4 py-2.5 font-semibold">Control</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EBEF] dark:divide-[#1F2730]">
+                    <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
                       {filteredUsers.map((u) => (
                         <tr
                           key={u.id}
                           onClick={() => setSelectedUserId(u.id)}
-                          className="cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition-colors"
+                          className="cursor-pointer hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors"
                         >
                           <td className={`px-4 ${cellPy}`}>
                             <div className="font-bold">
                               {u.firstName} {u.lastName}
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-[#8795A3]">
-                              {u.email}
-                            </div>
+                            <div className="text-[11px] text-zinc-500">{u.email}</div>
                           </td>
                           <td className={`px-4 ${cellPy}`}>
                             <div className="flex items-center gap-1.5">
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   u.role === 'ADMIN'
-                                    ? 'bg-[#8B5CF6]/15 text-[#8B5CF6]'
-                                    : 'bg-[#3B82F6]/15 text-[#3B82F6]'
+                                    ? 'bg-[#C2A773]/20 text-[#9A8050] dark:text-[#C2A773]'
+                                    : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
                                 }`}
                               >
                                 {u.role}
@@ -1110,8 +1443,8 @@ export default function AdminConsolePage() {
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   u.status === 'ACTIVE'
-                                    ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
-                                    : 'bg-[#F43F5E]/15 text-[#F43F5E]'
+                                    ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                                    : 'bg-[#C9626A]/15 text-[#C9626A]'
                                 }`}
                               >
                                 {u.status}
@@ -1122,24 +1455,26 @@ export default function AdminConsolePage() {
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 u.kycStatus === 'APPROVED'
-                                  ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
+                                  ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
                                   : u.kycStatus === 'PENDING'
-                                  ? 'bg-[#F59E0B]/15 text-[#F59E0B]'
+                                  ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
                                   : u.kycStatus === 'REJECTED'
-                                  ? 'bg-[#F43F5E]/15 text-[#F43F5E]'
-                                  : 'bg-slate-200 dark:bg-[#1F2730] text-slate-500'
+                                  ? 'bg-[#C9626A]/15 text-[#C9626A]'
+                                  : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-500'
                               }`}
                             >
                               {u.kycStatus}
                             </span>
                           </td>
-                          <td className={`px-4 ${cellPy} text-right font-mono font-bold text-[#0c9a63] dark:text-[#2bd391]`}>
+                          <td
+                            className={`px-4 ${cellPy} text-right font-mono font-bold text-[#4DA37E]`}
+                          >
                             {formatUsdCents(u.walletBalanceCents)}
                           </td>
                           <td className={`px-4 ${cellPy} text-right font-mono`}>
                             {u.accountsCount}
                           </td>
-                          <td className={`px-4 ${cellPy} text-slate-500 dark:text-[#8795A3]`}>
+                          <td className={`px-4 ${cellPy} text-zinc-500 whitespace-nowrap`}>
                             {formatDateTime(u.createdAt)}
                           </td>
                           <td className={`px-4 ${cellPy} text-right`}>
@@ -1149,7 +1484,7 @@ export default function AdminConsolePage() {
                                 e.stopPropagation();
                                 setSelectedUserId(u.id);
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-[#3B82F6]/15 text-[#3B82F6] hover:bg-[#3B82F6] hover:text-white text-[11px] font-bold transition-colors"
+                              className="px-3 py-1.5 rounded-lg bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] hover:bg-[#C2A773] hover:text-[#0C0C0E] text-[11px] font-bold transition-colors"
                             >
                               User 360
                             </button>
@@ -1163,19 +1498,35 @@ export default function AdminConsolePage() {
             </div>
           )}
 
-          {/* 3. LIVE TRADING MONITOR */}
+          {/* 3. TRADING DESK & RISK MONITOR */}
           {section === 'trading' && (
             <LiveTradingWorkspace
               positions={data.openPositions}
+              closedPositions={data.closedPositions ?? []}
               pendingOrders={data.pendingOrders ?? []}
+              riskAccounts={data.riskAccounts ?? []}
+              accounts={data.accounts}
+              settings={data.settings}
               compact={compact}
               onRefresh={() => load(true)}
               onFlash={flash}
-              onOpenForceClose={(p) => setForceCloseTarget(p)}
+              onOpenCloseCustom={(p) => setCloseCustomTarget(p)}
+              onOpenEditTrade={(t) => setEditTradeTarget(t)}
+              onOpenAddTrade={(accountId) => setAddTradeModal({ open: true, accountId })}
+              onOpenUser360={(uid) => setSelectedUserId(uid)}
             />
           )}
 
-          {/* 4. TREASURY & PAYMENTS */}
+          {/* 4. TERMINAL & PLATFORM CONTROLS */}
+          {section === 'terminal_controls' && (
+            <TerminalControlsWorkspace
+              settings={data.settings}
+              onRefresh={() => load(true)}
+              onFlash={flash}
+            />
+          )}
+
+          {/* 5. TREASURY & PAYMENTS */}
           {section === 'treasury' && (
             <TreasuryWorkspace
               pendingTx={data.pendingTx}
@@ -1184,10 +1535,13 @@ export default function AdminConsolePage() {
               compact={compact}
               onRefresh={() => load(true)}
               onFlash={flash}
+              onOpenManualTx={(uid) => setManualTxModal({ open: true, userId: uid })}
+              onOpenEditRail={(pm) => setEditRailTarget(pm)}
+              onOpenUser360={(uid) => setSelectedUserId(uid)}
             />
           )}
 
-          {/* 5. KYC VERIFICATION QUEUE */}
+          {/* 6. KYC VERIFICATION QUEUE */}
           {section === 'kyc' && (
             <KycWorkspace
               pendingKyc={data.pendingKyc}
@@ -1195,10 +1549,11 @@ export default function AdminConsolePage() {
               compact={compact}
               onRefresh={() => load(true)}
               onFlash={flash}
+              onOpenUser360={(uid) => setSelectedUserId(uid)}
             />
           )}
 
-          {/* 6. INSTRUMENTS & SPREADS */}
+          {/* 7. INSTRUMENTS & SPREADS */}
           {section === 'instruments' && (
             <InstrumentsWorkspace
               instruments={data.instruments}
@@ -1208,7 +1563,19 @@ export default function AdminConsolePage() {
             />
           )}
 
-          {/* 7. SUPPORT DESK & BROADCASTS */}
+          {/* 8. PARTNERSHIPS & API KEYS */}
+          {section === 'partners' && (
+            <PartnersWorkspace
+              commissions={data.commissions ?? []}
+              apiKeys={data.apiKeys ?? []}
+              compact={compact}
+              onRefresh={() => load(true)}
+              onFlash={flash}
+              onOpenUser360={(uid) => setSelectedUserId(uid)}
+            />
+          )}
+
+          {/* 9. SUPPORT DESK & BROADCASTS */}
           {section === 'support' && (
             <SupportWorkspace
               tickets={data.tickets}
@@ -1218,12 +1585,16 @@ export default function AdminConsolePage() {
             />
           )}
 
-          {/* 8. RISK SETTINGS & AUDIT LOG */}
+          {/* 10. SYSTEM, SECURITY, RISK & EXPORTS */}
           {section === 'system' && (
             <SystemWorkspace
               settings={data.settings}
               auditLogs={data.auditLogs}
               security={data.security}
+              users={data.users}
+              accounts={data.accounts}
+              closedPositions={data.closedPositions ?? []}
+              recentTx={data.recentTx}
               compact={compact}
               onRefresh={() => load(true)}
               onFlash={flash}
@@ -1236,29 +1607,71 @@ export default function AdminConsolePage() {
       <User360Drawer
         user={selectedUser}
         positions={data.openPositions}
+        closedPositions={data.closedPositions ?? []}
         transactions={data.recentTx}
         kycDocs={data.allKyc}
+        activeSessions={data.activeSessions ?? []}
         onClose={() => setSelectedUserId(null)}
         onRefresh={() => load(true)}
         onFlash={flash}
-        onForceClosePosition={(p) => setForceCloseTarget(p)}
+        onOpenCloseCustom={(p) => setCloseCustomTarget(p)}
+        onOpenEditTrade={(t) => setEditTradeTarget(t)}
+        onOpenAddTrade={(accountId) => setAddTradeModal({ open: true, accountId })}
+        onOpenManualTx={(uid) => setManualTxModal({ open: true, userId: uid })}
       />
 
-      {/* Force Close Confirmation Modal */}
-      <ForceCloseModal
-        position={forceCloseTarget}
-        onClose={() => setForceCloseTarget(null)}
-        onConfirm={handleForceCloseConfirm}
+      {/* Full Control Modals */}
+      <CreateUserModal
+        open={createUserOpen}
+        onClose={() => setCreateUserOpen(false)}
+        onRefresh={() => load(true)}
+        onFlash={flash}
+      />
+      <AddTradeModal
+        open={addTradeModal.open}
+        accounts={data.accounts}
+        instruments={data.instruments}
+        defaultAccountId={addTradeModal.accountId}
+        onClose={() => setAddTradeModal({ open: false, accountId: null })}
+        onRefresh={() => load(true)}
+        onFlash={flash}
+      />
+      <EditTradeModal
+        trade={editTradeTarget}
+        instruments={data.instruments}
+        onClose={() => setEditTradeTarget(null)}
+        onRefresh={() => load(true)}
+        onFlash={flash}
+      />
+      <CloseTradeCustomModal
+        position={closeCustomTarget}
+        onClose={() => setCloseCustomTarget(null)}
+        onRefresh={() => load(true)}
+        onFlash={flash}
+      />
+      <ManualTransactionModal
+        open={manualTxModal.open}
+        users={data.users}
+        defaultUserId={manualTxModal.userId}
+        onClose={() => setManualTxModal({ open: false, userId: null })}
+        onRefresh={() => load(true)}
+        onFlash={flash}
+      />
+      <PaymentRailEditorModal
+        method={editRailTarget}
+        onClose={() => setEditRailTarget(null)}
+        onRefresh={() => load(true)}
+        onFlash={flash}
       />
 
       {/* Ctrl+K Command Palette Modal */}
       {paletteOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] p-4">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
             onClick={() => setPaletteOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.1] shadow-2xl overflow-hidden">
+          <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-[#C2A773]/30 shadow-2xl overflow-hidden">
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-zinc-200 dark:border-white/[0.08]">
               <Command className="w-4 h-4 text-[#C2A773]" />
               <input
@@ -1295,16 +1708,31 @@ export default function AdminConsolePage() {
                     >
                       <Icon className={`w-4 h-4 ${i.iconColor}`} />
                       <span className="flex-1 text-left">Go to {i.label}</span>
-                      <span className="text-[10px] text-slate-400">Workspace</span>
+                      <span className="text-[10px] text-zinc-400">Workspace</span>
                     </button>
                   );
                 })}
 
               {/* Quick Actions */}
               {[
+                { label: 'Create New User', fn: () => setCreateUserOpen(true) },
+                {
+                  label: 'Add Manual Trade',
+                  fn: () => setAddTradeModal({ open: true, accountId: null }),
+                },
+                {
+                  label: 'Post Manual Transaction / Adjustment',
+                  fn: () => setManualTxModal({ open: true, userId: null }),
+                },
                 { label: 'Refresh All Live Data', fn: () => void load(true) },
-                { label: `Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Theme`, fn: toggleTheme },
-                { label: `Switch to ${compact ? 'Comfortable' : 'Compact'} Density`, fn: () => setCompact((c) => !c) },
+                {
+                  label: `Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Theme`,
+                  fn: toggleTheme,
+                },
+                {
+                  label: `Switch to ${compact ? 'Comfortable' : 'Compact'} Density`,
+                  fn: () => setCompact((c) => !c),
+                },
               ]
                 .filter(
                   (a) =>
@@ -1319,10 +1747,10 @@ export default function AdminConsolePage() {
                       a.fn();
                       setPaletteOpen(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.05] text-xs font-semibold text-[#3B82F6]"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.05] text-xs font-semibold text-[#9A8050] dark:text-[#C2A773]"
                   >
                     <span>{a.label}</span>
-                    <span className="text-[10px] text-slate-400">Action</span>
+                    <span className="text-[10px] text-zinc-400">Action</span>
                   </button>
                 ))}
 
@@ -1347,10 +1775,10 @@ export default function AdminConsolePage() {
                       }}
                       className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/[0.05] text-xs"
                     >
-                      <span className="font-semibold">
+                      <span className="font-semibold truncate">
                         User 360: {u.firstName} {u.lastName} ({u.email})
                       </span>
-                      <span className="font-mono text-[#2bd391] font-bold">
+                      <span className="font-mono text-[#4DA37E] font-bold shrink-0 ml-2">
                         {formatUsdCents(u.walletBalanceCents)}
                       </span>
                     </button>

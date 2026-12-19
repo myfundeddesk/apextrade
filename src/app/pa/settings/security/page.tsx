@@ -26,7 +26,7 @@ interface MeResponse {
 }
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors';
+  'w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] placeholder:text-stone-400 focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773] transition-colors';
 
 export default function SecurityPage() {
   const [loading, setLoading] = useState(true);
@@ -164,21 +164,21 @@ export default function SecurityPage() {
       />
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-600 dark:text-rose-400">
+        <div className="rounded-xl border border-[#C9626A]/35 bg-[#C9626A]/10 px-4 py-3 text-sm font-medium text-[#A1454D] dark:text-[#D98289]">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+        <div className="rounded-xl border border-[#4DA37E]/35 bg-[#4DA37E]/10 px-4 py-3 text-sm font-medium text-[#347D5F] dark:text-[#6AB896]">
           {notice}
         </div>
       )}
 
       {/* TOTP 2FA */}
-      <Card className="p-6 relative overflow-hidden">
+      <Card className="p-5 sm:p-6 relative overflow-hidden">
         <div
-          className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${
-            totp?.enabled ? 'from-emerald-500 to-teal-400' : 'from-amber-400 to-orange-500'
+          className={`absolute inset-x-0 top-0 h-0.5 ${
+            totp?.enabled ? 'bg-[#4DA37E]' : 'bg-[#9A8050]'
           }`}
         />
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -187,10 +187,10 @@ export default function SecurityPage() {
               <ShieldCheck className="w-5 h-5" />
             </IconBadge>
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">
                 Two-Factor Authentication (TOTP)
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-stone-500 dark:text-[#98968F]">
                 Use Google Authenticator, 1Password, or Apple Passwords to generate 6-digit codes.
               </p>
             </div>
@@ -203,28 +203,32 @@ export default function SecurityPage() {
         </div>
 
         {loading || !totp ? (
-          <div className="py-6 text-sm text-slate-500">Loading authenticator setup…</div>
+          <div className="py-6 text-sm text-stone-500 dark:text-[#98968F]">Loading authenticator setup…</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-6 items-center pt-2">
-            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm w-fit">
+            <div className="bg-white p-3 rounded-2xl border border-stone-300/70 shadow-sm w-fit mx-auto md:mx-0">
               <img src={totp.qrDataUrl} alt="TOTP QR Code" className="w-36 h-36" />
             </div>
 
             <div className="space-y-4 min-w-0">
               <div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                <p className="text-xs font-semibold text-stone-500 dark:text-[#98968F] mb-1.5">
                   Manual Setup Key
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-slate-100 break-all">
+                  <code className="px-3 py-1.5 rounded-lg bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] text-xs font-mono text-stone-900 dark:text-[#F1F0EC] break-all">
                     {totp.secret}
                   </code>
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => {
-                      navigator.clipboard.writeText(totp.secret);
-                      setNotice('Secret key copied to clipboard.');
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(totp.secret);
+                        setNotice('Secret key copied to clipboard.');
+                      } catch {
+                        setError('Clipboard unavailable. Copy the setup key manually.');
+                      }
                     }}
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -238,7 +242,7 @@ export default function SecurityPage() {
                 className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
               >
                 <div className="flex-1 max-w-xs">
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
                     6-Digit Verification Code
                   </label>
                   <input
@@ -255,6 +259,7 @@ export default function SecurityPage() {
                 <Button
                   type="submit"
                   variant={totp.enabled ? 'danger' : 'primary'}
+                  className="min-h-[44px]"
                   disabled={totpBusy}
                 >
                   {totpBusy ? 'Verifying…' : totp.enabled ? 'Disable 2FA' : 'Enable 2FA'}
@@ -267,16 +272,16 @@ export default function SecurityPage() {
 
       {/* Password & Anti-Phishing */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="p-6">
+        <Card className="p-5 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
-            <IconBadge tone="blue" size="sm">
+            <IconBadge tone="amber" size="sm">
               <Lock className="w-4 h-4" />
             </IconBadge>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Change Password</h2>
+            <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">Change Password</h2>
           </div>
           <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1">
                 Current Password
               </label>
               <input
@@ -288,7 +293,7 @@ export default function SecurityPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1">
                 New Password
               </label>
               <input
@@ -300,7 +305,7 @@ export default function SecurityPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1">
                 Confirm New Password
               </label>
               <input
@@ -312,29 +317,29 @@ export default function SecurityPage() {
               />
             </div>
             <div className="pt-1">
-              <Button type="submit" variant="blue" disabled={pwBusy}>
+              <Button type="submit" variant="primary" disabled={pwBusy}>
                 {pwBusy ? 'Updating…' : 'Update Password'}
               </Button>
             </div>
           </form>
         </Card>
 
-        <Card className="p-6 flex flex-col justify-between">
+        <Card className="p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-2">
-              <IconBadge tone="violet" size="sm">
+              <IconBadge tone="amber" size="sm">
                 <KeyRound className="w-4 h-4" />
               </IconBadge>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">
                 Anti-Phishing Code
               </h2>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+            <p className="text-xs text-stone-500 dark:text-[#98968F] mb-4">
               A personal phrase included in all official Goltree security emails so you can verify authenticity.
             </p>
             <form id="phishing-form" onSubmit={handlePhishingSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1">
                   Anti-Phishing Phrase
                 </label>
                 <input
@@ -351,7 +356,7 @@ export default function SecurityPage() {
               </Button>
             </form>
           </div>
-          <p className="text-[11px] text-slate-400 mt-4">
+          <p className="text-[11px] text-stone-400 dark:text-[#98968F] mt-4">
             Leave blank and save to clear your anti-phishing code.
           </p>
         </Card>
@@ -359,12 +364,12 @@ export default function SecurityPage() {
 
       {/* Active Sessions */}
       <Card className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 sm:px-6 py-4 border-b border-stone-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <IconBadge tone="cyan" size="sm">
+            <IconBadge tone="amber" size="sm">
               <Laptop className="w-4 h-4" />
             </IconBadge>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Active Sessions</h2>
+            <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">Active Sessions</h2>
           </div>
           {sessions.length > 1 && (
             <Button
@@ -379,24 +384,24 @@ export default function SecurityPage() {
         </div>
 
         {sessions.length === 0 ? (
-          <div className="px-6 py-8 text-center text-sm text-slate-500">
+          <div className="px-6 py-8 text-center text-sm text-stone-500 dark:text-[#98968F]">
             No active sessions found.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="divide-y divide-stone-200/70 dark:divide-white/[0.06]">
             {sessions.map((s) => (
               <div
                 key={s.id}
-                className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
               >
                 <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-sm font-semibold text-stone-900 dark:text-[#F1F0EC] truncate">
                       {s.userAgent || 'Unknown Browser'}
                     </span>
                     {s.current && <Badge tone="green">Current</Badge>}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-stone-500 dark:text-[#98968F]">
                     IP {s.ip} · Last active {formatDateTime(s.lastSeenAt)} · Signed in{' '}
                     {formatDateTime(s.createdAt)}
                   </p>

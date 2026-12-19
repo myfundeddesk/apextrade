@@ -8,9 +8,17 @@ import { computeMetrics } from '@/lib/trading/engine';
 
 export const dynamic = 'force-dynamic';
 
+function isoDay(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
 export const GET = handle(async () => {
   await ensureFeedStarted();
   const admin = await requireAdmin();
+
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setUTCHours(0, 0, 0, 0);
+  sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 6);
 
   const [
     users,
@@ -20,13 +28,20 @@ export const GET = handle(async () => {
     recentTx,
     accounts,
     openPositionsRaw,
+    closedPositionsRaw,
     pendingOrdersRaw,
     instruments,
     paymentMethods,
     tickets,
     commissions,
+    apiKeysRaw,
+    activeSessionsRaw,
     auditLogs,
     settings,
+    weekSignups,
+    weekCompletedTx,
+    weekClosedPositions,
+    topSymbolsRaw,
   ] = await Promise.all([
     db.user.findMany({
       include: {
@@ -84,11 +99,30 @@ export const GET = handle(async () => {
             number: true,
             type: true,
             mode: true,
+            leverage: true,
+            balanceCents: true,
+            status: true,
             user: { select: { id: true, email: true, firstName: true, lastName: true } },
           },
         },
       },
       orderBy: { openedAt: 'desc' },
+    }),
+    db.position.findMany({
+      where: { status: 'CLOSED' },
+      include: {
+        account: {
+          select: {
+            id: true,
+            number: true,
+            type: true,
+            mode: true,
+            user: { select: { id: true, email: true, firstName: true, lastName: true } },
+          },
+        },
+      },
+      orderBy: [{ closedAt: 'desc' }, { openedAt: 'desc' }],
+      take: 150,
     }),
     db.pendingOrder.findMany({
       where: { status: 'PENDING' },
@@ -122,9 +156,24 @@ export const GET = handle(async () => {
     db.referralCommission.findMany({
       include: {
         partner: { select: { id: true, email: true, firstName: true, lastName: true, referralCode: true } },
-        referredUser: { select: { email: true, firstName: true, lastName: true } },
+        referredUser: { select: { id: true, email: true, firstName: true, lastName: true } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
+    db.apiKey.findMany({
+      include: {
+        user: { select: { id: true, email: true, firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
+    db.session.findMany({
+      where: { revokedAt: null },
+      include: {
+        user: { select: { id: true, email: true, firstName: true, lastName: true, role: true } },
+      },
+      orderBy: { lastSeenAt: 'desc' },
       take: 100,
     }),
     db.auditLog.findMany({
@@ -133,10 +182,37 @@ export const GET = handle(async () => {
       take: 150,
     }),
     db.setting.findMany(),
+    db.user.findMany({
+      where: { createdAt: { gte: sevenDaysAgo } },
+      select: { createdAt: true },
+    }),
+    db.transaction.findMany({
+      where: {
+        status: 'COMPLETED',
+        type: { in: ['DEPOSIT', 'WITHDRAWAL'] },
+        createdAt: { gte: sevenDaysAgo },
+      },
+      select: { type: true, amountCents: true, createdAt: true },
+    }),
+    db.position.findMany({
+      where: {
+        status: 'CLOSED',
+        closedAt: { gte: sevenDaysAgo },
+      },
+      select: { profitCents: true, closedAt: true },
+    }),
+    db.position.groupBy({
+      by: ['symbol'],
+      _sum: { volume: true, profitCents: true },
+      _count: { _all: true },
+      orderBy: { _sum: { volume: 'desc' } },
+      take: 12,
+    }),
   ]);
 
   const quotes = getAllQuotes('STANDARD');
   const quoteMap = new Map(quotes.map((q) => [q.symbol, q]));
+  const digitsMap = new Map(instruments.map((i) => [i.symbol, i.digits]));
 
   const openPositions = openPositionsRaw.map((p) => {
     const metrics = computeMetrics({ balanceCents: 0, type: p.account.type }, [p]);
@@ -150,6 +226,71 @@ export const GET = handle(async () => {
       userName: `${p.account.user.firstName} ${p.account.user.lastName}`,
     };
   });
+
+  const closedPositions = closedPositionsRaw.map((p) => ({
+    id: p.id,
+    ticket: p.ticket,
+    accountId: p.account.id,
+    accountNumber: p.account.number,
+    accountMode: p.account.mode,
+    accountType: p.account.type,
+    userId: p.account.user.id,
+    userEmail: p.account.user.email,
+    userName: `${p.account.user.firstName} ${p.account.user.lastName}`,
+    symbol: p.symbol,
+    side: p.side,
+    volume: p.volume,
+    openPrice: p.openPrice,
+    closePrice: p.closePrice,
+    stopLoss: p.stopLoss,
+    takeProfit: p.takeProfit,
+    status: p.status,
+    closeReason: p.closeReason,
+    profitCents: p.profitCents,
+    commissionCents: p.commissionCents,
+    swapCents: p.swapCents,
+    marginCents: p.marginCents,
+    digits: digitsMap.get(p.symbol) ?? 5,
+    openedAt: p.openedAt.toISOString(),
+    closedAt: p.closedAt ? p.closedAt.toISOString() : null,
+  }));
+
+  // Risk Monitor: active accounts with open positions, sorted by lowest marginLevel first.
+  const openByAccount = new Map<string, typeof openPositionsRaw>();
+  for (const p of openPositionsRaw) {
+    if (p.account.status !== 'ACTIVE') continue;
+    const list = openByAccount.get(p.accountId) ?? [];
+    list.push(p);
+    openByAccount.set(p.accountId, list);
+  }
+  const riskAccounts = Array.from(openByAccount.values())
+    .map((positions) => {
+      const acc = positions[0].account;
+      const m = computeMetrics({ balanceCents: acc.balanceCents, type: acc.type }, positions);
+      return {
+        accountId: acc.id,
+        accountNumber: acc.number,
+        type: acc.type,
+        mode: acc.mode,
+        leverage: acc.leverage,
+        status: acc.status,
+        userId: acc.user.id,
+        userEmail: acc.user.email,
+        userName: `${acc.user.firstName} ${acc.user.lastName}`,
+        openPositionsCount: positions.length,
+        balanceCents: m.balanceCents,
+        equityCents: m.equityCents,
+        floatingCents: m.floatingCents,
+        usedMarginCents: m.usedMarginCents,
+        freeMarginCents: m.freeMarginCents,
+        marginLevel: m.marginLevel,
+      };
+    })
+    .sort((a, b) => {
+      const ma = a.marginLevel ?? Number.POSITIVE_INFINITY;
+      const mb = b.marginLevel ?? Number.POSITIVE_INFINITY;
+      return ma - mb;
+    });
 
   const pendingOrders = pendingOrdersRaw.map((o) => ({
     id: o.id,
@@ -170,6 +311,86 @@ export const GET = handle(async () => {
     status: o.status,
     createdAt: o.createdAt.toISOString(),
   }));
+
+  const apiKeys = apiKeysRaw.map((k) => ({
+    id: k.id,
+    userId: k.userId,
+    userEmail: k.user.email,
+    userName: `${k.user.firstName} ${k.user.lastName}`,
+    user: k.user,
+    name: k.name,
+    prefix: k.prefix,
+    permissions: k.permissions,
+    ipWhitelist: k.ipWhitelist,
+    lastUsedAt: k.lastUsedAt ? k.lastUsedAt.toISOString() : null,
+    createdAt: k.createdAt.toISOString(),
+    revokedAt: k.revokedAt ? k.revokedAt.toISOString() : null,
+  }));
+
+  const activeSessions = activeSessionsRaw.map((s) => ({
+    id: s.id,
+    userId: s.userId,
+    userEmail: s.user.email,
+    userName: `${s.user.firstName} ${s.user.lastName}`,
+    userRole: s.user.role,
+    user: s.user,
+    ip: s.ip,
+    userAgent: s.userAgent,
+    createdAt: s.createdAt.toISOString(),
+    lastSeenAt: s.lastSeenAt.toISOString(),
+  }));
+
+  // 7-day analytics buckets
+  const dailyMap = new Map<
+    string,
+    {
+      date: string;
+      signups: number;
+      depositsCents: number;
+      withdrawalsCents: number;
+      realizedPnlCents: number;
+      tradesCount: number;
+    }
+  >();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sevenDaysAgo.getTime() + i * 86_400_000);
+    const key = isoDay(d);
+    dailyMap.set(key, {
+      date: key,
+      signups: 0,
+      depositsCents: 0,
+      withdrawalsCents: 0,
+      realizedPnlCents: 0,
+      tradesCount: 0,
+    });
+  }
+  for (const u of weekSignups) {
+    const bucket = dailyMap.get(isoDay(u.createdAt));
+    if (bucket) bucket.signups++;
+  }
+  for (const t of weekCompletedTx) {
+    const bucket = dailyMap.get(isoDay(t.createdAt));
+    if (!bucket) continue;
+    if (t.type === 'DEPOSIT') bucket.depositsCents += t.amountCents;
+    else if (t.type === 'WITHDRAWAL') bucket.withdrawalsCents += t.amountCents;
+  }
+  for (const p of weekClosedPositions) {
+    if (!p.closedAt) continue;
+    const bucket = dailyMap.get(isoDay(p.closedAt));
+    if (!bucket) continue;
+    bucket.realizedPnlCents += p.profitCents;
+    bucket.tradesCount++;
+  }
+
+  const analytics = {
+    daily: Array.from(dailyMap.values()),
+    topSymbols: topSymbolsRaw.map((row) => ({
+      symbol: row.symbol,
+      volume: Number((row._sum.volume ?? 0).toFixed(2)),
+      tradesCount: row._count._all,
+      realizedPnlCents: row._sum.profitCents ?? 0,
+    })),
+  };
 
   const totalWalletCustodyCents = users.reduce((s, u) => s + (u.wallet?.balanceCents ?? 0), 0);
   const totalRealAccountBalanceCents = accounts
@@ -242,7 +463,9 @@ export const GET = handle(async () => {
     recentTx,
     accounts,
     openPositions,
+    closedPositions,
     pendingOrders,
+    riskAccounts,
     instruments: instruments.map((inst) => {
       const q = quoteMap.get(inst.symbol);
       return {
@@ -252,10 +475,23 @@ export const GET = handle(async () => {
         marketOpen: q?.marketOpen ?? false,
       };
     }),
-    paymentMethods,
+    paymentMethods: paymentMethods.map((m) => ({
+      ...m,
+      instructions: m.instructions,
+      receiveDetails: (() => {
+        try {
+          return JSON.parse(m.receiveDetails);
+        } catch {
+          return {};
+        }
+      })(),
+    })),
     tickets,
     commissions,
+    apiKeys,
+    activeSessions,
     auditLogs,
+    analytics,
     settings: Object.fromEntries(
       settings.map((s) => {
         try {

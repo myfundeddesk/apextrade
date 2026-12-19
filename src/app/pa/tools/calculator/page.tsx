@@ -54,7 +54,7 @@ interface QuotesResponse {
 }
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition-colors';
+  'w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773] transition-colors';
 
 function pipSizeForDigits(digits: number) {
   if (digits === 5 || digits === 4) return 0.0001;
@@ -73,26 +73,25 @@ export default function CalculatorPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadQuotes = useCallback(
-    async (acct: AccountType) => {
-      try {
-        const res = await apiFetch<QuotesResponse>(
-          `/api/market/quotes?accountType=${encodeURIComponent(acct)}`
+  const loadQuotes = useCallback(async (acct: AccountType) => {
+    try {
+      const res = await apiFetch<QuotesResponse>(
+        `/api/market/quotes?accountType=${encodeURIComponent(acct)}`
+      );
+      setQuotes(res.quotes || []);
+      setInstruments(res.instruments || []);
+      if (res.instruments && res.instruments.length > 0) {
+        setSymbol((prev) =>
+          res.instruments.some((i) => i.symbol === prev) ? prev : res.instruments[0].symbol
         );
-        setQuotes(res.quotes);
-        setInstruments(res.instruments);
-        if (res.instruments.length > 0 && !res.instruments.some((i) => i.symbol === symbol)) {
-          setSymbol(res.instruments[0].symbol);
-        }
-        setError(null);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to load live quotes.');
-      } finally {
-        setLoading(false);
       }
-    },
-    [symbol]
-  );
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load live quotes.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     loadQuotes(accountType);
@@ -123,19 +122,24 @@ export default function CalculatorPage() {
       return 1;
     };
 
-    const notionalQuote = lotNum * selectedInst.contractSize * selectedQuote.mid;
+    const contractSize =
+      accountType === 'STANDARD_CENT'
+        ? selectedInst.contractSize / 100
+        : selectedInst.contractSize;
+
+    const notionalQuote = lotNum * contractSize * selectedQuote.mid;
     const notionalUsd =
       selectedInst.baseCurrency === 'USD'
-        ? lotNum * selectedInst.contractSize
+        ? lotNum * contractSize
         : notionalQuote * quoteToUsd(selectedInst.quoteCurrency);
 
     const marginUsd = effectiveLev > 0 ? notionalUsd / effectiveLev : 0;
     const pipSize = pipSizeForDigits(selectedInst.digits);
     const pipValueUsd =
-      lotNum * selectedInst.contractSize * pipSize * quoteToUsd(selectedInst.quoteCurrency);
+      lotNum * contractSize * pipSize * quoteToUsd(selectedInst.quoteCurrency);
     const spreadCostUsd =
       lotNum *
-      selectedInst.contractSize *
+      contractSize *
       selectedQuote.spread *
       quoteToUsd(selectedInst.quoteCurrency);
     const commissionRoundTurnUsd =
@@ -295,70 +299,70 @@ export default function CalculatorPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-emerald-500/6 border border-emerald-500/20">
+                <div className="p-4 rounded-2xl bg-[#9A8050]/10 border border-[#9A8050]/25">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <p className="text-xs font-semibold text-[#856D41] dark:text-[#C2A773]">
                       Required Margin
                     </p>
-                    <IconBadge tone="emerald" size="xs">
+                    <IconBadge tone="amber" size="xs">
                       <Shield className="w-3.5 h-3.5" />
                     </IconBadge>
                   </div>
-                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
+                  <p className="text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.marginUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[11px] text-stone-500 dark:text-[#98968F] mt-1">
                     Effective leverage 1:{calc.effectiveLev} (cap 1:{calc.catMax})
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-blue-500/6 border border-blue-500/20">
+                <div className="p-4 rounded-2xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08]">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
+                    <p className="text-xs font-semibold text-stone-600 dark:text-[#C4C1B8]">
                       Pip Value
                     </p>
                     <IconBadge tone="blue" size="xs">
                       <Activity className="w-3.5 h-3.5" />
                     </IconBadge>
                   </div>
-                  <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
+                  <p className="text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.pipValueUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[11px] text-stone-500 dark:text-[#98968F] mt-1">
                     1 pip = {calc.pipSize} price movement
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-amber-500/6 border border-amber-500/20">
+                <div className="p-4 rounded-2xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08]">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                    <p className="text-xs font-semibold text-stone-600 dark:text-[#C4C1B8]">
                       Spread Cost
                     </p>
                     <IconBadge tone="amber" size="xs">
                       <Coins className="w-3.5 h-3.5" />
                     </IconBadge>
                   </div>
-                  <p className="text-xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
+                  <p className="text-xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.spreadCostUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[11px] text-stone-500 dark:text-[#98968F] mt-1">
                     Live spread {selectedQuote?.spread.toFixed(selectedInst?.digits ?? 5)}
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-violet-500/6 border border-violet-500/20">
+                <div className="p-4 rounded-2xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08]">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-violet-700 dark:text-violet-400">
+                    <p className="text-xs font-semibold text-stone-600 dark:text-[#C4C1B8]">
                       Round-Turn Commission
                     </p>
                     <IconBadge tone="violet" size="xs">
                       <Percent className="w-3.5 h-3.5" />
                     </IconBadge>
                   </div>
-                  <p className="text-xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
+                  <p className="text-xl font-bold text-stone-900 dark:text-[#F1F0EC] mt-2 tabular-nums">
                     {formatUsdCents(Math.round(calc.commissionRoundTurnUsd * 100))}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[11px] text-stone-500 dark:text-[#98968F] mt-1">
                     {ACCOUNT_TYPES[accountType].commissionPerLotCents === 0
                       ? 'Zero commission account'
                       : `${formatUsdCents(ACCOUNT_TYPES[accountType].commissionPerLotCents)} per lot / side`}

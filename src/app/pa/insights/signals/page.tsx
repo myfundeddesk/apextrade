@@ -84,12 +84,12 @@ export default function MarketScannerPage() {
   }, [quotes, category, search]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-6xl mx-auto space-y-6">
       <PageHeader
         title="Live Market Scanner"
         subtitle="Real-time bid/ask quotes, 24h ranges, and direct execution."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="green">
               <Activity className="w-3 h-3" />
               Live · 3s
@@ -107,7 +107,7 @@ export default function MarketScannerPage() {
         }
       />
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="overflow-x-auto pb-1">
           <SegmentedControl<CategoryFilter>
             value={category}
@@ -125,37 +125,37 @@ export default function MarketScannerPage() {
         </div>
 
         <div className="relative w-full lg:w-64">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter symbol or name..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] text-xs text-zinc-900 dark:text-white focus:outline-none"
+            className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] text-xs text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
           />
         </div>
       </div>
 
       {error && (
-        <Card className="p-4 mb-6 border-[#FF3B30]/30">
-          <p className="text-sm text-[#D70015] dark:text-[#FF453A]">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
       <Card className="overflow-hidden">
         {loading && quotes.length === 0 ? (
-          <div className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="p-8 text-center text-sm text-stone-500 dark:text-[#98968F]">
             Loading live market quotes...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="p-10 text-center text-sm text-stone-500 dark:text-[#98968F]">
             No instruments match your filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[680px]">
               <thead>
-                <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <tr className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
                   <th className="py-3 px-4">Instrument</th>
                   <th className="py-3 px-4 text-right">Bid</th>
                   <th className="py-3 px-4 text-right">Ask</th>
@@ -164,51 +164,57 @@ export default function MarketScannerPage() {
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.07] text-sm">
-                {filtered.map((q) => (
-                  <tr
-                    key={q.symbol}
-                    className="hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
-                  >
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-zinc-900 dark:text-white text-xs">
-                          {q.symbol}
-                        </span>
-                        <Badge tone={q.marketOpen ? 'neutral' : 'amber'}>
-                          {q.category}
+              <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] text-sm">
+                {filtered.map((q) => {
+                  const digits = typeof q.digits === 'number' ? q.digits : 2;
+                  const bid = Number.isFinite(q.bid) ? q.bid : 0;
+                  const ask = Number.isFinite(q.ask) ? q.ask : 0;
+                  const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
+                  return (
+                    <tr
+                      key={q.symbol}
+                      className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
+                    >
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-stone-900 dark:text-[#F1F0EC] text-xs">
+                            {q.symbol}
+                          </span>
+                          <Badge tone={q.marketOpen ? 'neutral' : 'amber'}>
+                            {q.category}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-stone-500 dark:text-[#98968F] mt-0.5">
+                          {q.name}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-stone-900 dark:text-[#F1F0EC] tabular-nums">
+                        {bid.toFixed(digits)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-stone-900 dark:text-[#F1F0EC] tabular-nums">
+                        {ask.toFixed(digits)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono text-xs text-stone-500 dark:text-[#98968F] tabular-nums whitespace-nowrap">
+                        {q.high !== null && q.low !== null
+                          ? `${q.high.toFixed(digits)} / ${q.low.toFixed(digits)}`
+                          : '—'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Badge tone={chg >= 0 ? 'green' : 'red'}>
+                          {chg >= 0 ? '+' : ''}
+                          {chg.toFixed(2)}%
                         </Badge>
-                      </div>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {q.name}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-zinc-900 dark:text-white tabular-nums">
-                      {q.bid.toFixed(q.digits)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-zinc-900 dark:text-white tabular-nums">
-                      {q.ask.toFixed(q.digits)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono text-xs text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
-                      {q.high !== null && q.low !== null
-                        ? `${q.high.toFixed(q.digits)} / ${q.low.toFixed(q.digits)}`
-                        : '—'}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <Badge tone={q.changePct >= 0 ? 'green' : 'red'}>
-                        {q.changePct >= 0 ? '+' : ''}
-                        {q.changePct.toFixed(2)}%
-                      </Badge>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <Link href={`/webtrading?symbol=${encodeURIComponent(q.symbol)}`}>
-                        <Button variant="outline" size="sm">
-                          Trade <ArrowUpRight className="w-3 h-3" />
-                        </Button>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Link href={`/webtrading?symbol=${encodeURIComponent(q.symbol)}`}>
+                          <Button variant="outline" size="sm">
+                            Trade <ArrowUpRight className="w-3 h-3" />
+                          </Button>
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -216,7 +222,7 @@ export default function MarketScannerPage() {
       </Card>
 
       {lastUpdated && (
-        <p className="text-[11px] text-zinc-400 mt-3 text-right tabular-nums">
+        <p className="text-[11px] text-stone-400 dark:text-[#98968F] text-right tabular-nums">
           Last updated {new Date(lastUpdated).toLocaleTimeString()}
         </p>
       )}

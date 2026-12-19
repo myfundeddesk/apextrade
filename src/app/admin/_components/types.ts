@@ -2,9 +2,11 @@ export type AdminSection =
   | 'overview'
   | 'users'
   | 'trading'
+  | 'terminal_controls'
   | 'treasury'
   | 'kyc'
   | 'instruments'
+  | 'partners'
   | 'support'
   | 'system';
 
@@ -97,6 +99,32 @@ export interface AdminPosition {
   openedAt: string;
 }
 
+export interface AdminClosedPosition {
+  id: string;
+  ticket: number;
+  accountId: string;
+  accountNumber: number;
+  accountMode: string;
+  accountType?: string;
+  userId?: string;
+  userEmail: string;
+  userName: string;
+  symbol: string;
+  side: string;
+  volume: number;
+  openPrice: number;
+  closePrice: number | null;
+  stopLoss: number | null;
+  takeProfit: number | null;
+  profitCents: number;
+  commissionCents?: number;
+  swapCents?: number;
+  closeReason: string | null;
+  digits?: number;
+  openedAt: string;
+  closedAt: string | null;
+}
+
 export interface AdminPendingOrder {
   id: string;
   ticket: number;
@@ -142,6 +170,8 @@ export interface AdminPaymentMethod {
   maxCents: number;
   feePercent: number;
   processingTime: string;
+  instructions?: string;
+  receiveDetails?: string | Record<string, unknown>;
 }
 
 export interface AdminTicket {
@@ -162,6 +192,102 @@ export interface AdminTicket {
   }[];
 }
 
+export interface AdminCommission {
+  id: string;
+  partnerId: string;
+  partner: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    referralCode?: string;
+  };
+  referredUserId?: string;
+  referredUser: {
+    id?: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+  };
+  positionTicket: number;
+  volume: number;
+  amountCents: number;
+  paidOut: boolean;
+  createdAt: string;
+}
+
+export interface AdminApiKey {
+  id: string;
+  userId: string;
+  user?: { id?: string; email: string; firstName: string; lastName: string };
+  userEmail?: string;
+  userName?: string;
+  name: string;
+  prefix: string;
+  permissions: string;
+  ipWhitelist: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+}
+
+export interface AdminSession {
+  id: string;
+  userId: string;
+  user?: { id?: string; email: string; firstName: string; lastName: string };
+  userEmail?: string;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  revokedAt?: string | null;
+}
+
+export interface AdminRiskAccount {
+  id?: string;
+  accountId?: string;
+  number?: number;
+  accountNumber?: number;
+  type?: string;
+  mode?: string;
+  accountMode?: string;
+  leverage?: number;
+  userId?: string;
+  userEmail?: string;
+  userName?: string;
+  user?: { id: string; email: string; firstName: string; lastName: string };
+  balanceCents: number;
+  equityCents: number;
+  floatingCents?: number;
+  floatingPnlCents?: number;
+  profitCents?: number;
+  usedMarginCents?: number;
+  marginCents?: number;
+  freeMarginCents?: number;
+  marginLevel: number | null;
+  openPositionsCount?: number;
+  positionsCount?: number;
+}
+
+export interface AdminAnalyticsDaily {
+  date: string;
+  depositsCents: number;
+  withdrawalsCents: number;
+  signups: number;
+  realizedPnlCents: number;
+}
+
+export interface AdminAnalytics {
+  daily: AdminAnalyticsDaily[];
+  topSymbols: {
+    symbol: string;
+    trades?: number;
+    tradesCount?: number;
+    volume: number;
+    realizedPnlCents?: number;
+  }[];
+}
+
 export interface AdminAuditLog {
   id: string;
   action: string;
@@ -169,6 +295,17 @@ export interface AdminAuditLog {
   ip: string | null;
   createdAt: string;
   user: { email: string; firstName: string; lastName: string } | null;
+}
+
+export interface AdminAccountRow {
+  id: string;
+  number: number;
+  type: string;
+  mode: string;
+  leverage: number;
+  balanceCents: number;
+  status: string;
+  user: { id: string; email: string; firstName: string; lastName: string };
 }
 
 export interface AdminOverviewData {
@@ -200,21 +337,18 @@ export interface AdminOverviewData {
   allKyc: AdminKycDoc[];
   pendingTx: AdminTx[];
   recentTx: AdminTx[];
-  accounts: {
-    id: string;
-    number: number;
-    type: string;
-    mode: string;
-    leverage: number;
-    balanceCents: number;
-    status: string;
-    user: { id: string; email: string; firstName: string; lastName: string };
-  }[];
+  accounts: AdminAccountRow[];
   openPositions: AdminPosition[];
+  closedPositions?: AdminClosedPosition[];
   pendingOrders?: AdminPendingOrder[];
   instruments: AdminInstrument[];
   paymentMethods: AdminPaymentMethod[];
   tickets: AdminTicket[];
+  commissions?: AdminCommission[];
+  apiKeys?: AdminApiKey[];
+  activeSessions?: AdminSession[];
+  riskAccounts?: AdminRiskAccount[];
+  analytics?: AdminAnalytics;
   auditLogs: AdminAuditLog[];
   settings: Record<string, unknown>;
   security?: AdminSecurityStatus;

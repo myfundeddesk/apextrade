@@ -19,7 +19,7 @@ interface ApiKeyItem {
 const PERM_OPTIONS: ('READ' | 'TRADE' | 'TRANSFER')[] = ['READ', 'TRADE', 'TRANSFER'];
 
 const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 dark:focus:border-white transition-colors';
+  'w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] placeholder:text-stone-400 focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773] transition-colors';
 
 export default function ApiKeysPage() {
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
@@ -141,15 +141,19 @@ export default function ApiKeysPage() {
                 For your security, this secret is shown once and cannot be recovered later.
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                <code className="flex-1 px-3.5 py-2 rounded-xl bg-[#F5F5F7] dark:bg-black/50 border border-black/[0.08] dark:border-white/[0.1] text-xs font-mono text-zinc-900 dark:text-white break-all">
+                <code className="flex-1 px-3.5 py-2 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.09] text-xs font-mono text-stone-900 dark:text-[#F1F0EC] break-all">
                   {fullSecret}
                 </code>
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => {
-                    navigator.clipboard.writeText(fullSecret);
-                    setCopied(true);
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(fullSecret);
+                      setCopied(true);
+                    } catch {
+                      setError('Clipboard unavailable. Please copy the secret manually.');
+                    }
                   }}
                 >
                   <Copy className="w-3.5 h-3.5" />
@@ -183,7 +187,7 @@ export default function ApiKeysPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm min-w-[640px]">
               <thead className="border-b border-black/[0.06] dark:border-white/[0.08] text-xs text-zinc-500 dark:text-zinc-400">
                 <tr>
                   <th className="px-6 py-3 font-medium">Name</th>
@@ -266,8 +270,8 @@ export default function ApiKeysPage() {
                     onClick={() => togglePermission(perm)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                       active
-                        ? 'bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] border-transparent'
-                        : 'bg-transparent border-black/[0.12] dark:border-white/[0.16] text-zinc-700 dark:text-zinc-300'
+                        ? 'goltree-gold-btn'
+                        : 'bg-transparent border-stone-300/80 dark:border-white/[0.14] text-stone-700 dark:text-[#D5D2CA]'
                     }`}
                   >
                     {perm}

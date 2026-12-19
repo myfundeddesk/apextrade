@@ -1,6 +1,28 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+
+export interface ChartPosition {
+  id: string;
+  ticket: number;
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  volume: number;
+  openPrice: number;
+  stopLoss: number | null;
+  takeProfit: number | null;
+  profitCents: number;
+}
+
+export interface ChartPendingOrder {
+  id: string;
+  ticket: number;
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  orderType: 'LIMIT' | 'STOP';
+  volume: number;
+  price: number;
+}
 
 interface TradingViewChartProps {
   symbol: string;
@@ -8,6 +30,10 @@ interface TradingViewChartProps {
   theme: 'light' | 'dark';
   accountType?: string;
   onSymbolChange?: (symbol: string) => void;
+  positions?: ChartPosition[];
+  pendingOrders?: ChartPendingOrder[];
+  onClosePosition?: (positionId: string) => void;
+  onCancelOrder?: (orderId: string) => void;
 }
 
 interface ApiQuote {
@@ -27,6 +53,58 @@ interface ApiCandle {
   low: number;
   close: number;
   volume?: number;
+}
+
+interface TVLineBase {
+  remove: () => void;
+  setPrice?: (value: number) => TVLineBase;
+  setText?: (value: string) => TVLineBase;
+  setTooltip?: (value: string) => TVLineBase;
+  setQuantity?: (value: string) => TVLineBase;
+  setLineColor?: (value: string) => TVLineBase;
+  setLineWidth?: (value: number) => TVLineBase;
+  setLineStyle?: (value: number) => TVLineBase;
+  setExtendLeft?: (value: boolean) => TVLineBase;
+  setBodyBorderColor?: (value: string) => TVLineBase;
+  setBodyBackgroundColor?: (value: string) => TVLineBase;
+  setBodyTextColor?: (value: string) => TVLineBase;
+  setQuantityBorderColor?: (value: string) => TVLineBase;
+  setQuantityBackgroundColor?: (value: string) => TVLineBase;
+  setQuantityTextColor?: (value: string) => TVLineBase;
+}
+
+interface TVPositionLine extends TVLineBase {
+  onClose?: (cb: () => void) => TVPositionLine;
+  setCloseTooltip?: (value: string) => TVPositionLine;
+  setCloseButtonBorderColor?: (value: string) => TVPositionLine;
+  setCloseButtonBackgroundColor?: (value: string) => TVPositionLine;
+  setCloseButtonIconColor?: (value: string) => TVPositionLine;
+}
+
+interface TVOrderLine extends TVLineBase {
+  onCancel?: (cb: () => void) => TVOrderLine;
+  setCancellable?: (value: boolean) => TVOrderLine;
+  setEditable?: (value: boolean) => TVOrderLine;
+  setCancelTooltip?: (value: string) => TVOrderLine;
+  setCancelButtonBorderColor?: (value: string) => TVOrderLine;
+  setCancelButtonBackgroundColor?: (value: string) => TVOrderLine;
+  setCancelButtonIconColor?: (value: string) => TVOrderLine;
+}
+
+interface TVActiveChart {
+  setSymbol: (symbol: string, cb?: () => void) => void;
+  onSymbolChanged: () => { subscribe: (ctx: null, cb: () => void) => void };
+  symbol: () => string;
+  createPositionLine?: () => Promise<TVPositionLine> | TVPositionLine;
+  createOrderLine?: () => Promise<TVOrderLine> | TVOrderLine;
+}
+
+interface TVWidgetInstance {
+  onChartReady: (cb: () => void) => void;
+  changeTheme: (theme: 'light' | 'dark') => void;
+  applyOverrides?: (overrides: Record<string, unknown>) => void;
+  activeChart: () => TVActiveChart;
+  remove: () => void;
 }
 
 const RES_TO_TF: Record<string, string> = {
@@ -52,16 +130,7 @@ const RES_SECONDS: Record<string, number> = {
 declare global {
   interface Window {
     TradingView?: {
-      widget: new (options: Record<string, unknown>) => {
-        onChartReady: (cb: () => void) => void;
-        changeTheme: (theme: 'light' | 'dark') => void;
-        activeChart: () => {
-          setSymbol: (symbol: string, cb?: () => void) => void;
-          onSymbolChanged: () => { subscribe: (ctx: null, cb: () => void) => void };
-          symbol: () => string;
-        };
-        remove: () => void;
-      };
+      widget: new (options: Record<string, unknown>) => TVWidgetInstance;
     };
   }
 }
@@ -82,18 +151,49 @@ function loadChartingLibrary(): Promise<void> {
   return scriptPromise;
 }
 
+function formatPnlLabel(profitCents: number): string {
+  const abs = (Math.abs(profitCents) / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${profitCents >= 0 ? '+' : '-'}$${abs}`;
+}
+
 export function TradingViewChart({
   symbol,
   interval = '15',
   theme,
   accountType = 'STANDARD',
   onSymbolChange,
+  positions = [],
+  pendingOrders = [],
+  onClosePosition,
+  onCancelOrder,
 }: TradingViewChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const widgetRef = useRef<ReturnType<NonNullable<typeof window.TradingView>['widget']['prototype']['constructor']> | null>(null);
+  const widgetRef = useRef<TVWidgetInstance | null>(null);
   const chartReadyRef = useRef(false);
+  const lineHandlesRef = useRef<Array<{ remove: () => void }>>([]);
+  const [chartReadyTick, setChartReadyTick] = useState(0);
+
   const onSymbolChangeRef = useRef(onSymbolChange);
   onSymbolChangeRef.current = onSymbolChange;
+  const onClosePositionRef = useRef(onClosePosition);
+  onClosePositionRef.current = onClosePosition;
+  const onCancelOrderRef = useRef(onCancelOrder);
+  onCancelOrderRef.current = onCancelOrder;
+
+  const clearLines = () => {
+    const existing = lineHandlesRef.current;
+    lineHandlesRef.current = [];
+    for (const handle of existing) {
+      try {
+        handle.remove();
+      } catch {
+        /* ignore stale line removal error */
+      }
+    }
+  };
 
   useEffect(() => {
     let disposed = false;
@@ -316,20 +416,22 @@ export function TradingViewChart({
         theme: theme === 'dark' ? 'dark' : 'light',
         disabled_features: ['use_localstorage_for_settings', 'header_saveload'],
         overrides: {
-          'paneProperties.background': theme === 'dark' ? '#1C1C1E' : '#FFFFFF',
+          'paneProperties.background': theme === 'dark' ? '#141418' : '#FFFFFF',
           'paneProperties.backgroundType': 'solid',
         },
       });
-      widgetRef.current = w as unknown as typeof widgetRef.current;
+      widgetRef.current = w;
       w.onChartReady(() => {
         if (disposed) return;
         chartReadyRef.current = true;
+        setChartReadyTick((n) => n + 1);
         try {
           w.activeChart()
             .onSymbolChanged()
             .subscribe(null, () => {
               const s = w.activeChart().symbol().replace(/^GOLTREE:/i, '');
               onSymbolChangeRef.current?.(s);
+              setChartReadyTick((n) => n + 1);
             });
         } catch {
           /* ignore */
@@ -340,13 +442,14 @@ export function TradingViewChart({
     return () => {
       disposed = true;
       chartReadyRef.current = false;
+      clearLines();
       if (sse) {
         sse.close();
         sse = null;
       }
       if (widgetRef.current) {
         try {
-          (widgetRef.current as unknown as { remove: () => void }).remove();
+          widgetRef.current.remove();
         } catch {
           /* ignore */
         }
@@ -357,14 +460,14 @@ export function TradingViewChart({
 
   // Update symbol when clicked in watchlist
   useEffect(() => {
-    const w = widgetRef.current as unknown as {
-      activeChart?: () => { symbol: () => string; setSymbol: (s: string) => void };
-    } | null;
-    if (!w || !chartReadyRef.current || !w.activeChart) return;
+    const w = widgetRef.current;
+    if (!w || !chartReadyRef.current) return;
     try {
       const current = w.activeChart().symbol().replace(/^GOLTREE:/i, '');
       if (current !== symbol) {
-        w.activeChart().setSymbol(symbol);
+        w.activeChart().setSymbol(symbol, () => {
+          setChartReadyTick((n) => n + 1);
+        });
       }
     } catch {
       /* ignore */
@@ -373,16 +476,246 @@ export function TradingViewChart({
 
   // Sync Light/Dark theme live
   useEffect(() => {
-    const w = widgetRef.current as unknown as {
-      changeTheme?: (t: 'light' | 'dark') => void;
-    } | null;
-    if (!w || !chartReadyRef.current || !w.changeTheme) return;
+    const w = widgetRef.current;
+    if (!w || !chartReadyRef.current) return;
     try {
       w.changeTheme(theme === 'dark' ? 'dark' : 'light');
+      w.applyOverrides?.({
+        'paneProperties.background': theme === 'dark' ? '#141418' : '#FFFFFF',
+        'paneProperties.backgroundType': 'solid',
+      });
     } catch {
       /* ignore */
     }
   }, [theme]);
 
-  return <div ref={containerRef} className="w-full h-full min-h-[380px]" />;
+  // Draw live on-chart position lines, SL/TP lines, and pending order lines
+  useEffect(() => {
+    const w = widgetRef.current;
+    if (!w || !chartReadyRef.current) return;
+
+    let stale = false;
+    clearLines();
+
+    const targetSym = symbol.toUpperCase();
+    const matchingPositions = positions.filter((p) => p.symbol.toUpperCase() === targetSym);
+    const matchingPending = pendingOrders.filter((o) => o.symbol.toUpperCase() === targetSym);
+
+    if (!matchingPositions.length && !matchingPending.length) {
+      return () => {
+        stale = true;
+      };
+    }
+
+    const drawLines = async () => {
+      let chart: TVActiveChart;
+      try {
+        chart = w.activeChart();
+      } catch {
+        return;
+      }
+
+      const isDark = theme === 'dark';
+      const panelBg = isDark ? '#141418' : '#FFFFFF';
+
+      // 1. Open Positions + attached SL & TP lines
+      for (const pos of matchingPositions) {
+        if (stale) return;
+        const isBuy = pos.side === 'BUY';
+        const color = isBuy ? '#10B981' : '#E11D48';
+        const pnlText = formatPnlLabel(pos.profitCents);
+
+        // Main position entry line
+        if (typeof chart.createPositionLine === 'function') {
+          try {
+            const line = await Promise.resolve(chart.createPositionLine());
+            if (stale) {
+              try {
+                line?.remove();
+              } catch {
+                /* ignore */
+              }
+              return;
+            }
+            if (line) {
+              try {
+                line.setPrice?.(pos.openPrice);
+                line.setText?.(`${pos.side} ${pos.volume.toFixed(2)} · ${pnlText}`);
+                line.setQuantity?.(`${pos.volume.toFixed(2)}`);
+                line.setLineColor?.(color);
+                line.setLineWidth?.(1);
+                line.setLineStyle?.(0);
+                line.setExtendLeft?.(true);
+                line.setBodyBackgroundColor?.(color);
+                line.setBodyBorderColor?.(color);
+                line.setBodyTextColor?.('#FFFFFF');
+                line.setQuantityBackgroundColor?.(panelBg);
+                line.setQuantityBorderColor?.(color);
+                line.setQuantityTextColor?.(color);
+                line.setCloseButtonBackgroundColor?.(panelBg);
+                line.setCloseButtonBorderColor?.(color);
+                line.setCloseButtonIconColor?.(color);
+                line.setCloseTooltip?.(`Close #${pos.ticket} (${pos.side} ${pos.volume.toFixed(2)})`);
+                line.setTooltip?.(`#${pos.ticket} ${pos.side} ${pos.volume.toFixed(2)} @ ${pos.openPrice}`);
+                if (onClosePositionRef.current && typeof line.onClose === 'function') {
+                  line.onClose(() => {
+                    onClosePositionRef.current?.(pos.id);
+                  });
+                }
+              } catch {
+                /* ignore optional setter error */
+              }
+              lineHandlesRef.current.push(line);
+            }
+          } catch {
+            /* ignore if chart library cannot render position line */
+          }
+        }
+
+        // Stop Loss dashed red line
+        if (pos.stopLoss !== null && pos.stopLoss > 0 && typeof chart.createOrderLine === 'function') {
+          try {
+            const slLine = await Promise.resolve(chart.createOrderLine());
+            if (stale) {
+              try {
+                slLine?.remove();
+              } catch {
+                /* ignore */
+              }
+              return;
+            }
+            if (slLine) {
+              try {
+                slLine.setPrice?.(pos.stopLoss);
+                slLine.setText?.(`SL #${pos.ticket}`);
+                slLine.setQuantity?.(`${pos.volume.toFixed(2)}`);
+                slLine.setLineColor?.('#E11D48');
+                slLine.setLineWidth?.(1);
+                slLine.setLineStyle?.(2); // dashed
+                slLine.setExtendLeft?.(true);
+                slLine.setBodyBackgroundColor?.(isDark ? '#2A1219' : '#FFF1F2');
+                slLine.setBodyBorderColor?.('#E11D48');
+                slLine.setBodyTextColor?.('#E11D48');
+                slLine.setQuantityBackgroundColor?.('#E11D48');
+                slLine.setQuantityBorderColor?.('#E11D48');
+                slLine.setQuantityTextColor?.('#FFFFFF');
+                slLine.setCancellable?.(false);
+                slLine.setEditable?.(false);
+                slLine.setTooltip?.(`Stop Loss for #${pos.ticket} @ ${pos.stopLoss}`);
+              } catch {
+                /* ignore optional setter error */
+              }
+              lineHandlesRef.current.push(slLine);
+            }
+          } catch {
+            /* ignore */
+          }
+        }
+
+        // Take Profit dashed green line
+        if (pos.takeProfit !== null && pos.takeProfit > 0 && typeof chart.createOrderLine === 'function') {
+          try {
+            const tpLine = await Promise.resolve(chart.createOrderLine());
+            if (stale) {
+              try {
+                tpLine?.remove();
+              } catch {
+                /* ignore */
+              }
+              return;
+            }
+            if (tpLine) {
+              try {
+                tpLine.setPrice?.(pos.takeProfit);
+                tpLine.setText?.(`TP #${pos.ticket}`);
+                tpLine.setQuantity?.(`${pos.volume.toFixed(2)}`);
+                tpLine.setLineColor?.('#10B981');
+                tpLine.setLineWidth?.(1);
+                tpLine.setLineStyle?.(2); // dashed
+                tpLine.setExtendLeft?.(true);
+                tpLine.setBodyBackgroundColor?.(isDark ? '#0D261E' : '#ECFDF5');
+                tpLine.setBodyBorderColor?.('#10B981');
+                tpLine.setBodyTextColor?.('#10B981');
+                tpLine.setQuantityBackgroundColor?.('#10B981');
+                tpLine.setQuantityBorderColor?.('#10B981');
+                tpLine.setQuantityTextColor?.('#FFFFFF');
+                tpLine.setCancellable?.(false);
+                tpLine.setEditable?.(false);
+                tpLine.setTooltip?.(`Take Profit for #${pos.ticket} @ ${pos.takeProfit}`);
+              } catch {
+                /* ignore optional setter error */
+              }
+              lineHandlesRef.current.push(tpLine);
+            }
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+
+      // 2. Pending Limit / Stop Orders
+      for (const ord of matchingPending) {
+        if (stale) return;
+        if (typeof chart.createOrderLine !== 'function') continue;
+
+        const isBuy = ord.side === 'BUY';
+        const color = isBuy ? '#10B981' : '#E11D48';
+
+        try {
+          const ordLine = await Promise.resolve(chart.createOrderLine());
+          if (stale) {
+            try {
+              ordLine?.remove();
+            } catch {
+              /* ignore */
+            }
+            return;
+          }
+          if (ordLine) {
+            try {
+              ordLine.setPrice?.(ord.price);
+              ordLine.setText?.(`${ord.side} ${ord.orderType} ${ord.volume.toFixed(2)}`);
+              ordLine.setQuantity?.(`${ord.volume.toFixed(2)}`);
+              ordLine.setLineColor?.(color);
+              ordLine.setLineWidth?.(1);
+              ordLine.setLineStyle?.(2);
+              ordLine.setExtendLeft?.(true);
+              ordLine.setBodyBackgroundColor?.(panelBg);
+              ordLine.setBodyBorderColor?.(color);
+              ordLine.setBodyTextColor?.(color);
+              ordLine.setQuantityBackgroundColor?.(color);
+              ordLine.setQuantityBorderColor?.(color);
+              ordLine.setQuantityTextColor?.('#FFFFFF');
+              ordLine.setCancelButtonBackgroundColor?.(panelBg);
+              ordLine.setCancelButtonBorderColor?.(color);
+              ordLine.setCancelButtonIconColor?.(color);
+              ordLine.setCancelTooltip?.(`Cancel #${ord.ticket} (${ord.side} ${ord.orderType})`);
+              ordLine.setTooltip?.(`Pending #${ord.ticket} ${ord.side} ${ord.orderType} ${ord.volume.toFixed(2)} @ ${ord.price}`);
+              ordLine.setEditable?.(false);
+              if (onCancelOrderRef.current && typeof ordLine.onCancel === 'function') {
+                ordLine.setCancellable?.(true);
+                ordLine.onCancel(() => {
+                  onCancelOrderRef.current?.(ord.id);
+                });
+              }
+            } catch {
+              /* ignore optional setter error */
+            }
+            lineHandlesRef.current.push(ordLine);
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
+    void drawLines();
+
+    return () => {
+      stale = true;
+      clearLines();
+    };
+  }, [symbol, positions, pendingOrders, theme, chartReadyTick]);
+
+  return <div ref={containerRef} className="w-full h-full min-h-0" />;
 }

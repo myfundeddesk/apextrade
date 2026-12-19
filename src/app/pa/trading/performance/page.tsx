@@ -55,8 +55,8 @@ export default function PerformancePage() {
         apiFetch<{ accounts: AccountItem[] }>('/api/accounts'),
         apiFetch<{ closedPositions: ClosedPositionItem[] }>('/api/trading/orders'),
       ]);
-      setAccounts(accRes.accounts);
-      setClosedPositions(ordRes.closedPositions);
+      setAccounts(accRes.accounts || []);
+      setClosedPositions(ordRes.closedPositions || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load performance analytics.');
     } finally {
@@ -77,10 +77,10 @@ export default function PerformancePage() {
     if (selectedAccountId === 'ALL') {
       return accounts
         .filter((a) => a.status === 'ACTIVE')
-        .reduce((sum, a) => sum + a.metrics.equityCents, 0);
+        .reduce((sum, a) => sum + (a.metrics?.equityCents ?? 0), 0);
     }
     const found = accounts.find((a) => a.id === selectedAccountId);
-    return found ? found.metrics.equityCents : 0;
+    return found ? (found.metrics?.equityCents ?? 0) : 0;
   }, [accounts, selectedAccountId]);
 
   const stats = useMemo(() => {
@@ -91,7 +91,7 @@ export default function PerformancePage() {
     let totalLots = 0;
 
     for (const p of filteredClosed) {
-      const tradeNet = p.profitCents + p.commissionCents + p.swapCents;
+      const tradeNet = (p.profitCents ?? 0) + (p.commissionCents ?? 0) + (p.swapCents ?? 0);
       netProfitCents += tradeNet;
       if (tradeNet > 0) {
         grossProfitCents += tradeNet;
@@ -99,7 +99,7 @@ export default function PerformancePage() {
       } else if (tradeNet < 0) {
         grossLossCents += tradeNet;
       }
-      totalLots += p.volume;
+      totalLots += p.volume ?? 0;
     }
 
     const totalClosed = filteredClosed.length;
@@ -124,7 +124,7 @@ export default function PerformancePage() {
 
     let running = 0;
     return chronological.map((p, idx) => {
-      const net = p.profitCents + p.commissionCents + p.swapCents;
+      const net = (p.profitCents ?? 0) + (p.commissionCents ?? 0) + (p.swapCents ?? 0);
       running += net;
       return {
         index: idx + 1,
@@ -187,7 +187,7 @@ export default function PerformancePage() {
             aria-label="Filter by account"
             value={selectedAccountId}
             onChange={(e) => setSelectedAccountId(e.target.value)}
-            className="h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+            className="h-10 w-full sm:w-auto rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] px-3.5 text-xs font-semibold text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
           >
             <option value="ALL">All accounts</option>
             {accounts.map((acc) => (
@@ -200,8 +200,8 @@ export default function PerformancePage() {
       />
 
       {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm font-medium text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
@@ -209,20 +209,20 @@ export default function PerformancePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-4 relative overflow-hidden">
           <div
-            className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${
-              isPositiveNet ? 'from-emerald-500 to-teal-400' : 'from-rose-500 to-red-500'
+            className={`absolute inset-x-0 top-0 h-0.5 ${
+              isPositiveNet ? 'bg-[#4DA37E]' : 'bg-[#C9626A]'
             }`}
           />
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Net profit</p>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-stone-500 dark:text-[#98968F]">Net profit</p>
               <p
-                className={`text-2xl font-bold tabular-nums mt-1 ${
+                className={`text-2xl font-bold tabular-nums mt-1 truncate ${
                   stats.netProfitCents > 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-[#347D5F] dark:text-[#6AB896]'
                     : stats.netProfitCents < 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-slate-900 dark:text-white'
+                    ? 'text-[#A1454D] dark:text-[#D98289]'
+                    : 'text-stone-900 dark:text-[#F1F0EC]'
                 }`}
               >
                 {loading ? '—' : formatUsdCents(stats.netProfitCents, { sign: true })}
@@ -239,28 +239,28 @@ export default function PerformancePage() {
         </Card>
 
         <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500" />
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-stone-500 dark:text-[#98968F]">
                 Current equity
               </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">
+              <p className="text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums mt-1 truncate">
                 {loading ? '—' : formatUsdCents(currentEquityCents)}
               </p>
             </div>
-            <IconBadge tone="blue" size="md">
+            <IconBadge tone="amber" size="md">
               <Wallet className="w-5 h-5" />
             </IconBadge>
           </div>
         </Card>
 
         <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-500" />
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-[#C2A773]" />
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Win rate</p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-stone-500 dark:text-[#98968F]">Win rate</p>
+              <p className="text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums mt-1">
                 {loading ? '—' : `${stats.winRate.toFixed(1)}%`}
               </p>
             </div>
@@ -271,13 +271,13 @@ export default function PerformancePage() {
         </Card>
 
         <Card className="p-4 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 to-orange-500" />
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-stone-500 dark:text-[#98968F]">
                 Closed orders
               </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">
+              <p className="text-2xl font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums mt-1">
                 {loading ? '—' : stats.totalClosed}
               </p>
             </div>
@@ -295,7 +295,7 @@ export default function PerformancePage() {
             <IconBadge tone="emerald" size="sm">
               <TrendingUp className="w-4 h-4" />
             </IconBadge>
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-semibold text-stone-600 dark:text-[#C4C1B8]">
               Gross profit
             </span>
           </div>
@@ -308,7 +308,7 @@ export default function PerformancePage() {
             <IconBadge tone="rose" size="sm">
               <TrendingDown className="w-4 h-4" />
             </IconBadge>
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-semibold text-stone-600 dark:text-[#C4C1B8]">
               Gross loss
             </span>
           </div>
@@ -318,29 +318,29 @@ export default function PerformancePage() {
         </Card>
         <Card className="p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <IconBadge tone="cyan" size="sm">
+            <IconBadge tone="amber" size="sm">
               <Layers className="w-4 h-4" />
             </IconBadge>
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-semibold text-stone-600 dark:text-[#C4C1B8]">
               Total lots traded
             </span>
           </div>
-          <Badge tone="cyan">{loading ? '—' : `${stats.totalLots.toFixed(2)} lots`}</Badge>
+          <Badge tone="amber">{loading ? '—' : `${stats.totalLots.toFixed(2)} lots`}</Badge>
         </Card>
       </div>
 
       {/* Cumulative P/L Chart */}
-      <Card className="p-5 space-y-4">
+      <Card className="p-5 space-y-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <IconBadge tone={isPositiveNet ? 'emerald' : 'rose'} size="sm">
               <Activity className="w-4 h-4" />
             </IconBadge>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h2 className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC]">
                 Cumulative realized P/L
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-stone-500 dark:text-[#98968F]">
                 Chronological net return across closed positions
               </p>
             </div>
@@ -353,33 +353,33 @@ export default function PerformancePage() {
         </div>
 
         {loading ? (
-          <div className="h-56 rounded-xl bg-slate-100 dark:bg-slate-800/60 animate-pulse" />
+          <div className="h-56 rounded-xl bg-stone-200/70 dark:bg-[#1A1A20] animate-pulse" />
         ) : !chartGeometry ? (
-          <div className="h-56 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center text-center px-4">
-            <IconBadge tone="blue" size="md" className="mb-3">
+          <div className="h-56 rounded-xl border border-dashed border-stone-300 dark:border-white/[0.12] flex flex-col items-center justify-center text-center px-4">
+            <IconBadge tone="amber" size="md" className="mb-3">
               <BarChart3 className="w-5 h-5" />
             </IconBadge>
-            <p className="text-sm font-bold text-slate-900 dark:text-white">
+            <p className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC]">
               No closed trades yet
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-stone-500 dark:text-[#98968F] mt-1">
               Close a position in the terminal to see your realized P/L curve here.
             </p>
           </div>
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums">
-              <span className="text-emerald-600 dark:text-emerald-400">
+              <span className="text-[#347D5F] dark:text-[#6AB896]">
                 High: {formatUsdCents(chartGeometry.maxVal, { sign: true })}
               </span>
-              <span className="text-rose-600 dark:text-rose-400">
+              <span className="text-[#A1454D] dark:text-[#D98289]">
                 Low: {formatUsdCents(chartGeometry.minVal, { sign: true })}
               </span>
             </div>
 
             <svg
               viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
-              className="w-full h-56 overflow-visible"
+              className="w-full h-52 sm:h-56"
               role="img"
               aria-label="Cumulative realized profit and loss chart"
             >
@@ -387,12 +387,12 @@ export default function PerformancePage() {
                 <linearGradient id="pnlAreaGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="0%"
-                    stopColor={isPositiveNet ? '#10b981' : '#f43f5e'}
-                    stopOpacity="0.28"
+                    stopColor={isPositiveNet ? '#4DA37E' : '#C9626A'}
+                    stopOpacity="0.26"
                   />
                   <stop
                     offset="100%"
-                    stopColor={isPositiveNet ? '#10b981' : '#f43f5e'}
+                    stopColor={isPositiveNet ? '#4DA37E' : '#C9626A'}
                     stopOpacity="0.02"
                   />
                 </linearGradient>
@@ -405,7 +405,7 @@ export default function PerformancePage() {
                 x2={chartGeometry.width - chartGeometry.padX}
                 y2={chartGeometry.zeroY}
                 stroke="currentColor"
-                className="text-slate-300 dark:text-slate-700"
+                className="text-stone-300 dark:text-white/[0.14]"
                 strokeDasharray="4 4"
                 strokeWidth="1"
               />
@@ -413,10 +413,10 @@ export default function PerformancePage() {
               {/* Gradient fill */}
               <path d={chartGeometry.areaPath} fill="url(#pnlAreaGrad)" />
 
-              {/* Vibrant P/L line */}
+              {/* P/L line */}
               <polyline
                 fill="none"
-                stroke={isPositiveNet ? '#10b981' : '#f43f5e'}
+                stroke={isPositiveNet ? '#4DA37E' : '#C9626A'}
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -432,15 +432,15 @@ export default function PerformancePage() {
                     cx={pt.x}
                     cy={pt.y}
                     r="3.5"
-                    fill={tradeNet >= 0 ? '#10b981' : '#f43f5e'}
-                    stroke="#ffffff"
+                    fill={tradeNet >= 0 ? '#4DA37E' : '#C9626A'}
+                    stroke="#141418"
                     strokeWidth="1.5"
                   />
                 );
               })}
             </svg>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-[#98968F]">
               <span>{formatDateTime(cumulativeSeries[0].closedAt)}</span>
               <span>
                 {formatDateTime(cumulativeSeries[cumulativeSeries.length - 1].closedAt)}

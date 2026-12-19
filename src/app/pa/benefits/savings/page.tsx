@@ -88,33 +88,34 @@ export default function CostSavingsPage() {
         </div>
 
         {loading ? (
-          <div className="px-6 py-10 text-sm text-zinc-500">Loading live spreads…</div>
+          <div className="px-6 py-10 text-sm text-stone-500 dark:text-[#98968F]">Loading live spreads…</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-black/[0.06] dark:border-white/[0.08] text-xs text-zinc-500 dark:text-zinc-400">
+            <table className="w-full text-left text-sm min-w-[540px]">
+              <thead className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-xs text-stone-500 dark:text-[#98968F]">
                 <tr>
-                  <th className="px-6 py-3 font-medium">Instrument</th>
-                  <th className="px-6 py-3 font-medium">Standard Spread</th>
-                  <th className="px-6 py-3 font-medium">Pro Spread (40% tighter)</th>
-                  <th className="px-6 py-3 font-medium">Raw Spread (85% tighter)</th>
+                  <th className="px-4 sm:px-6 py-3 font-medium">Instrument</th>
+                  <th className="px-4 sm:px-6 py-3 font-medium">Standard Spread</th>
+                  <th className="px-4 sm:px-6 py-3 font-medium">Pro Spread (40% tighter)</th>
+                  <th className="px-4 sm:px-6 py-3 font-medium">Raw Spread (85% tighter)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+              <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06]">
                 {standardQuotes.map((sq) => {
+                  const digits = typeof sq.digits === 'number' ? sq.digits : 5;
                   const pq = proQuotes.find((q) => q.symbol === sq.symbol);
                   const rq = rawQuotes.find((q) => q.symbol === sq.symbol);
                   return (
-                    <tr key={sq.symbol} className="hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
-                      <td className="px-6 py-3.5 font-medium text-zinc-900 dark:text-white">{sq.symbol}</td>
-                      <td className="px-6 py-3.5 font-mono text-xs text-zinc-600 dark:text-zinc-300 tabular-nums">
-                        {sq.spread.toFixed(sq.digits)}
+                    <tr key={sq.symbol} className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025]">
+                      <td className="px-4 sm:px-6 py-3.5 font-medium text-stone-900 dark:text-[#F1F0EC]">{sq.symbol}</td>
+                      <td className="px-4 sm:px-6 py-3.5 font-mono text-xs text-stone-600 dark:text-[#C4C1B8] tabular-nums">
+                        {Number.isFinite(sq.spread) ? sq.spread.toFixed(digits) : '—'}
                       </td>
-                      <td className="px-6 py-3.5 font-mono text-xs text-zinc-900 dark:text-white tabular-nums">
-                        {pq ? pq.spread.toFixed(sq.digits) : '—'}
+                      <td className="px-4 sm:px-6 py-3.5 font-mono text-xs text-stone-900 dark:text-[#F1F0EC] tabular-nums">
+                        {pq && Number.isFinite(pq.spread) ? pq.spread.toFixed(digits) : '—'}
                       </td>
-                      <td className="px-6 py-3.5 font-mono text-xs text-[#248A3D] dark:text-[#30D158] tabular-nums">
-                        {rq ? rq.spread.toFixed(sq.digits) : '—'}
+                      <td className="px-4 sm:px-6 py-3.5 font-mono text-xs text-[#347D5F] dark:text-[#6AB896] tabular-nums">
+                        {rq && Number.isFinite(rq.spread) ? rq.spread.toFixed(digits) : '—'}
                       </td>
                     </tr>
                   );

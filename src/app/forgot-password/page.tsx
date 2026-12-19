@@ -18,6 +18,8 @@ function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  const [resetDone, setResetDone] = useState(false);
+
   const handleRequestReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -40,6 +42,10 @@ function ForgotPasswordForm() {
     e.preventDefault();
     setError(null);
     setMessage(null);
+    if (password.length < 8 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
+      setError('Password must be at least 8 characters and include uppercase, lowercase, and a number.');
+      return;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -50,6 +56,9 @@ function ForgotPasswordForm() {
         method: 'POST',
         body: JSON.stringify({ token, password }),
       });
+      setPassword('');
+      setConfirmPassword('');
+      setResetDone(true);
       setMessage('Your password has been updated. You can now sign in.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reset password.');
@@ -59,7 +68,7 @@ function ForgotPasswordForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC] flex flex-col">
+    <div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC] flex flex-col overflow-x-hidden">
       <PublicHeader />
 
       <main className="flex-1 flex items-center justify-center px-4 py-10">
@@ -76,49 +85,61 @@ function ForgotPasswordForm() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 px-3.5 py-2.5 text-xs text-[#D70015] dark:text-[#FF453A]">
+            <div className="mb-4 rounded-xl border border-[#C9626A]/35 bg-[#C9626A]/10 px-3.5 py-2.5 text-xs font-medium text-[#A1454D] dark:text-[#D98289]">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="mb-4 rounded-xl border border-[#34C759]/30 bg-[#34C759]/10 px-3.5 py-2.5 text-xs text-[#248A3D] dark:text-[#30D158]">
+            <div className="mb-4 rounded-xl border border-[#4DA37E]/35 bg-[#4DA37E]/10 px-3.5 py-2.5 text-xs font-medium text-[#347D5F] dark:text-[#6AB896]">
               {message}
             </div>
           )}
 
           {token ? (
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
-                  New password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 8 chars, upper, lower, number"
-                  className="w-full h-10 px-3.5 rounded-xl bg-stone-200/50 dark:bg-white/[0.04] border border-stone-300/70 dark:border-white/[0.08] text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
-                  Confirm new password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repeat new password"
-                  className="w-full h-10 px-3.5 rounded-xl bg-stone-200/50 dark:bg-white/[0.04] border border-stone-300/70 dark:border-white/[0.08] text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
-                />
-              </div>
-              <Button type="submit" size="lg" className="w-full" disabled={loading}>
-                {loading ? 'Updating…' : 'Update password'}
-              </Button>
-            </form>
+            resetDone ? (
+              <Link href="/login" className="block">
+                <Button size="lg" className="w-full min-h-[44px]">
+                  Continue to sign in
+                </Button>
+              </Link>
+            ) : (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
+                    New password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 chars, upper, lower, number"
+                    className="w-full h-11 px-3.5 rounded-xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] text-base sm:text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F] mb-1.5">
+                    Confirm new password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Repeat new password"
+                    className="w-full h-11 px-3.5 rounded-xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] text-base sm:text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
+                  />
+                </div>
+                <Button type="submit" size="lg" className="w-full min-h-[44px]" disabled={loading}>
+                  {loading ? 'Updating…' : 'Update password'}
+                </Button>
+              </form>
+            )
           ) : (
             <form onSubmit={handleRequestReset} className="space-y-4">
               <div>
@@ -128,13 +149,14 @@ function ForgotPasswordForm() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@goltree.com"
-                  className="w-full h-10 px-3.5 rounded-xl bg-stone-200/50 dark:bg-white/[0.04] border border-stone-300/70 dark:border-white/[0.08] text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
+                  className="w-full h-11 px-3.5 rounded-xl bg-stone-200/50 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] text-base sm:text-sm outline-none focus:border-[#9E8453] dark:focus:border-[#C2A773]"
                 />
               </div>
-              <Button type="submit" size="lg" className="w-full" disabled={loading}>
+              <Button type="submit" size="lg" className="w-full min-h-[44px]" disabled={loading}>
                 {loading ? 'Sending…' : 'Send reset link'}
               </Button>
             </form>

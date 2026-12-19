@@ -244,18 +244,18 @@ export default function TransferPage() {
         </Card>
       )}
 
-      <Card className="p-6 relative overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500" />
+      <Card className="p-5 sm:p-6 relative overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
         <form onSubmit={handleSubmit} className="space-y-5">
           {successRef && (
-            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-[#4DA37E]/10 border border-[#4DA37E]/30 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-[#347D5F] dark:text-[#6AB896] shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                  <p className="text-sm font-bold text-[#347D5F] dark:text-[#6AB896]">
                     Transfer Completed ({successRef})
                   </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                  <p className="text-xs text-stone-600 dark:text-[#C4C1B8]">
                     Balances have been updated immediately.
                   </p>
                 </div>
@@ -269,23 +269,32 @@ export default function TransferPage() {
           )}
 
           {formError && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
+            <div className="p-3.5 rounded-xl bg-[#C9626A]/10 border border-[#C9626A]/30 text-xs font-medium text-[#A1454D] dark:text-[#D98289]">
               {formError}
+            </div>
+          )}
+
+          {mode === 'INTERNAL' && !loading && accounts.length === 0 && (
+            <div className="p-3.5 rounded-xl bg-[#9A8050]/10 border border-[#9A8050]/25 text-xs text-stone-700 dark:text-[#D5D2CA] flex flex-wrap items-center justify-between gap-2">
+              <span>You need at least one active Real trading account for internal transfers.</span>
+              <Link href="/pa/new-account" className="font-semibold text-[#9A8050] dark:text-[#C2A773] underline">
+                Open Real Account
+              </Link>
             </div>
           )}
 
           {/* From */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <label className="font-semibold text-slate-600 dark:text-slate-400">From</label>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <label className="font-semibold text-stone-600 dark:text-[#98968F]">From</label>
+              <span className="text-[#9A8050] dark:text-[#C2A773] font-semibold tabular-nums">
                 Available: {formatUsdCents(availableCents)}
               </span>
             </div>
             <select
               value={fromEndpoint}
               onChange={(e) => setFromEndpoint(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+              className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
             >
               <option value="WALLET">
                 Funding Wallet ({formatUsdCents(walletCents)})
@@ -305,7 +314,7 @@ export default function TransferPage() {
                 <button
                   type="button"
                   onClick={handleSwap}
-                  className="h-10 w-10 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 flex items-center justify-center transition-colors shadow-sm"
+                  className="h-10 w-10 rounded-full border border-[#9A8050]/35 bg-[#9A8050]/12 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050]/20 flex items-center justify-center transition-colors shadow-sm"
                   title="Swap source and destination"
                 >
                   <ArrowLeftRight className="w-4 h-4" />
@@ -313,13 +322,13 @@ export default function TransferPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F]">
                   To
                 </label>
                 <select
                   value={toEndpoint}
                   onChange={(e) => setToEndpoint(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 >
                   <option value="WALLET">
                     Funding Wallet ({formatUsdCents(walletCents)})
@@ -334,7 +343,7 @@ export default function TransferPage() {
             </>
           ) : (
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F]">
                 Recipient Email Address
               </label>
               <input
@@ -342,7 +351,7 @@ export default function TransferPage() {
                 value={recipientEmail}
                 onChange={(e) => setRecipientEmail(e.target.value)}
                 placeholder="colleague@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 required
               />
             </div>
@@ -351,13 +360,13 @@ export default function TransferPage() {
           {/* Amount */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <label className="font-semibold text-slate-600 dark:text-slate-400">
+              <label className="font-semibold text-stone-600 dark:text-[#98968F]">
                 Amount (USD)
               </label>
               <button
                 type="button"
                 onClick={() => setAmountUsd((availableCents / 100).toFixed(2))}
-                className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
+                className="text-[#9A8050] dark:text-[#C2A773] font-bold hover:underline"
               >
                 Use Max
               </button>
@@ -369,21 +378,22 @@ export default function TransferPage() {
               value={amountUsd}
               onChange={(e) => setAmountUsd(e.target.value)}
               placeholder="0.00"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white tabular-nums focus:outline-none focus:border-emerald-500"
+              className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] tabular-nums focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
               required
             />
           </div>
 
-          <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <IconBadge tone="emerald" size="xs">
+          <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200/70 dark:border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs font-medium text-stone-600 dark:text-[#98968F]">
+              <IconBadge tone="amber" size="xs">
                 <Wallet className="w-3.5 h-3.5" />
               </IconBadge>
               <span>0% internal transfer fee · Instant</span>
             </div>
             <Button
               type="submit"
-              variant="blue"
+              variant="primary"
+              className="min-h-[44px]"
               disabled={submitting || (mode === 'USER' && kycStatus !== 'APPROVED')}
             >
               <Send className="w-3.5 h-3.5" />

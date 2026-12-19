@@ -6,15 +6,21 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Check,
+  Edit3,
   FileCheck2,
   KeyRound,
+  LogIn,
   LogOut,
   Mail,
+  MonitorSmartphone,
   Plus,
+  RotateCcw,
   Send,
   Shield,
   ShieldOff,
   Sliders,
+  Trash2,
+  TrendingUp,
   UserCheck,
   UserCog,
   Wallet,
@@ -24,40 +30,84 @@ import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
 import { ACCOUNT_TYPES, LEVERAGE_OPTIONS, type AccountMode, type AccountType } from '@/lib/types';
 import type {
+  AdminClosedPosition,
   AdminKycDoc,
   AdminPosition,
+  AdminSession,
   AdminTx,
   AdminUser,
   AdminUserAccount,
 } from './types';
+import {
+  DangerReasonModal,
+  type DangerModalConfig,
+  type EditableTrade,
+} from './FullControlModals';
 
 interface Props {
   user: AdminUser | null;
   positions: AdminPosition[];
+  closedPositions: AdminClosedPosition[];
   transactions: AdminTx[];
   kycDocs: AdminKycDoc[];
+  activeSessions: AdminSession[];
   onClose: () => void;
   onRefresh: () => Promise<void>;
   onFlash: (msg: string, tone?: 'ok' | 'err') => void;
-  onForceClosePosition: (pos: AdminPosition) => void;
+  onOpenCloseCustom: (pos: AdminPosition) => void;
+  onOpenEditTrade: (trade: EditableTrade) => void;
+  onOpenAddTrade: (accountId?: string | null) => void;
+  onOpenManualTx: (userId?: string | null) => void;
 }
 
 type DrawerTab = 'controls' | 'profile' | 'accounts' | 'positions' | 'tx' | 'kyc';
 
 const ACCOUNT_TYPE_LIST = Object.values(ACCOUNT_TYPES);
 
+function parseDeviceLabel(ua: string | null): string {
+  if (!ua) return 'Unknown device';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /Chrome\//.test(ua)
+    ? 'Chrome'
+    : /Firefox\//.test(ua)
+    ? 'Firefox'
+    : /Safari\//.test(ua)
+    ? 'Safari'
+    : 'Browser';
+  const os = /Windows/.test(ua)
+    ? 'Windows'
+    : /iPhone|iPad/.test(ua)
+    ? 'iOS'
+    : /Android/.test(ua)
+    ? 'Android'
+    : /Mac OS X/.test(ua)
+    ? 'macOS'
+    : /Linux/.test(ua)
+    ? 'Linux'
+    : 'Web';
+  return `${browser} on ${os}`;
+}
+
 export function User360Drawer({
   user,
   positions,
+  closedPositions,
   transactions,
   kycDocs,
+  activeSessions,
   onClose,
   onRefresh,
   onFlash,
-  onForceClosePosition,
+  onOpenCloseCustom,
+  onOpenEditTrade,
+  onOpenAddTrade,
+  onOpenManualTx,
 }: Props) {
   const [tab, setTab] = useState<DrawerTab>('controls');
+  const [posSubTab, setPosSubTab] = useState<'OPEN' | 'CLOSED'>('OPEN');
   const [busy, setBusy] = useState(false);
+  const [dangerModal, setDangerModal] = useState<DangerModalConfig | null>(null);
 
   // Wallet Credit / Debit state
   const [walletMode, setWalletMode] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
@@ -101,7 +151,7 @@ export function User360Drawer({
   const [accMode, setAccMode] = useState<AccountMode>('REAL');
   const [accNickname, setAccNickname] = useState('');
 
-  // Position SL/TP editor state
+  // Position SL/TP quick editor state
   const [editingPosId, setEditingPosId] = useState<string | null>(null);
   const [posSl, setPosSl] = useState('');
   const [posTp, setPosTp] = useState('');
@@ -128,10 +178,16 @@ export function User360Drawer({
   const userPositions = positions.filter(
     (p) => p.userId === user.id || p.userEmail === user.email
   );
+  const userClosedPositions = closedPositions.filter(
+    (p) => p.userId === user.id || p.userEmail === user.email
+  );
   const userTx = transactions.filter(
     (t) => t.user.id === user.id || t.user.email === user.email
   );
   const userKyc = kycDocs.filter((d) => d.user.id === user.id);
+  const userSessions = activeSessions.filter(
+    (s) => (s.userId === user.id || s.user?.id === user.id || s.userEmail === user.email) && !s.revokedAt
+  );
 
   const runAction = async (fn: () => Promise<void>, successMsg: string) => {
     setBusy(true);
@@ -146,6 +202,156 @@ export function User360Drawer({
     }
   };
 
+  /* -------------------- TOP FULL-CONTROL ACTIONS -------------------- */
+  const askImpersonate = () => {
+    setDangerModal({
+      title: `Login as ${user.firstName} ${user.lastName}?`,
+      description: `Switches your browser session to impersonate ${user.email} and navigates directly to their Personal Area. Every impersonation is recorded in the admin audit log.`,
+      confirmLabel: 'Impersonate User',
+      tone: 'gold',
+      defaultReason: 'Support & troubleshooting investigation',
+      onConfirm: async ({ reason }) => {
+        try {
+          const res = await apiFetch<{ ok: boolean; redirectTo?: string }>(
+            '/api/admin/full-control',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'IMPERSONATE_USER',
+                userId: user.id,
+                reason,
+              }),
+            }
+          );
+          onFlash(`Impersonating ${user.email}…`, 'ok');
+          window.location.assign(res.redirectTo || '/pa/trading/accounts');
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Impersonation failed.', 'err');
+        }
+      },
+    });
+  };
+
+  const askDeleteUser = () => {
+    setDangerModal({
+      title: `Permanently Delete User ${user.email}?`,
+      description: `DANGER: Permanently removes ${user.firstName} ${user.lastName} (${user.email}) along with their wallet, ${user.accounts.length} trading account(s), positions, transactions, and sessions. This action cannot be undone.`,
+      confirmLabel: 'Delete User Forever',
+      tone: 'danger',
+      defaultReason: 'Account closure / duplicate cleanup',
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'DELETE_USER', userId: user.id, reason }),
+          });
+          onFlash(`User ${user.email} permanently deleted.`, 'ok');
+          onClose();
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Failed to delete user.', 'err');
+        }
+      },
+    });
+  };
+
+  const askDeleteAccount = (acc: AdminUserAccount) => {
+    setDangerModal({
+      title: `Delete Trading Account #${acc.number}?`,
+      description: `Permanently deletes ${acc.mode} (${acc.type}) account #${acc.number} (balance ${formatUsdCents(acc.balanceCents)}) and all of its trades and pending orders.`,
+      confirmLabel: `Delete #${acc.number}`,
+      tone: 'danger',
+      defaultReason: 'Admin account removal',
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'DELETE_ACCOUNT', accountId: acc.id, reason }),
+          });
+          onFlash(`Trading account #${acc.number} deleted.`, 'ok');
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Failed to delete account.', 'err');
+        }
+      },
+    });
+  };
+
+  const askDeleteTrade = (id: string, ticket: number, symbol: string, isClosed: boolean) => {
+    setDangerModal({
+      title: `Delete Trade #${ticket} (${symbol})?`,
+      description: isClosed
+        ? 'Removes this closed trade record. Reverses realized PnL from the account balance unless "Keep account balance unchanged" is checked.'
+        : 'Permanently removes this open position from the account.',
+      confirmLabel: 'Delete Trade',
+      tone: 'danger',
+      defaultReason: 'Admin trade correction',
+      showKeepBalanceOption: isClosed,
+      onConfirm: async ({ reason, keepBalance }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'DELETE_TRADE',
+              positionId: id,
+              keepBalance,
+              reason,
+            }),
+          });
+          onFlash(`Trade #${ticket} deleted.`, 'ok');
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Failed to delete trade.', 'err');
+        }
+      },
+    });
+  };
+
+  const askReopenTrade = (pos: AdminClosedPosition) => {
+    setDangerModal({
+      title: `Reopen Closed Trade #${pos.ticket} (${pos.symbol})?`,
+      description: `Restores ${pos.side} ${pos.volume.toFixed(2)} ${pos.symbol} back to OPEN status on account #${pos.accountNumber}.`,
+      confirmLabel: 'Reopen Trade',
+      tone: 'gold',
+      defaultReason: 'Admin trade reopen',
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'REOPEN_TRADE', positionId: pos.id, reason }),
+          });
+          onFlash(`Trade #${pos.ticket} reopened.`, 'ok');
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Failed to reopen trade.', 'err');
+        }
+      },
+    });
+  };
+
+  const askRevokeSingleSession = (s: AdminSession) => {
+    setDangerModal({
+      title: `Revoke Session (${parseDeviceLabel(s.userAgent)})?`,
+      description: `Immediately signs out session from IP ${s.ip || 'unknown'} (last active ${formatDateTime(s.lastSeenAt)}).`,
+      confirmLabel: 'Revoke Session',
+      tone: 'danger',
+      defaultReason: 'Admin session revocation',
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'REVOKE_SESSION', sessionId: s.id, reason }),
+          });
+          onFlash('Session revoked.', 'ok');
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Failed to revoke session.', 'err');
+        }
+      },
+    });
+  };
+
+  /* -------------------- EXISTING CONTROLS -------------------- */
   const handleWalletSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = Number(walletAmount);
@@ -269,7 +475,7 @@ export function User360Drawer({
     );
   };
 
-  const handleRevokeSessions = async () => {
+  const handleRevokeAllSessions = async () => {
     await runAction(
       () =>
         apiFetch('/api/admin/users', {
@@ -391,34 +597,58 @@ export function User360Drawer({
     setEditingPosId(null);
   };
 
-  const handleCloseAllPositions = async () => {
-    const reason = window.prompt(
-      `Force close ALL ${userPositions.length} open position(s) for ${user.email}? Optional reason:`
-    );
-    if (reason === null) return;
-    await runAction(
-      () =>
-        apiFetch('/api/admin/controls', {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'FORCE_CLOSE_ALL_USER_POSITIONS',
-            userId: user.id,
-            reason: reason.trim() || undefined,
-          }),
-        }),
-      `All open positions for ${user.email} force-closed.`
-    );
+  const askCloseAllUserPositions = () => {
+    setDangerModal({
+      title: `Force Close ALL ${userPositions.length} Position(s) for ${user.email}?`,
+      description: `Immediately closes all ${userPositions.length} open position(s) across ${user.firstName}'s accounts at current live prices.`,
+      confirmLabel: `Force Close All (${userPositions.length})`,
+      tone: 'danger',
+      defaultReason: 'Admin risk desk liquidation',
+      onConfirm: async ({ reason }) => {
+        await runAction(
+          () =>
+            apiFetch('/api/admin/controls', {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'FORCE_CLOSE_ALL_USER_POSITIONS',
+                userId: user.id,
+                reason,
+              }),
+            }),
+          `All open positions for ${user.email} force-closed.`
+        );
+      },
+    });
   };
 
   const decideDoc = async (documentId: string, decision: 'APPROVED' | 'REJECTED') => {
-    const note = decision === 'REJECTED' ? window.prompt('Rejection reason (optional):') || '' : '';
+    if (decision === 'REJECTED') {
+      setDangerModal({
+        title: 'Reject KYC Document?',
+        description: `Marks document as REJECTED and emails ${user.email} with your review note.`,
+        confirmLabel: 'Reject Document',
+        tone: 'danger',
+        defaultReason: 'Document unclear — please re-upload',
+        onConfirm: async ({ reason }) => {
+          await runAction(
+            () =>
+              apiFetch('/api/admin/kyc', {
+                method: 'POST',
+                body: JSON.stringify({ documentId, decision: 'REJECTED', note: reason }),
+              }),
+            `KYC document rejected & user emailed.`
+          );
+        },
+      });
+      return;
+    }
     await runAction(
       () =>
         apiFetch('/api/admin/kyc', {
           method: 'POST',
-          body: JSON.stringify({ documentId, decision, note }),
+          body: JSON.stringify({ documentId, decision: 'APPROVED', note: '' }),
         }),
-      `KYC document ${decision.toLowerCase()} & user emailed.`
+      `KYC document approved & user emailed.`
     );
   };
 
@@ -429,100 +659,134 @@ export function User360Drawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        className="fixed inset-0 bg-black/65 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <aside className="relative z-10 w-full max-w-2xl h-full bg-white dark:bg-[#0C0C0E] border-l border-zinc-200 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-4 bg-zinc-50 dark:bg-[#141418]">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#C2A773] to-[#9A8050] text-[#0C0C0E] font-bold text-sm flex items-center justify-center shrink-0">
-              {user.firstName[0]}
-              {user.lastName[0]}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold truncate">
-                  {user.firstName} {user.lastName}
-                </h2>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                    user.role === 'ADMIN'
-                      ? 'bg-[#C2A773]/20 text-[#9A8050] dark:text-[#C2A773]'
-                      : 'bg-[#3B82F6]/15 text-[#3B82F6]'
-                  }`}
-                >
-                  {user.role}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                    user.status === 'ACTIVE'
-                      ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
-                      : 'bg-[#F43F5E]/15 text-[#F43F5E]'
-                  }`}
-                >
-                  {user.status}
-                </span>
-                {user.emailVerified && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#2bd391]/12 text-[#0c9a63] dark:text-[#2bd391]">
-                    Email Verified
-                  </span>
-                )}
+        <div className="px-4 sm:px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#C2A773] to-[#9A8050] text-[#0C0C0E] font-bold text-sm flex items-center justify-center shrink-0">
+                {user.firstName[0]}
+                {user.lastName[0]}
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                {user.email} · Joined {formatDateTime(user.createdAt)} · {user.activeSessionsCount} active session(s)
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="text-base font-bold truncate">
+                    {user.firstName} {user.lastName}
+                  </h2>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      user.role === 'ADMIN'
+                        ? 'bg-[#C2A773]/20 text-[#9A8050] dark:text-[#C2A773]'
+                        : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
+                    }`}
+                  >
+                    {user.role}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      user.status === 'ACTIVE'
+                        ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                        : 'bg-[#C9626A]/15 text-[#C9626A]'
+                    }`}
+                  >
+                    {user.status}
+                  </span>
+                  {user.emailVerified && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#4DA37E]/12 text-[#4DA37E]">
+                      Verified
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                  {user.email} · Joined {formatDateTime(user.createdAt)} · {user.activeSessionsCount} session(s)
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.1] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
+              aria-label="Close drawer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.1] flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/5"
-            aria-label="Close drawer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+          {/* Top Full-Control Action Bar */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={askImpersonate}
+              className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+            >
+              <LogIn className="w-3.5 h-3.5" /> Login as User (Impersonate)
+            </button>
+            <button
+              type="button"
+              disabled={busy || user.accounts.length === 0}
+              onClick={() => onOpenAddTrade(user.accounts[0]?.id ?? null)}
+              className="h-8 px-3 rounded-lg bg-[#4DA37E]/15 border border-[#4DA37E]/35 text-[#4DA37E] hover:bg-[#4DA37E] hover:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+            >
+              <TrendingUp className="w-3.5 h-3.5" /> Add Trade
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={askDeleteUser}
+              className="ml-auto h-8 px-3 rounded-lg bg-[#C9626A]/12 border border-[#C9626A]/35 text-[#C9626A] hover:bg-[#C9626A] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete User
+            </button>
+          </div>
         </div>
 
         {/* Summary Strip */}
-        <div className="grid grid-cols-3 gap-2 px-6 py-3 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0C0C0E]">
+        <div className="grid grid-cols-3 gap-2 px-4 sm:px-6 py-3 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0C0C0E]">
           <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
-            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            <div className="text-[10px] sm:text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               Funding Wallet
             </div>
-            <div className="text-base font-bold font-mono tabular-nums text-[#0c9a63] dark:text-[#2bd391]">
+            <div className="text-sm sm:text-base font-bold font-mono tabular-nums text-[#4DA37E] truncate">
               {formatUsdCents(user.walletBalanceCents)}
             </div>
           </div>
           <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
-            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              Trading Accounts
+            <div className="text-[10px] sm:text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              Accounts / Trades
             </div>
-            <div className="text-base font-bold font-mono tabular-nums">
-              {user.accounts.length}
+            <div className="text-sm sm:text-base font-bold font-mono tabular-nums">
+              {user.accounts.length}{' '}
+              <span className="text-[11px] font-normal text-zinc-500">
+                ({userPositions.length} open)
+              </span>
             </div>
           </div>
           <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
-            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+            <div className="text-[10px] sm:text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               KYC Status
             </div>
-            <div className="text-sm font-bold mt-0.5 text-[#9A8050] dark:text-[#C2A773]">
+            <div className="text-xs sm:text-sm font-bold mt-0.5 text-[#9A8050] dark:text-[#C2A773] truncate">
               {user.kycStatus}
             </div>
           </div>
         </div>
 
         {/* Drawer Tabs */}
-        <div className="flex items-center gap-1 px-6 pt-2 border-b border-zinc-200 dark:border-white/[0.08] overflow-x-auto no-scrollbar bg-white dark:bg-[#0C0C0E]">
+        <div className="flex items-center gap-1 px-4 sm:px-6 pt-2 border-b border-zinc-200 dark:border-white/[0.08] overflow-x-auto no-scrollbar bg-white dark:bg-[#0C0C0E]">
           {(
             [
               { id: 'controls', label: 'Wallet & Access', icon: Wallet },
               { id: 'profile', label: 'Profile & Security', icon: UserCog },
               { id: 'accounts', label: `Accounts (${user.accounts.length})`, icon: Sliders },
-              { id: 'positions', label: `Positions (${userPositions.length})`, icon: Activity },
-              { id: 'tx', label: `Transactions (${userTx.length})`, icon: ArrowUpRight },
-              { id: 'kyc', label: `KYC Docs (${userKyc.length})`, icon: FileCheck2 },
+              {
+                id: 'positions',
+                label: `Trades (${userPositions.length}/${userClosedPositions.length})`,
+                icon: Activity,
+              },
+              { id: 'tx', label: `Ledger (${userTx.length})`, icon: ArrowUpRight },
+              { id: 'kyc', label: `KYC (${userKyc.length})`, icon: FileCheck2 },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -546,12 +810,12 @@ export function User360Drawer({
         </div>
 
         {/* Drawer Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {tab === 'controls' && (
             <>
               {/* Instant Wallet Credit / Debit */}
               <form onSubmit={handleWalletSubmit} className={cardCls}>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Wallet className="w-4 h-4 text-[#C2A773]" />
                     <h3 className="text-sm font-bold">Instant Wallet Credit / Debit</h3>
@@ -562,7 +826,7 @@ export function User360Drawer({
                       onClick={() => setWalletMode('CREDIT')}
                       className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1 ${
                         walletMode === 'CREDIT'
-                          ? 'bg-[#2bd391] text-[#03140C]'
+                          ? 'bg-[#4DA37E] text-[#0C0C0E]'
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
@@ -573,7 +837,7 @@ export function User360Drawer({
                       onClick={() => setWalletMode('DEBIT')}
                       className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1 ${
                         walletMode === 'DEBIT'
-                          ? 'bg-[#F43F5E] text-white'
+                          ? 'bg-[#C9626A] text-white'
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
@@ -598,7 +862,7 @@ export function User360Drawer({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
-                      Reason (logged in Audit & Email Receipt)
+                      Reason (logged in Audit &amp; Email Receipt)
                     </label>
                     <input
                       type="text"
@@ -616,7 +880,7 @@ export function User360Drawer({
                   className={`w-full h-9 rounded-lg text-xs font-bold transition-opacity disabled:opacity-50 ${
                     walletMode === 'CREDIT'
                       ? 'bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white'
-                      : 'bg-[#F43F5E] text-white hover:bg-[#e11d48]'
+                      : 'bg-[#C9626A] text-white hover:opacity-90'
                   }`}
                 >
                   {busy
@@ -665,7 +929,7 @@ export function User360Drawer({
                   <Shield className="w-4 h-4 text-[#C2A773]" />
                   <h3 className="text-sm font-bold">Role &amp; Access Controls</h3>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     disabled={busy}
@@ -680,8 +944,8 @@ export function User360Drawer({
                     onClick={handleToggleStatus}
                     className={`h-10 px-3 rounded-xl text-xs font-bold transition-colors ${
                       user.status === 'ACTIVE'
-                        ? 'border border-[#F43F5E]/40 bg-[#F43F5E]/10 text-[#F43F5E] hover:bg-[#F43F5E]/20'
-                        : 'border border-[#2bd391]/40 bg-[#2bd391]/10 text-[#0c9a63] dark:text-[#2bd391] hover:bg-[#2bd391]/20'
+                        ? 'border border-[#C9626A]/40 bg-[#C9626A]/10 text-[#C9626A] hover:bg-[#C9626A]/20'
+                        : 'border border-[#4DA37E]/40 bg-[#4DA37E]/10 text-[#4DA37E] hover:bg-[#4DA37E]/20'
                     }`}
                   >
                     {user.status === 'ACTIVE' ? 'Suspend User' : 'Reactivate User'}
@@ -689,16 +953,28 @@ export function User360Drawer({
                 </div>
                 <div className="grid grid-cols-2 gap-2 pt-2 text-xs text-zinc-500 dark:text-zinc-400">
                   <div>
-                    Phone: <span className="text-zinc-900 dark:text-white font-medium">{user.phone || '—'}</span>
+                    Phone:{' '}
+                    <span className="text-zinc-900 dark:text-white font-medium">
+                      {user.phone || '—'}
+                    </span>
                   </div>
                   <div>
-                    Country: <span className="text-zinc-900 dark:text-white font-medium">{user.country || '—'}</span>
+                    Country:{' '}
+                    <span className="text-zinc-900 dark:text-white font-medium">
+                      {user.country || '—'}
+                    </span>
                   </div>
                   <div>
-                    2FA TOTP: <span className="text-zinc-900 dark:text-white font-medium">{user.totpEnabled ? 'Enabled' : 'Off'}</span>
+                    2FA TOTP:{' '}
+                    <span className="text-zinc-900 dark:text-white font-medium">
+                      {user.totpEnabled ? 'Enabled' : 'Off'}
+                    </span>
                   </div>
                   <div>
-                    Referral: <span className="text-zinc-900 dark:text-white font-mono">{user.referralCode}</span>
+                    Referral:{' '}
+                    <span className="text-zinc-900 dark:text-white font-mono">
+                      {user.referralCode}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -725,7 +1001,7 @@ export function User360Drawer({
                   placeholder="Write a direct Goltree email message…"
                   className="w-full p-3 rounded-lg bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
                 />
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer">
                     <input
                       type="checkbox"
@@ -751,7 +1027,7 @@ export function User360Drawer({
             <>
               {/* Profile Editor */}
               <form onSubmit={handleSaveProfile} className={cardCls}>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <UserCog className="w-4 h-4 text-[#C2A773]" />
                     <h3 className="text-sm font-bold">Edit Client Profile</h3>
@@ -762,7 +1038,7 @@ export function User360Drawer({
                       type="button"
                       onClick={() => setEmailVerified((v) => !v)}
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                        emailVerified ? 'bg-[#2bd391]' : 'bg-zinc-300 dark:bg-zinc-700'
+                        emailVerified ? 'bg-[#4DA37E]' : 'bg-zinc-300 dark:bg-zinc-700'
                       }`}
                     >
                       <span
@@ -775,7 +1051,9 @@ export function User360Drawer({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">First Name</label>
+                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                      First Name
+                    </label>
                     <input
                       type="text"
                       required
@@ -785,7 +1063,9 @@ export function User360Drawer({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Last Name</label>
+                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                      Last Name
+                    </label>
                     <input
                       type="text"
                       required
@@ -795,7 +1075,9 @@ export function User360Drawer({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Email Address</label>
+                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                      Email Address
+                    </label>
                     <input
                       type="email"
                       required
@@ -805,7 +1087,9 @@ export function User360Drawer({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Phone</label>
+                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                      Phone
+                    </label>
                     <input
                       type="text"
                       value={phone}
@@ -815,7 +1099,9 @@ export function User360Drawer({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Country</label>
+                    <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                      Country
+                    </label>
                     <input
                       type="text"
                       value={country}
@@ -840,7 +1126,7 @@ export function User360Drawer({
               <div className={cardCls}>
                 <div className="flex items-center gap-2">
                   <KeyRound className="w-4 h-4 text-[#C2A773]" />
-                  <h3 className="text-sm font-bold">Credentials, 2FA &amp; Active Sessions</h3>
+                  <h3 className="text-sm font-bold">Credentials &amp; 2FA Controls</h3>
                 </div>
 
                 <form onSubmit={handleSetPassword} className="flex flex-col sm:flex-row gap-2">
@@ -862,7 +1148,7 @@ export function User360Drawer({
                   </button>
                 </form>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                   <button
                     type="button"
                     disabled={busy}
@@ -875,28 +1161,87 @@ export function User360Drawer({
                     type="button"
                     disabled={busy || !user.totpEnabled}
                     onClick={() => void handleResetTotp()}
-                    className="h-10 px-3 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B] text-xs font-bold hover:bg-[#F59E0B]/20 flex items-center justify-center gap-1.5 disabled:opacity-40"
+                    className="h-10 px-3 rounded-xl border border-[#D4A14E]/40 bg-[#D4A14E]/10 text-[#D4A14E] text-xs font-bold hover:bg-[#D4A14E]/20 flex items-center justify-center gap-1.5 disabled:opacity-40"
                   >
-                    <ShieldOff className="w-3.5 h-3.5" /> {user.totpEnabled ? 'Disable 2FA' : '2FA Already Off'}
+                    <ShieldOff className="w-3.5 h-3.5" />{' '}
+                    {user.totpEnabled ? 'Disable 2FA' : '2FA Already Off'}
                   </button>
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void handleRevokeSessions()}
-                    className="h-10 px-3 rounded-xl border border-[#F43F5E]/40 bg-[#F43F5E]/10 text-[#F43F5E] text-xs font-bold hover:bg-[#F43F5E]/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    onClick={() => void handleRevokeAllSessions()}
+                    className="h-10 px-3 rounded-xl border border-[#C9626A]/40 bg-[#C9626A]/10 text-[#C9626A] text-xs font-bold hover:bg-[#C9626A]/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
-                    <LogOut className="w-3.5 h-3.5" /> Sign Out ({user.activeSessionsCount})
+                    <LogOut className="w-3.5 h-3.5" /> Revoke All ({user.activeSessionsCount})
                   </button>
                 </div>
+              </div>
+
+              {/* Individual Active Sessions List */}
+              <div className={cardCls}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MonitorSmartphone className="w-4 h-4 text-[#C2A773]" />
+                    <h3 className="text-sm font-bold">
+                      Active Sessions ({userSessions.length || user.activeSessionsCount})
+                    </h3>
+                  </div>
+                  {user.activeSessionsCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleRevokeAllSessions()}
+                      className="text-[11px] font-bold text-[#C9626A] hover:underline"
+                    >
+                      Revoke All
+                    </button>
+                  )}
+                </div>
+
+                {userSessions.length === 0 ? (
+                  <p className="text-xs text-zinc-500">
+                    {user.activeSessionsCount > 0
+                      ? `${user.activeSessionsCount} active session(s) detected. Use "Revoke All" above to sign out all devices.`
+                      : 'No active login sessions for this user.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {userSessions.map((s) => (
+                      <div
+                        key={s.id}
+                        className="rounded-xl p-3 bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold truncate">
+                            {parseDeviceLabel(s.userAgent)}
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-500 truncate">
+                            IP: {s.ip || 'Unknown'} · Last seen: {formatDateTime(s.lastSeenAt)}
+                          </div>
+                          <div className="text-[10px] text-zinc-500">
+                            Created {formatDateTime(s.createdAt)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => askRevokeSingleSession(s)}
+                          className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#C9626A]/15 text-[#C9626A] hover:bg-[#C9626A] hover:text-white text-[11px] font-bold transition-colors"
+                        >
+                          Revoke
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}
 
           {tab === 'accounts' && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Manage existing accounts or provision a new REAL/DEMO account
+                  Provision, edit, add trades to, or delete trading accounts
                 </span>
                 <button
                   type="button"
@@ -914,7 +1259,9 @@ export function User360Drawer({
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-semibold text-zinc-500 mb-1">Mode</label>
+                      <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                        Mode
+                      </label>
                       <select
                         value={newAccMode}
                         onChange={(e) => setNewAccMode(e.target.value as AccountMode)}
@@ -925,7 +1272,9 @@ export function User360Drawer({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-semibold text-zinc-500 mb-1">Account Type</label>
+                      <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                        Account Type
+                      </label>
                       <select
                         value={newAccType}
                         onChange={(e) => setNewAccType(e.target.value as AccountType)}
@@ -939,7 +1288,9 @@ export function User360Drawer({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-semibold text-zinc-500 mb-1">Leverage</label>
+                      <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                        Leverage
+                      </label>
                       <select
                         value={newAccLeverage}
                         onChange={(e) => setNewAccLeverage(e.target.value)}
@@ -1000,15 +1351,15 @@ export function User360Drawer({
                   const isEditing = editingAccId === acc.id;
                   return (
                     <div key={acc.id} className={cardCls}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-mono font-bold text-sm">#{acc.number}</span>
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 acc.mode === 'REAL'
-                                  ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
-                                  : 'bg-[#3B82F6]/15 text-[#3B82F6]'
+                                  ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                                  : 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
                               }`}
                             >
                               {acc.mode}
@@ -1028,13 +1379,30 @@ export function User360Drawer({
                           </div>
                         </div>
                         {!isEditing && (
-                          <button
-                            type="button"
-                            onClick={() => startEditAccount(acc)}
-                            className="h-8 px-3 rounded-lg bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold hover:border-[#C2A773]"
-                          >
-                            Edit Account
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onOpenAddTrade(acc.id)}
+                              className="h-8 px-2.5 rounded-lg bg-[#4DA37E]/15 text-[#4DA37E] hover:bg-[#4DA37E] hover:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                            >
+                              <Plus className="w-3 h-3" /> Add Trade
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEditAccount(acc)}
+                              className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-[11px] font-semibold hover:border-[#C2A773]"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => askDeleteAccount(acc)}
+                              title="Delete account"
+                              className="h-8 w-8 rounded-lg bg-[#C9626A]/10 text-[#C9626A] hover:bg-[#C9626A] hover:text-white flex items-center justify-center transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         )}
                       </div>
 
@@ -1158,139 +1526,262 @@ export function User360Drawer({
 
           {tab === 'positions' && (
             <div className="space-y-3">
-              {userPositions.length > 0 && (
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {userPositions.length} open position(s)
-                  </span>
+              {/* Sub-toggle: Open vs Closed + Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-xl p-1 bg-zinc-100 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={() => void handleCloseAllPositions()}
-                    className="h-8 px-3 rounded-lg bg-[#F43F5E] text-white text-xs font-bold hover:bg-[#e11d48] disabled:opacity-50"
+                    onClick={() => setPosSubTab('OPEN')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                      posSubTab === 'OPEN'
+                        ? 'bg-[#C2A773] text-[#0C0C0E]'
+                        : 'text-zinc-500 dark:text-zinc-400'
+                    }`}
                   >
-                    Force Close All Positions
+                    Open ({userPositions.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPosSubTab('CLOSED')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                      posSubTab === 'CLOSED'
+                        ? 'bg-[#C2A773] text-[#0C0C0E]'
+                        : 'text-zinc-500 dark:text-zinc-400'
+                    }`}
+                  >
+                    Closed ({userClosedPositions.length})
                   </button>
                 </div>
-              )}
-              {userPositions.length === 0 ? (
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={user.accounts.length === 0}
+                    onClick={() => onOpenAddTrade(user.accounts[0]?.id ?? null)}
+                    className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Trade
+                  </button>
+                  {posSubTab === 'OPEN' && userPositions.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={askCloseAllUserPositions}
+                      className="h-8 px-3 rounded-lg bg-[#C9626A] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                    >
+                      Force Close All
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {posSubTab === 'OPEN' ? (
+                userPositions.length === 0 ? (
+                  <div className="text-center py-10 text-xs text-zinc-500 dark:text-zinc-400">
+                    No open positions for this user.
+                  </div>
+                ) : (
+                  userPositions.map((p) => {
+                    const isEditingPos = editingPosId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-sm">{p.symbol}</span>
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  p.side === 'BUY'
+                                    ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                                    : 'bg-[#C9626A]/15 text-[#C9626A]'
+                                }`}
+                              >
+                                {p.side} {p.volume} lots
+                              </span>
+                              <span className="text-[11px] font-mono text-zinc-500">
+                                #{p.ticket} · Acc #{p.accountNumber}
+                              </span>
+                            </div>
+                            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono">
+                              Entry {p.openPrice.toFixed(p.digits)} → Mark{' '}
+                              {p.currentPrice !== null ? p.currentPrice.toFixed(p.digits) : '—'}
+                            </div>
+                            <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                              SL: {p.stopLoss !== null ? p.stopLoss.toFixed(p.digits) : '—'} · TP:{' '}
+                              {p.takeProfit !== null ? p.takeProfit.toFixed(p.digits) : '—'}
+                            </div>
+                          </div>
+                          <div className="text-right space-y-1.5">
+                            <div
+                              className={`font-mono font-bold text-sm ${
+                                p.profitCents >= 0 ? 'text-[#4DA37E]' : 'text-[#C9626A]'
+                              }`}
+                            >
+                              {p.profitCents >= 0 ? '+' : ''}
+                              {formatUsdCents(p.profitCents)}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => onOpenEditTrade({ ...p, _kind: 'OPEN' })}
+                                className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773] inline-flex items-center gap-1"
+                              >
+                                <Edit3 className="w-3 h-3" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  isEditingPos ? setEditingPosId(null) : startEditPosition(p)
+                                }
+                                className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773]"
+                              >
+                                SL/TP
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onOpenCloseCustom(p)}
+                                className="px-2 py-1 rounded-md bg-[#C9626A]/15 text-[#C9626A] text-[11px] font-bold hover:bg-[#C9626A] hover:text-white"
+                              >
+                                Close
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => askDeleteTrade(p.id, p.ticket, p.symbol, false)}
+                                title="Delete trade"
+                                className="p-1 rounded-md text-zinc-400 hover:text-[#C9626A] hover:bg-[#C9626A]/10"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {isEditingPos && (
+                          <form
+                            onSubmit={(e) => void savePositionSlTp(e, p.id, false)}
+                            className="pt-2.5 border-t border-zinc-200 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
+                          >
+                            <div>
+                              <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                                Stop Loss
+                              </label>
+                              <input
+                                type="number"
+                                step="any"
+                                value={posSl}
+                                onChange={(e) => setPosSl(e.target.value)}
+                                placeholder="None"
+                                className={`${inputCls} h-8 font-mono`}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
+                                Take Profit
+                              </label>
+                              <input
+                                type="number"
+                                step="any"
+                                value={posTp}
+                                onChange={(e) => setPosTp(e.target.value)}
+                                placeholder="None"
+                                className={`${inputCls} h-8 font-mono`}
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={busy}
+                              className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold"
+                            >
+                              Save SL/TP
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={(e) => void savePositionSlTp(e, p.id, true)}
+                              className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold text-zinc-500 hover:text-white"
+                            >
+                              Clear Both
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })
+                )
+              ) : userClosedPositions.length === 0 ? (
                 <div className="text-center py-10 text-xs text-zinc-500 dark:text-zinc-400">
-                  No open positions for this user.
+                  No closed trades recorded for this user.
                 </div>
               ) : (
-                userPositions.map((p) => {
-                  const isEditingPos = editingPosId === p.id;
+                userClosedPositions.map((p) => {
+                  const digits = p.digits ?? 5;
                   return (
                     <div
                       key={p.id}
-                      className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 space-y-2.5"
+                      className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 flex flex-wrap items-start justify-between gap-3"
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm">{p.symbol}</span>
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                p.side === 'BUY'
-                                  ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
-                                  : 'bg-[#F43F5E]/15 text-[#F43F5E]'
-                              }`}
-                            >
-                              {p.side} {p.volume} lots
-                            </span>
-                            <span className="text-[11px] font-mono text-zinc-500">
-                              #{p.accountNumber}
-                            </span>
-                          </div>
-                          <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono">
-                            Entry {p.openPrice.toFixed(p.digits)} → Mark{' '}
-                            {p.currentPrice !== null ? p.currentPrice.toFixed(p.digits) : '—'}
-                          </div>
-                          <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                            SL: {p.stopLoss !== null ? p.stopLoss.toFixed(p.digits) : '—'} · TP:{' '}
-                            {p.takeProfit !== null ? p.takeProfit.toFixed(p.digits) : '—'}
-                          </div>
-                        </div>
-                        <div className="text-right space-y-1">
-                          <div
-                            className={`font-mono font-bold text-sm ${
-                              p.profitCents >= 0
-                                ? 'text-[#0c9a63] dark:text-[#2bd391]'
-                                : 'text-[#F43F5E]'
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-sm">{p.symbol}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              p.side === 'BUY'
+                                ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                                : 'bg-[#C9626A]/15 text-[#C9626A]'
                             }`}
                           >
-                            {p.profitCents >= 0 ? '+' : ''}
-                            {formatUsdCents(p.profitCents)}
-                          </div>
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                isEditingPos ? setEditingPosId(null) : startEditPosition(p)
-                              }
-                              className="px-2.5 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773]"
-                            >
-                              {isEditingPos ? 'Close' : 'Edit SL/TP'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onForceClosePosition(p)}
-                              className="px-2.5 py-1 rounded-md bg-[#F43F5E]/15 text-[#F43F5E] text-[11px] font-bold hover:bg-[#F43F5E]/25"
-                            >
-                              Force Close
-                            </button>
-                          </div>
+                            {p.side} {p.volume} lots
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-white/[0.06]">
+                            {p.closeReason || 'MANUAL'}
+                          </span>
+                        </div>
+                        <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono">
+                          Open {p.openPrice.toFixed(digits)} → Close{' '}
+                          {p.closePrice !== null ? p.closePrice.toFixed(digits) : '—'}
+                        </div>
+                        <div className="text-[11px] text-zinc-500">
+                          #{p.ticket} · Acc #{p.accountNumber} ·{' '}
+                          {p.closedAt ? formatDateTime(p.closedAt) : '—'}
                         </div>
                       </div>
-
-                      {isEditingPos && (
-                        <form
-                          onSubmit={(e) => void savePositionSlTp(e, p.id, false)}
-                          className="pt-2.5 border-t border-zinc-200 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end"
+                      <div className="text-right space-y-1.5">
+                        <div
+                          className={`font-mono font-bold text-sm ${
+                            p.profitCents >= 0 ? 'text-[#4DA37E]' : 'text-[#C9626A]'
+                          }`}
                         >
-                          <div>
-                            <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
-                              Stop Loss
-                            </label>
-                            <input
-                              type="number"
-                              step="any"
-                              value={posSl}
-                              onChange={(e) => setPosSl(e.target.value)}
-                              placeholder="None"
-                              className={`${inputCls} h-8 font-mono`}
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] font-semibold text-zinc-500 mb-1">
-                              Take Profit
-                            </label>
-                            <input
-                              type="number"
-                              step="any"
-                              value={posTp}
-                              onChange={(e) => setPosTp(e.target.value)}
-                              placeholder="None"
-                              className={`${inputCls} h-8 font-mono`}
-                            />
-                          </div>
+                          {p.profitCents >= 0 ? '+' : ''}
+                          {formatUsdCents(p.profitCents)}
+                        </div>
+                        <div className="flex items-center justify-end gap-1">
                           <button
-                            type="submit"
-                            disabled={busy}
-                            className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold"
+                            type="button"
+                            onClick={() => onOpenEditTrade({ ...p, _kind: 'CLOSED' })}
+                            className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773] inline-flex items-center gap-1"
                           >
-                            Save SL/TP
+                            <Edit3 className="w-3 h-3" /> Edit
                           </button>
                           <button
                             type="button"
-                            disabled={busy}
-                            onClick={(e) => void savePositionSlTp(e, p.id, true)}
-                            className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold text-zinc-500 hover:text-white"
+                            onClick={() => askReopenTrade(p)}
+                            className="px-2 py-1 rounded-md bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] hover:bg-[#C2A773] hover:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1"
                           >
-                            Clear Both
+                            <RotateCcw className="w-3 h-3" /> Reopen
                           </button>
-                        </form>
-                      )}
+                          <button
+                            type="button"
+                            onClick={() => askDeleteTrade(p.id, p.ticket, p.symbol, true)}
+                            title="Delete closed trade"
+                            className="p-1 rounded-md text-zinc-400 hover:text-[#C9626A] hover:bg-[#C9626A]/10"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   );
                 })
@@ -1299,7 +1790,17 @@ export function User360Drawer({
           )}
 
           {tab === 'tx' && (
-            <div className="space-y-2">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-zinc-500">{userTx.length} recent ledger entry(s)</span>
+                <button
+                  type="button"
+                  onClick={() => onOpenManualTx(user.id)}
+                  className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Manual Tx
+                </button>
+              </div>
               {userTx.length === 0 ? (
                 <div className="text-center py-10 text-xs text-zinc-500 dark:text-zinc-400">
                   No recent transactions.
@@ -1310,27 +1811,27 @@ export function User360Drawer({
                     key={t.id}
                     className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3 flex items-center justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <div className="font-semibold">
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">
                         {t.type}{' '}
                         <span className="font-mono text-zinc-500 dark:text-zinc-400">
                           {t.reference}
                         </span>
                       </div>
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
                         {t.method} · {formatDateTime(t.createdAt)}
                         {t.adminNote ? ` · ${t.adminNote}` : ''}
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0">
                       <div className="font-mono font-bold">{formatUsdCents(t.amountCents)}</div>
                       <span
                         className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           t.status === 'COMPLETED'
-                            ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
+                            ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
                             : t.status === 'PENDING'
-                            ? 'bg-[#F59E0B]/15 text-[#F59E0B]'
-                            : 'bg-[#F43F5E]/15 text-[#F43F5E]'
+                            ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                            : 'bg-[#C9626A]/15 text-[#C9626A]'
                         }`}
                       >
                         {t.status}
@@ -1352,7 +1853,7 @@ export function User360Drawer({
                 userKyc.map((d) => (
                   <div
                     key={d.id}
-                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold">{d.type}</div>
@@ -1361,7 +1862,7 @@ export function User360Drawer({
                         {formatDateTime(d.createdAt)}
                       </div>
                       {d.reviewNote && (
-                        <div className="text-[11px] text-[#F59E0B] mt-0.5">
+                        <div className="text-[11px] text-[#C2A773] mt-0.5">
                           Note: {d.reviewNote}
                         </div>
                       )}
@@ -1370,10 +1871,10 @@ export function User360Drawer({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           d.status === 'APPROVED'
-                            ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
+                            ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
                             : d.status === 'PENDING'
-                            ? 'bg-[#F59E0B]/15 text-[#F59E0B]'
-                            : 'bg-[#F43F5E]/15 text-[#F43F5E]'
+                            ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                            : 'bg-[#C9626A]/15 text-[#C9626A]'
                         }`}
                       >
                         {d.status}
@@ -1384,7 +1885,7 @@ export function User360Drawer({
                             type="button"
                             disabled={busy}
                             onClick={() => void decideDoc(d.id, 'APPROVED')}
-                            className="px-2.5 py-1 rounded-md bg-[#2bd391] text-[#03140C] text-[11px] font-bold"
+                            className="px-2.5 py-1 rounded-md bg-[#4DA37E] text-[#0C0C0E] text-[11px] font-bold"
                           >
                             Approve
                           </button>
@@ -1392,7 +1893,7 @@ export function User360Drawer({
                             type="button"
                             disabled={busy}
                             onClick={() => void decideDoc(d.id, 'REJECTED')}
-                            className="px-2.5 py-1 rounded-md bg-[#F43F5E] text-white text-[11px] font-bold"
+                            className="px-2.5 py-1 rounded-md bg-[#C9626A] text-white text-[11px] font-bold"
                           >
                             Reject
                           </button>
@@ -1406,6 +1907,8 @@ export function User360Drawer({
           )}
         </div>
       </aside>
+
+      <DangerReasonModal config={dangerModal} onClose={() => setDangerModal(null)} />
     </div>
   );
 }

@@ -24,6 +24,13 @@ interface CalendarEvent {
 
 type ImpactFilter = 'All' | 'High' | 'Medium' | 'Low';
 
+function safeFormatDate(raw: string) {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return formatDateTime(d);
+}
+
 function impactTone(impact: string): 'red' | 'amber' | 'blue' | 'neutral' {
   const norm = impact.toLowerCase();
   if (norm === 'high') return 'red';
@@ -115,47 +122,47 @@ export default function EconomicCalendarPage() {
       />
 
       {/* Impact Summary Pills */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card className="p-3.5 flex items-center justify-between gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Card className="p-2.5 sm:p-3.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <IconBadge tone="rose" size="sm">
+            <IconBadge tone="rose" size="sm" className="hidden sm:inline-flex">
               <Flame className="w-4 h-4" />
             </IconBadge>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
                 High Impact
               </p>
-              <p className="text-lg font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+              <p className="text-lg font-bold text-[#A1454D] dark:text-[#D98289] tabular-nums">
                 {loading ? '—' : impactCounts.high}
               </p>
             </div>
           </div>
         </Card>
-        <Card className="p-3.5 flex items-center justify-between gap-2">
+        <Card className="p-2.5 sm:p-3.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <IconBadge tone="amber" size="sm">
+            <IconBadge tone="amber" size="sm" className="hidden sm:inline-flex">
               <Calendar className="w-4 h-4" />
             </IconBadge>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                Medium Impact
+              <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
+                Medium
               </p>
-              <p className="text-lg font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+              <p className="text-lg font-bold text-[#856D41] dark:text-[#C2A773] tabular-nums">
                 {loading ? '—' : impactCounts.medium}
               </p>
             </div>
           </div>
         </Card>
-        <Card className="p-3.5 flex items-center justify-between gap-2">
+        <Card className="p-2.5 sm:p-3.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <IconBadge tone="blue" size="sm">
+            <IconBadge tone="blue" size="sm" className="hidden sm:inline-flex">
               <Calendar className="w-4 h-4" />
             </IconBadge>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
                 Low Impact
               </p>
-              <p className="text-lg font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+              <p className="text-lg font-bold text-[#425E85] dark:text-[#8AA6CF] tabular-nums">
                 {loading ? '—' : impactCounts.low}
               </p>
             </div>
@@ -181,7 +188,7 @@ export default function EconomicCalendarPage() {
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
-            className="px-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+            className="h-10 px-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] text-xs font-semibold text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
           >
             {currencies.map((c) => (
               <option key={c} value={c}>
@@ -191,37 +198,37 @@ export default function EconomicCalendarPage() {
           </select>
 
           <div className="relative flex-1 sm:flex-none sm:w-56">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search event..."
-              className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+              className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] text-xs text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
             />
           </div>
         </div>
       </div>
 
       {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm font-medium text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
       <Card className="overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-8 text-center text-sm text-stone-500 dark:text-[#98968F]">
             Loading calendar events...
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center">
             <div className="flex justify-center mb-3">
-              <IconBadge tone="blue" size="lg">
+              <IconBadge tone="amber" size="lg">
                 <Calendar className="w-6 h-6" />
               </IconBadge>
             </div>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <p className="text-sm font-medium text-stone-500 dark:text-[#98968F]">
               No economic events match your filters.
             </p>
           </div>
@@ -229,7 +236,7 @@ export default function EconomicCalendarPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[660px]">
               <thead>
-                <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
                   <th className="py-3 px-4">Time</th>
                   <th className="py-3 px-4">Currency</th>
                   <th className="py-3 px-4">Impact</th>
@@ -238,14 +245,14 @@ export default function EconomicCalendarPage() {
                   <th className="py-3 px-4 text-right">Previous</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+              <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06] text-sm">
                 {filtered.map((ev, idx) => (
                   <tr
                     key={`${ev.date}-${ev.country}-${ev.title}-${idx}`}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
                   >
-                    <td className="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
-                      {formatDateTime(ev.date)}
+                    <td className="py-3.5 px-4 text-xs text-stone-500 dark:text-[#98968F] whitespace-nowrap tabular-nums">
+                      {safeFormatDate(ev.date)}
                     </td>
                     <td className="py-3.5 px-4">
                       <Badge tone="cyan">{ev.country}</Badge>
@@ -256,13 +263,13 @@ export default function EconomicCalendarPage() {
                         {ev.impact}
                       </Badge>
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-semibold text-slate-900 dark:text-white">
+                    <td className="py-3.5 px-4 text-xs font-semibold text-stone-900 dark:text-[#F1F0EC]">
                       {ev.title}
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-semibold text-right tabular-nums text-slate-800 dark:text-slate-200">
+                    <td className="py-3.5 px-4 text-xs font-semibold text-right tabular-nums text-stone-800 dark:text-[#D5D2CA]">
                       {ev.forecast || '—'}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-right tabular-nums text-slate-500 dark:text-slate-400">
+                    <td className="py-3.5 px-4 text-xs text-right tabular-nums text-stone-500 dark:text-[#98968F]">
                       {ev.previous || '—'}
                     </td>
                   </tr>

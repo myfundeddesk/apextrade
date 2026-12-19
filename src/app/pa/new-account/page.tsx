@@ -45,8 +45,8 @@ function getTierVisual(id: AccountType): {
     case 'PRO':
       return {
         tone: 'violet',
-        ring: 'border-violet-500 ring-2 ring-violet-500/20',
-        accentBar: 'from-violet-500 to-purple-500',
+        ring: 'border-[#9A8050] ring-2 ring-[#9A8050]/25',
+        accentBar: 'bg-[#9A8050]',
         badgeTone: 'violet',
         icon: <Crown className="w-5 h-5" />,
         tag: 'Zero Commission',
@@ -54,8 +54,8 @@ function getTierVisual(id: AccountType): {
     case 'RAW_SPREAD':
       return {
         tone: 'amber',
-        ring: 'border-amber-500 ring-2 ring-amber-500/20',
-        accentBar: 'from-amber-400 to-orange-500',
+        ring: 'border-[#9A8050] ring-2 ring-[#9A8050]/25',
+        accentBar: 'bg-[#C2A773]',
         badgeTone: 'amber',
         icon: <Flame className="w-5 h-5" />,
         tag: 'Raw Spreads',
@@ -63,8 +63,8 @@ function getTierVisual(id: AccountType): {
     case 'ZERO':
       return {
         tone: 'emerald',
-        ring: 'border-emerald-500 ring-2 ring-emerald-500/20',
-        accentBar: 'from-emerald-500 to-teal-500',
+        ring: 'border-[#9A8050] ring-2 ring-[#9A8050]/25',
+        accentBar: 'bg-[#9A8050]',
         badgeTone: 'green',
         icon: <Zap className="w-5 h-5" />,
         tag: '0.0 Pips',
@@ -72,18 +72,18 @@ function getTierVisual(id: AccountType): {
     case 'STANDARD_CENT':
       return {
         tone: 'cyan',
-        ring: 'border-cyan-500 ring-2 ring-cyan-500/20',
-        accentBar: 'from-cyan-500 to-sky-500',
+        ring: 'border-[#9A8050] ring-2 ring-[#9A8050]/25',
+        accentBar: 'bg-[#C2A773]',
         badgeTone: 'cyan',
         icon: <Coins className="w-5 h-5" />,
         tag: 'Cent Lots',
       };
     default:
       return {
-        tone: 'blue',
-        ring: 'border-blue-500 ring-2 ring-blue-500/20',
-        accentBar: 'from-blue-500 to-indigo-500',
-        badgeTone: 'blue',
+        tone: 'amber',
+        ring: 'border-[#9A8050] ring-2 ring-[#9A8050]/25',
+        accentBar: 'bg-[#9A8050]',
+        badgeTone: 'amber',
         icon: <Shield className="w-5 h-5" />,
         tag: 'Most Popular',
       };
@@ -155,23 +155,23 @@ export default function NewAccountPage() {
       />
 
       {/* Step Indicator */}
-      <div className="flex items-center gap-2 text-xs font-semibold">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
         <span
           className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors ${
             step === 1
-              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-transparent shadow-sm shadow-emerald-500/25'
-              : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+              ? 'goltree-gold-btn'
+              : 'bg-[#9A8050]/14 text-[#856D41] dark:text-[#C2A773] border-[#9A8050]/30'
           }`}
         >
           {step > 1 && <Check className="w-3.5 h-3.5" />}
           1. Account tier
         </span>
-        <span className="h-px w-8 bg-slate-300 dark:bg-slate-700" />
+        <span className="h-px w-6 sm:w-8 bg-stone-300 dark:bg-white/[0.12]" />
         <span
           className={`px-3.5 py-1.5 rounded-full border transition-colors ${
             step === 2
-              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-transparent shadow-sm shadow-emerald-500/25'
-              : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+              ? 'goltree-gold-btn'
+              : 'bg-[#FAF9F7] dark:bg-[#141418] text-stone-500 dark:text-[#98968F] border-stone-300/70 dark:border-white/[0.08]'
           }`}
         >
           2. Configuration
@@ -188,33 +188,33 @@ export default function NewAccountPage() {
                 <Card
                   key={item.id}
                   onClick={() => setSelectedType(item.id)}
-                  className={`p-5 relative overflow-hidden transition-all ${
+                  className={`p-4 sm:p-5 relative overflow-hidden transition-all ${
                     active ? vis.ring : ''
                   }`}
                 >
                   {active && (
                     <div
-                      className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${vis.accentBar}`}
+                      className={`absolute inset-y-0 left-0 w-1.5 ${vis.accentBar}`}
                     />
                   )}
 
-                  <div className="flex items-start justify-between gap-4 pl-1">
-                    <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="flex items-start justify-between gap-3 pl-1">
+                    <div className="flex items-start gap-3 min-w-0">
                       <IconBadge tone={vis.tone} size="lg">
                         {vis.icon}
                       </IconBadge>
                       <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                          <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">
                             {item.name}
                           </h2>
-                          <Badge tone={item.group === 'Professional' ? 'violet' : 'blue'}>
+                          <Badge tone={item.group === 'Professional' ? 'violet' : 'amber'}>
                             {item.group}
                           </Badge>
                           {vis.tag && <Badge tone={vis.badgeTone}>{vis.tag}</Badge>}
                           {item.displayUnit === 'USC' && <Badge tone="cyan">USC</Badge>}
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-stone-500 dark:text-[#98968F]">
                           {item.description}
                         </p>
                       </div>
@@ -223,38 +223,38 @@ export default function NewAccountPage() {
                     <div
                       className={`h-6 w-6 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                         active
-                          ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm shadow-emerald-500/30'
-                          : 'border-slate-300 dark:border-slate-600'
+                          ? 'bg-[#9A8050] border-[#9A8050] text-[#FAF9F6]'
+                          : 'border-stone-300 dark:border-white/[0.18]'
                       }`}
                     >
                       {active && <Check className="w-3.5 h-3.5" />}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4 mt-4 pt-3.5 pl-1 border-t border-slate-100 dark:border-slate-800 text-xs">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-3.5 pl-1 border-t border-stone-200/80 dark:border-white/[0.06] text-xs">
                     <div>
-                      <p className="text-slate-500 dark:text-slate-400">Min deposit</p>
-                      <p className="font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                      <p className="text-stone-500 dark:text-[#98968F]">Min deposit</p>
+                      <p className="font-bold text-stone-900 dark:text-[#F1F0EC] mt-0.5 tabular-nums">
                         {formatUsdCents(item.minDepositCents)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-500 dark:text-slate-400">Commission</p>
+                      <p className="text-stone-500 dark:text-[#98968F]">Commission</p>
                       <p
                         className={`font-bold mt-0.5 tabular-nums ${
                           item.commissionPerLotCents === 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-slate-900 dark:text-white'
+                            ? 'text-[#347D5F] dark:text-[#6AB896]'
+                            : 'text-stone-900 dark:text-[#F1F0EC]'
                         }`}
                       >
                         {item.commissionPerLotCents === 0
-                          ? 'No commission'
+                          ? 'Zero'
                           : `${formatUsdCents(item.commissionPerLotCents)} / lot`}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-500 dark:text-slate-400">Max leverage</p>
-                      <p className="font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                      <p className="text-stone-500 dark:text-[#98968F]">Max leverage</p>
+                      <p className="font-bold text-stone-900 dark:text-[#F1F0EC] mt-0.5 tabular-nums">
                         1:{item.maxLeverage}
                       </p>
                     </div>
@@ -265,24 +265,24 @@ export default function NewAccountPage() {
           </div>
 
           <div className="flex justify-end">
-            <Button variant="primary" size="lg" onClick={() => setStep(2)}>
+            <Button variant="primary" size="lg" className="w-full sm:w-auto min-h-[44px]" onClick={() => setStep(2)}>
               Continue to Configuration
               <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
         </div>
       ) : (
-        <Card className="p-6">
+        <Card className="p-5 sm:p-6">
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200/80 dark:border-white/[0.06]">
               <div className="flex items-center gap-3">
                 <IconBadge tone={selectedVisual.tone} size="md">
                   {selectedVisual.icon}
                 </IconBadge>
                 <div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Selected account tier</p>
+                  <p className="text-xs text-stone-500 dark:text-[#98968F]">Selected account tier</p>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    <p className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC]">
                       {spec.name}
                     </p>
                     <Badge tone={selectedVisual.badgeTone}>{spec.group}</Badge>
@@ -295,7 +295,7 @@ export default function NewAccountPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-2">
                 Account mode
               </label>
               <div className="flex flex-wrap items-center gap-3">
@@ -307,20 +307,20 @@ export default function NewAccountPage() {
                     { label: 'Real (Live)', value: 'REAL' },
                   ]}
                 />
-                <Badge tone={mode === 'REAL' ? 'green' : 'blue'}>
+                <Badge tone={mode === 'REAL' ? 'green' : 'amber'}>
                   {mode === 'REAL' ? 'Live market execution' : 'Risk-free practice'}
                 </Badge>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
                 Max leverage
               </label>
               <select
                 value={leverage}
                 onChange={(e) => setLeverage(Number(e.target.value))}
-                className="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full h-11 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] px-3.5 text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
               >
                 {LEVERAGE_OPTIONS.map((lev) => (
                   <option key={lev} value={lev}>
@@ -332,7 +332,7 @@ export default function NewAccountPage() {
 
             {mode === 'DEMO' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
                   Starting balance (USD)
                 </label>
                 <input
@@ -342,7 +342,7 @@ export default function NewAccountPage() {
                   step="1"
                   value={startingBalanceUsd}
                   onChange={(e) => setStartingBalanceUsd(e.target.value)}
-                  className="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                  className="w-full h-11 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] px-3.5 text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                   required
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
@@ -351,7 +351,7 @@ export default function NewAccountPage() {
                       key={preset}
                       type="button"
                       onClick={() => setStartingBalanceUsd(String(preset))}
-                      className="px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 border border-blue-500/20 transition-colors"
+                      className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#9A8050]/12 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050]/20 border border-[#9A8050]/25 transition-colors"
                     >
                       ${preset.toLocaleString()}
                     </button>
@@ -361,7 +361,7 @@ export default function NewAccountPage() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F] mb-1.5">
                 Nickname (optional)
               </label>
               <input
@@ -370,23 +370,26 @@ export default function NewAccountPage() {
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 placeholder="e.g. Swing Majors"
-                className="w-full h-10 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                className="w-full h-11 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] px-3.5 text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
               />
             </div>
 
             {error && (
-              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>
+              <div className="rounded-xl border border-[#C9626A]/35 bg-[#C9626A]/10 px-3.5 py-2.5 text-xs font-medium text-[#A1454D] dark:text-[#D98289]">
+                {error}
+              </div>
             )}
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <Button variant="outline" size="md" onClick={() => setStep(1)}>
                 <ArrowLeft className="w-4 h-4" />
                 Back
               </Button>
               <Button
                 type="submit"
-                variant={mode === 'REAL' ? 'primary' : 'blue'}
+                variant="primary"
                 size="lg"
+                className="min-h-[44px]"
                 disabled={submitting}
               >
                 <Sparkles className="w-4 h-4" />

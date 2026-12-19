@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowDownCircle,
   ArrowRight,
@@ -16,6 +17,8 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
+import { formatPrice } from '@/lib/money';
+import { LEVERAGE_OPTIONS } from '@/lib/types';
 import { Button, Drawer } from '@/components/ui/AppleUI';
 
 interface PositionView {
@@ -119,16 +122,21 @@ function formatQuotePrice(price: number, digits?: number) {
 }
 
 export default function AccountsDashboardPage() {
+  const router = useRouter();
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
+  const [referralCount, setReferralCount] = useState<number>(0);
   const [hideBalance, setHideBalance] = useState(false);
   const [watchlistFilter, setWatchlistFilter] = useState('Popular');
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [topUpBusy, setTopUpBusy] = useState(false);
+  const [leverageBusy, setLeverageBusy] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [newLeverage, setNewLeverage] = useState(100);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const loadData = async () => {
     try {
@@ -140,12 +148,8 @@ export default function AccountsDashboardPage() {
       const activeList = allAccs.filter((a) => a.status === 'ACTIVE');
       const finalList = activeList.length > 0 ? activeList : allAccs;
       setAccounts(finalList);
+      setSelectedIdx((idx) => (idx >= finalList.length ? 0 : idx));
       setQuotes(qRes.quotes || []);
-
-      const activeAcc = finalList[selectedIdx] || finalList[0];
-      if (activeAcc) {
-        setNewLeverage(activeAcc.leverage || 100);
-      }
     } catch {
       /* ignore transient poll error */
     } finally {
@@ -155,12 +159,23 @@ export default function AccountsDashboardPage() {
 
   useEffect(() => {
     void loadData();
+    apiFetch<{ referralCount?: number }>('/api/partnership')
+      .then((res) => setReferralCount(res.referralCount ?? 0))
+      .catch(() => {});
     const t = setInterval(() => void loadData(), 5000);
     return () => clearInterval(t);
-  }, [selectedIdx]);
+  }, []);
 
   const activeAccount = accounts[selectedIdx] || accounts[0] || null;
   const positions = activeAccount?.metrics?.positions || [];
+
+  const openDetailsDrawer = () => {
+    if (!activeAccount) return;
+    setNewLeverage(activeAccount.leverage || 100);
+    setActionError(null);
+    setActionNotice(null);
+    setDetailsOpen(true);
+  };
 
   const watchlistItems = useMemo(() => {
     if (watchlistFilter === 'Popular') {
@@ -182,19 +197,27 @@ export default function AccountsDashboardPage() {
   }, [quotes]);
 
   const handleCycleAccount = () => {
-    if (accounts.length <= 1) return;
+    if (accounts.length <= 1) {
+      router.push('/pa/new-account');
+      return;
+    }
     setSelectedIdx((idx) => (idx + 1) % accounts.length);
   };
 
   const handleTopUpDemo = async () => {
     if (!activeAccount || activeAccount.mode !== 'DEMO') return;
     setTopUpBusy(true);
+    setActionError(null);
+    setActionNotice(null);
     try {
       await apiFetch(`/api/accounts/${activeAccount.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ topUpDemoUsd: 10000 }),
       });
       await loadData();
+      setActionNotice('Added $10,000 virtual funds to your demo account.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to top up demo account.');
     } finally {
       setTopUpBusy(false);
     }
@@ -202,19 +225,34 @@ export default function AccountsDashboardPage() {
 
   const handleUpdateLeverage = async () => {
     if (!activeAccount) return;
-    await apiFetch(`/api/accounts/${activeAccount.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ leverage: newLeverage }),
-    });
-    setDetailsOpen(false);
-    await loadData();
+    setLeverageBusy(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      await apiFetch(`/api/accounts/${activeAccount.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ leverage: newLeverage }),
+      });
+      await loadData();
+      setDetailsOpen(false);
+      setActionNotice(`Leverage updated to 1:${newLeverage}.`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update leverage.');
+    } finally {
+      setLeverageBusy(false);
+    }
   };
 
   const handleClosePosition = async (posId: string) => {
     setClosingId(posId);
+    setActionError(null);
+    setActionNotice(null);
     try {
       await apiFetch(`/api/trading/positions/${posId}`, { method: 'DELETE' });
       await loadData();
+      setActionNotice('Position closed at market price.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to close position.');
     } finally {
       setClosingId(null);
     }
@@ -233,14 +271,14 @@ export default function AccountsDashboardPage() {
       {/* Main Left Workspace */}
       <div className="space-y-6 min-w-0">
         {/* Header Row */}
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
             My Accounts
           </h1>
           <Link href="/pa/new-account">
             <button
               type="button"
-              className="px-4 py-2 rounded-lg goltree-gold-btn text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-4 py-2 min-h-[40px] rounded-xl goltree-gold-btn text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Open account</span>
@@ -248,30 +286,42 @@ export default function AccountsDashboardPage() {
           </Link>
         </div>
 
+        {actionError && (
+          <div className="rounded-xl border border-[#C9626A]/35 bg-[#C9626A]/10 px-4 py-3 text-xs font-medium text-[#A1454D] dark:text-[#D98289]">
+            {actionError}
+          </div>
+        )}
+        {actionNotice && (
+          <div className="rounded-xl border border-[#4DA37E]/35 bg-[#4DA37E]/10 px-4 py-3 text-xs font-medium text-[#347D5F] dark:text-[#6AB896]">
+            {actionNotice}
+          </div>
+        )}
+
         {/* Account Hero Gold Card + Account Details Card */}
         {loading && !activeAccount ? (
-          <div className="h-56 rounded-2xl bg-zinc-200 dark:bg-[#111114] animate-pulse" />
+          <div className="h-56 rounded-2xl bg-stone-200 dark:bg-[#141418] animate-pulse" />
         ) : activeAccount ? (
           <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-4">
             {/* Left Column: Gold Card + 3 Action Pills */}
-            <div className="space-y-3">
-              <div className="goltree-gold-card rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/25 border border-white/25 text-xs font-semibold">
-                    <span className="h-4 w-4 rounded-full bg-blue-700 text-[8px] font-bold flex items-center justify-center">
+            <div className="space-y-3 min-w-0">
+              <div className="goltree-gold-card rounded-2xl p-4 sm:p-6 text-white relative overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/25 border border-white/25 text-xs font-semibold">
+                    <span className="h-4 w-4 rounded-full bg-[#3A5A8C] text-[8px] font-bold flex items-center justify-center">
                       US
                     </span>
                     <span>{activeAccount.currency || 'USD'}</span>
                   </span>
 
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-white/80">Account Number</span>
+                  <div className="flex items-center gap-1.5 sm:gap-2 text-xs">
+                    <span className="hidden sm:inline text-white/80">Account</span>
                     <span className="font-bold font-mono">#{activeAccount.number}</span>
                     <button
                       type="button"
                       onClick={handleCycleAccount}
                       title={accounts.length > 1 ? 'Switch trading account' : 'Open new account'}
-                      className="h-7 w-7 rounded-full bg-white text-zinc-950 flex items-center justify-center hover:scale-105 transition-transform shadow-sm"
+                      aria-label={accounts.length > 1 ? 'Switch trading account' : 'Open new account'}
+                      className="h-7 w-7 rounded-full bg-[#FAF9F7] text-[#141418] flex items-center justify-center hover:scale-105 transition-transform shadow-sm shrink-0"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -279,7 +329,7 @@ export default function AccountsDashboardPage() {
                 </div>
 
                 {/* Badges */}
-                <div className="flex items-center gap-1.5 mt-7">
+                <div className="flex flex-wrap items-center gap-1.5 mt-6 sm:mt-7">
                   <span className="px-2 py-0.5 rounded bg-white/20 text-[10px] font-bold uppercase tracking-wide">
                     {activeAccount.mode}
                   </span>
@@ -293,24 +343,24 @@ export default function AccountsDashboardPage() {
 
                 {/* Big Balance */}
                 <div className="flex items-center gap-3 mt-2">
-                  <div className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">
+                  <div className="text-2xl sm:text-4xl font-extrabold tracking-tight tabular-nums break-all">
                     {formatUsdCents(equityCents, { hide: hideBalance })}
                   </div>
                   <button
                     type="button"
                     onClick={() => setHideBalance((h) => !h)}
-                    className="text-white/75 hover:text-white transition-colors"
+                    className="text-white/75 hover:text-white transition-colors shrink-0 p-1"
                     aria-label="Toggle balance visibility"
                   >
                     {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
 
-                <div className="mt-2 text-xs flex items-center gap-2">
+                <div className="mt-2 text-xs flex flex-wrap items-center gap-2">
                   <span className="text-white/80">Floating P/L</span>
                   <span
                     className={`font-bold tabular-nums ${
-                      floatingCents >= 0 ? 'text-emerald-300' : 'text-rose-200'
+                      floatingCents >= 0 ? 'text-emerald-200' : 'text-rose-200'
                     }`}
                   >
                     {floatingCents >= 0 ? '+' : ''}
@@ -320,32 +370,34 @@ export default function AccountsDashboardPage() {
               </div>
 
               {/* 3 Pill Action Buttons directly below Gold Card */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                 <Link
                   href={`/webtrading?accountId=${activeAccount.id}`}
-                  className="h-11 rounded-full goltree-gold-btn flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold"
+                  className="h-11 px-2 rounded-full goltree-gold-btn flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold"
                 >
-                  <span className="h-6 w-6 rounded-full bg-white text-zinc-950 flex items-center justify-center">
+                  <span className="hidden sm:flex h-6 w-6 rounded-full bg-[#FAF9F7] text-[#141418] items-center justify-center shrink-0">
                     <CandlestickChart className="w-3.5 h-3.5" />
                   </span>
+                  <CandlestickChart className="w-4 h-4 sm:hidden shrink-0" />
                   <span>Trade</span>
                 </Link>
 
                 <Link
                   href="/pa/payments/deposit"
-                  className="h-11 rounded-full bg-[#EAE7E0] text-[#181715] hover:bg-[#DFDBD2] flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold border border-stone-300/60 dark:border-transparent transition-colors"
+                  className="h-11 px-2 rounded-full bg-[#EAE7E0] text-[#181715] hover:bg-[#DFDBD2] flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold border border-stone-300/60 dark:border-transparent transition-colors"
                 >
-                  <ArrowDownCircle className="w-5 h-5 text-[#181715]" />
+                  <ArrowDownCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#181715] shrink-0" />
                   <span>Deposit</span>
                 </Link>
 
                 <Link
                   href="/pa/payments/withdrawal"
-                  className="h-11 rounded-full bg-stone-200/75 dark:bg-[#16161B] hover:bg-stone-300/75 dark:hover:bg-[#1E1E25] text-stone-900 dark:text-[#F1F0EC] border border-stone-300 dark:border-white/[0.11] flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-colors"
+                  className="h-11 px-2 rounded-full bg-stone-200/75 dark:bg-[#16161B] hover:bg-stone-300/75 dark:hover:bg-[#1E1E25] text-stone-900 dark:text-[#F1F0EC] border border-stone-300 dark:border-white/[0.11] flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold transition-colors"
                 >
-                  <span className="h-6 w-6 rounded-full bg-zinc-300 dark:bg-white/15 flex items-center justify-center">
+                  <span className="hidden sm:flex h-6 w-6 rounded-full bg-stone-300 dark:bg-white/15 items-center justify-center shrink-0">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
+                  <ArrowUpRight className="w-4 h-4 sm:hidden shrink-0" />
                   <span>Withdraw</span>
                 </Link>
               </div>
@@ -358,10 +410,10 @@ export default function AccountsDashboardPage() {
                       key={acc.id}
                       type="button"
                       onClick={() => setSelectedIdx(i)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
                         i === selectedIdx
-                          ? 'border-[#C9972C] bg-[#C9972C]/15 text-[#E2B95B]'
-                          : 'border-zinc-200 dark:border-white/[0.08] text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                          ? 'border-[#9A8050] bg-[#9A8050]/15 text-[#9A8050] dark:text-[#C2A773]'
+                          : 'border-stone-300/80 dark:border-white/[0.08] text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-white'
                       }`}
                     >
                       {acc.mode} #{acc.number} ({formatUsdCents(acc.metrics?.equityCents ?? 0)})
@@ -375,11 +427,11 @@ export default function AccountsDashboardPage() {
             <div className="bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-semibold text-[#C2A773]">Account details</span>
+                  <span className="text-xs font-semibold text-[#9A8050] dark:text-[#C2A773]">Account details</span>
                   <button
                     type="button"
-                    onClick={() => setDetailsOpen(true)}
-                    className="h-7 w-7 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/[0.07] flex items-center justify-center text-zinc-400"
+                    onClick={openDetailsDrawer}
+                    className="h-8 w-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] flex items-center justify-center text-stone-500 dark:text-[#98968F]"
                     aria-label="Account settings"
                   >
                     <MoreVertical className="w-4 h-4" />
@@ -431,8 +483,8 @@ export default function AccountsDashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl p-8 text-center">
-            <p className="text-sm text-zinc-400 mb-4">You don&apos;t have an active trading account yet.</p>
+          <div className="bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl p-8 text-center">
+            <p className="text-sm text-stone-500 dark:text-[#98968F] mb-4">You don&apos;t have an active trading account yet.</p>
             <Link href="/pa/new-account">
               <Button>Open your first account</Button>
             </Link>
@@ -447,7 +499,7 @@ export default function AccountsDashboardPage() {
           >
             <div>
               <div className="text-sm font-bold">Refer a Friend</div>
-              <div className="text-xs text-white/75 mt-1">Invite a friend</div>
+              <div className="text-xs text-white/75 mt-1">Earn $3.00 per lot traded</div>
             </div>
             <UserPlus className="w-8 h-8 text-indigo-300/80" />
           </Link>
@@ -458,7 +510,9 @@ export default function AccountsDashboardPage() {
           >
             <div>
               <div className="text-sm font-bold">My Rewards</div>
-              <div className="text-xs text-white/75 mt-1">0 rewarded referrals</div>
+              <div className="text-xs text-white/75 mt-1">
+                {referralCount} {referralCount === 1 ? 'referred trader' : 'referred traders'}
+              </div>
             </div>
             <img src="/images/goltree-logo.png" alt="Rewards" className="h-10 w-10 object-contain opacity-90" />
           </Link>
@@ -467,48 +521,51 @@ export default function AccountsDashboardPage() {
         {/* Portfolio Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-zinc-900 dark:text-white">Portfolio</h2>
-            <span className="text-xs text-zinc-500">Live feed</span>
+            <h2 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC]">Portfolio</h2>
+            <span className="text-xs text-stone-500 dark:text-[#98968F]">Live feed</span>
           </div>
 
-          <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl overflow-hidden">
+          <div className="bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl overflow-hidden">
             {positions.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zinc-500">No open positions.</div>
+              <div className="py-12 text-center text-xs text-stone-500 dark:text-[#98968F]">No open positions.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+                <table className="w-full text-xs min-w-[560px]">
                   <thead>
-                    <tr className="border-b border-zinc-200 dark:border-white/[0.07] text-zinc-500 text-left">
+                    <tr className="border-b border-stone-200 dark:border-white/[0.07] text-stone-500 dark:text-[#98968F] text-left">
                       <th className="px-4 py-3 font-medium">Symbol</th>
                       <th className="px-4 py-3 font-medium">Side</th>
                       <th className="px-4 py-3 font-medium">Volume</th>
                       <th className="px-4 py-3 font-medium">Entry</th>
+                      <th className="px-4 py-3 font-medium">Current</th>
                       <th className="px-4 py-3 font-medium">P&amp;L</th>
                       <th className="px-4 py-3 text-right font-medium">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+                  <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
                     {positions.map((pos) => {
                       const pnl = pos.profitCents ?? 0;
+                      const digits = typeof pos.digits === 'number' ? pos.digits : 5;
                       return (
-                        <tr key={pos.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
+                        <tr key={pos.id} className="hover:bg-stone-100/70 dark:hover:bg-white/[0.02]">
                           <td className="px-4 py-3 font-bold">{pos.symbol}</td>
                           <td className="px-4 py-3">
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                 pos.side === 'BUY'
-                                  ? 'bg-emerald-500/15 text-emerald-400'
-                                  : 'bg-rose-500/15 text-rose-400'
+                                  ? 'bg-[#4DA37E]/15 text-[#347D5F] dark:text-[#6AB896]'
+                                  : 'bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289]'
                               }`}
                             >
                               {pos.side}
                             </span>
                           </td>
                           <td className="px-4 py-3 tabular-nums">{(pos.volume ?? 0).toFixed(2)}</td>
-                          <td className="px-4 py-3 tabular-nums">{pos.openPrice}</td>
+                          <td className="px-4 py-3 tabular-nums">{formatPrice(pos.openPrice, digits)}</td>
+                          <td className="px-4 py-3 tabular-nums">{formatPrice(pos.currentPrice, digits)}</td>
                           <td
                             className={`px-4 py-3 font-bold tabular-nums ${
-                              pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              pnl >= 0 ? 'text-[#347D5F] dark:text-[#6AB896]' : 'text-[#A1454D] dark:text-[#D98289]'
                             }`}
                           >
                             {pnl >= 0 ? '+' : ''}
@@ -519,7 +576,7 @@ export default function AccountsDashboardPage() {
                               type="button"
                               disabled={closingId === pos.id}
                               onClick={() => void handleClosePosition(pos.id)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-semibold"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289] hover:bg-[#C9626A]/25 font-semibold disabled:opacity-50"
                             >
                               {closingId === pos.id ? '...' : 'Close'}
                             </button>
@@ -597,7 +654,7 @@ export default function AccountsDashboardPage() {
 
         {/* Top Gainers */}
         <div className="space-y-2.5">
-          <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Top Gainers</h3>
+          <h3 className="text-xs font-bold text-stone-700 dark:text-[#ECEAE4]">Top Gainers</h3>
           <div className="grid grid-cols-2 gap-2.5">
             {topGainers.map((q) => {
               const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
@@ -605,19 +662,19 @@ export default function AccountsDashboardPage() {
                 <Link
                   key={q.symbol}
                   href={`/webtrading?symbol=${q.symbol}`}
-                  className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3 transition-colors"
+                  className="bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] hover:border-[#4DA37E]/50 rounded-2xl p-3 transition-colors min-w-0"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <AssetIconBadge symbol={q.symbol} category={q.category} />
                     <div className="min-w-0">
                       <div className="text-[11px] font-bold truncate">{q.symbol}</div>
-                      <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+                      <div className="text-[9.5px] text-stone-500 dark:text-[#98968F] truncate">{q.name}</div>
                     </div>
                   </div>
                   <MiniSparkline positive={true} />
-                  <div className="flex items-center justify-between text-[11px] tabular-nums">
-                    <span className="font-bold">{formatQuotePrice(q.bid, q.digits)}</span>
-                    <span className="text-emerald-400 font-semibold inline-flex items-center gap-0.5">
+                  <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] tabular-nums">
+                    <span className="font-bold truncate">{formatQuotePrice(q.bid, q.digits)}</span>
+                    <span className="text-[#347D5F] dark:text-[#6AB896] font-semibold inline-flex items-center gap-0.5 shrink-0">
                       <TrendingUp className="w-3 h-3" />
                       {Math.abs(chg).toFixed(2)}%
                     </span>
@@ -630,7 +687,7 @@ export default function AccountsDashboardPage() {
 
         {/* Top Losers */}
         <div className="space-y-2.5">
-          <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-200">Top Losers</h3>
+          <h3 className="text-xs font-bold text-stone-700 dark:text-[#ECEAE4]">Top Losers</h3>
           <div className="grid grid-cols-2 gap-2.5">
             {topLosers.map((q) => {
               const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
@@ -638,19 +695,19 @@ export default function AccountsDashboardPage() {
                 <Link
                   key={q.symbol}
                   href={`/webtrading?symbol=${q.symbol}`}
-                  className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] hover:border-rose-500/40 rounded-2xl p-3 transition-colors"
+                  className="bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] hover:border-[#C9626A]/50 rounded-2xl p-3 transition-colors min-w-0"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <AssetIconBadge symbol={q.symbol} category={q.category} />
                     <div className="min-w-0">
                       <div className="text-[11px] font-bold truncate">{q.symbol}</div>
-                      <div className="text-[9.5px] text-zinc-500 truncate">{q.name}</div>
+                      <div className="text-[9.5px] text-stone-500 dark:text-[#98968F] truncate">{q.name}</div>
                     </div>
                   </div>
                   <MiniSparkline positive={false} />
-                  <div className="flex items-center justify-between text-[11px] tabular-nums">
-                    <span className="font-bold">{formatQuotePrice(q.bid, q.digits)}</span>
-                    <span className="text-rose-400 font-semibold inline-flex items-center gap-0.5">
+                  <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] tabular-nums">
+                    <span className="font-bold truncate">{formatQuotePrice(q.bid, q.digits)}</span>
+                    <span className="text-[#A1454D] dark:text-[#D98289] font-semibold inline-flex items-center gap-0.5 shrink-0">
                       <TrendingDown className="w-3 h-3" />
                       {Math.abs(chg).toFixed(2)}%
                     </span>
@@ -662,25 +719,25 @@ export default function AccountsDashboardPage() {
         </div>
 
         {/* Global Markets */}
-        <div className="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.08] rounded-2xl p-4 space-y-3">
+        <div className="bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold">Global Markets</span>
-            <span className="text-[11px] text-zinc-500">Currency strength today</span>
+            <span className="text-[11px] text-stone-500 dark:text-[#98968F]">Currency strength today</span>
           </div>
           <div className="space-y-2">
             {[
-              { code: 'XAU', pct: 84, color: 'bg-[#C9972C]' },
-              { code: 'USD', pct: 72, color: 'bg-emerald-500' },
-              { code: 'EUR', pct: 58, color: 'bg-blue-500' },
-              { code: 'GBP', pct: 51, color: 'bg-violet-500' },
-              { code: 'JPY', pct: 34, color: 'bg-rose-500' },
+              { code: 'XAU', pct: 84, color: 'bg-[#9A8050]' },
+              { code: 'USD', pct: 72, color: 'bg-[#4DA37E]' },
+              { code: 'EUR', pct: 58, color: 'bg-[#6A8AB8]' },
+              { code: 'GBP', pct: 51, color: 'bg-[#8B78B5]' },
+              { code: 'JPY', pct: 34, color: 'bg-[#C9626A]' },
             ].map((c) => (
               <div key={c.code} className="flex items-center gap-2.5 text-[11px]">
-                <span className="w-8 font-bold text-zinc-400">{c.code}</span>
-                <div className="flex-1 h-1.5 rounded-full bg-zinc-200 dark:bg-white/[0.07] overflow-hidden">
+                <span className="w-8 font-bold text-stone-500 dark:text-[#98968F]">{c.code}</span>
+                <div className="flex-1 h-1.5 rounded-full bg-stone-200 dark:bg-white/[0.07] overflow-hidden">
                   <div className={`h-full rounded-full ${c.color}`} style={{ width: `${c.pct}%` }} />
                 </div>
-                <span className="w-7 text-right tabular-nums text-zinc-400">{c.pct}%</span>
+                <span className="w-7 text-right tabular-nums text-stone-500 dark:text-[#98968F]">{c.pct}%</span>
               </div>
             ))}
           </div>
@@ -697,28 +754,28 @@ export default function AccountsDashboardPage() {
         {activeAccount && (
           <div className="space-y-5 text-sm">
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-2">
+              <label className="block text-xs font-semibold text-stone-500 dark:text-[#98968F] mb-2">
                 Max Leverage
               </label>
               <select
                 value={newLeverage}
                 onChange={(e) => setNewLeverage(Number(e.target.value))}
-                className="w-full h-10 px-3 rounded-xl bg-zinc-100 dark:bg-[#16161B] border border-zinc-200 dark:border-white/[0.1]"
+                className="w-full h-11 px-3 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.1] text-stone-900 dark:text-[#F1F0EC]"
               >
-                {[50, 100, 200, 500, 1000, 2000].map((lev) => (
+                {LEVERAGE_OPTIONS.map((lev) => (
                   <option key={lev} value={lev}>
                     1:{lev}
                   </option>
                 ))}
               </select>
-              <Button onClick={handleUpdateLeverage} className="w-full mt-3">
-                Save Leverage
+              <Button disabled={leverageBusy} onClick={handleUpdateLeverage} className="w-full mt-3">
+                {leverageBusy ? 'Saving…' : 'Save Leverage'}
               </Button>
             </div>
 
             {activeAccount.mode === 'DEMO' && (
-              <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08]">
-                <div className="text-xs text-zinc-500 mb-2">
+              <div className="pt-4 border-t border-stone-200 dark:border-white/[0.08]">
+                <div className="text-xs text-stone-500 dark:text-[#98968F] mb-2">
                   Need more practice funds? Add $10,000 virtual equity instantly.
                 </div>
                 <Button
@@ -732,7 +789,7 @@ export default function AccountsDashboardPage() {
               </div>
             )}
 
-            <div className="pt-4 border-t border-zinc-200 dark:border-white/[0.08]">
+            <div className="pt-4 border-t border-stone-200 dark:border-white/[0.08]">
               <Link
                 href={`/webtrading?accountId=${activeAccount.id}`}
                 className="w-full py-2.5 rounded-xl goltree-gold-btn flex items-center justify-center gap-2 text-xs font-semibold"

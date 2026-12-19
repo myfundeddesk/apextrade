@@ -25,6 +25,13 @@ interface NewsArticle {
   category: string;
 }
 
+function safeFormatDate(raw: string) {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return formatDateTime(d);
+}
+
 function categoryStyle(cat: string): {
   tone: IconTone;
   badgeTone: 'blue' | 'green' | 'amber' | 'violet' | 'cyan';
@@ -112,20 +119,20 @@ export default function MarketNewsPage() {
           />
         </div>
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search headlines..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+            className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] text-xs text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
           />
         </div>
       </div>
 
       {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm font-medium text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
@@ -133,19 +140,19 @@ export default function MarketNewsPage() {
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="p-5 h-28 animate-pulse">
-              <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded mb-3" />
-              <div className="h-3 w-1/2 bg-slate-100 dark:bg-slate-800/70 rounded" />
+              <div className="h-4 w-3/4 bg-stone-200 dark:bg-[#1A1A20] rounded mb-3" />
+              <div className="h-3 w-1/2 bg-stone-200/70 dark:bg-[#1A1A20]/70 rounded" />
             </Card>
           ))}
         </div>
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center">
           <div className="flex justify-center mb-3">
-            <IconBadge tone="blue" size="lg">
+            <IconBadge tone="amber" size="lg">
               <Newspaper className="w-6 h-6" />
             </IconBadge>
           </div>
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-sm font-medium text-stone-500 dark:text-[#98968F]">
             No articles match your filter.
           </p>
         </Card>
@@ -168,15 +175,15 @@ export default function MarketNewsPage() {
                       <Badge tone={style.badgeTone}>{article.category}</Badge>
                       <Badge tone="neutral">{article.source}</Badge>
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {formatDateTime(article.pubDate)}
+                    <span className="text-xs text-stone-500 dark:text-[#98968F]">
+                      {safeFormatDate(article.pubDate)}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                  <h3 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC] leading-snug">
                     {article.title}
                   </h3>
                   {article.summary && (
-                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-stone-600 dark:text-[#98968F] line-clamp-2 leading-relaxed">
                       {article.summary}
                     </p>
                   )}
@@ -191,7 +198,7 @@ export default function MarketNewsPage() {
         open={Boolean(active)}
         onClose={() => setActive(null)}
         title={active?.source || 'Article'}
-        subtitle={active ? formatDateTime(active.pubDate) : undefined}
+        subtitle={active ? safeFormatDate(active.pubDate) : undefined}
       >
         {active && (
           <div className="space-y-5">

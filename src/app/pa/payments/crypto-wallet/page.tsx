@@ -91,14 +91,14 @@ export default function CryptoWalletPage() {
         (a) => a.mode === 'REAL' && a.status === 'ACTIVE'
       );
       setAccounts(realAccs);
-      if (realAccs.length > 0 && !targetId) setTargetId(realAccs[0].id);
+      setTargetId((prev) => prev || realAccs[0]?.id || '');
       setWalletCents(meRes.wallet?.balanceCents ?? 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load crypto wallet data.');
     } finally {
       setLoading(false);
     }
-  }, [targetId]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -163,12 +163,12 @@ export default function CryptoWalletPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader
         title="Crypto Wallet & Addresses"
         subtitle="Live crypto market rates and verified deposit addresses for your USD wallet."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href="/pa/payments/history">
               <Button variant="outline" size="sm">
                 History
@@ -183,135 +183,148 @@ export default function CryptoWalletPage() {
       />
 
       {error && (
-        <Card className="p-4 mb-6 border-[#FF3B30]/30">
-          <p className="text-sm text-[#D70015] dark:text-[#FF453A]">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
       {/* Funding Wallet Balance Strip */}
-      <Card className="p-5 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <Card className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative overflow-hidden">
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-zinc-900 dark:text-white">
+          <div className="h-10 w-10 rounded-full bg-[#9A8050]/15 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center shrink-0">
             <Wallet className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">USD Funding Wallet</p>
-            <p className="text-xl font-semibold text-zinc-900 dark:text-white tabular-nums">
+            <p className="text-xs text-stone-500 dark:text-[#98968F]">USD Funding Wallet</p>
+            <p className="text-xl font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums">
               {formatUsdCents(walletCents)}
             </p>
           </div>
         </div>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-xs text-stone-500 dark:text-[#98968F]">
           Crypto deposits are credited in USD at confirmation.
         </p>
       </Card>
 
       {/* Live Crypto Quotes */}
       {quotes.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-3">
+        <div>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-[#98968F] mb-3">
             Live Crypto Markets
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {quotes.map((q) => (
-              <Card key={q.symbol} className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-                    {q.symbol}
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{q.name}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-white tabular-nums">
-                    ${q.mid.toFixed(q.digits)}
-                  </p>
-                  <Badge tone={q.changePct >= 0 ? 'green' : 'red'}>
-                    {q.changePct >= 0 ? '+' : ''}
-                    {q.changePct.toFixed(2)}%
-                  </Badge>
-                </div>
-              </Card>
-            ))}
+            {quotes.map((q) => {
+              const digits = typeof q.digits === 'number' ? q.digits : 2;
+              const mid = Number.isFinite(q.mid) ? q.mid : 0;
+              const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
+              return (
+                <Card key={q.symbol} className="p-4 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-stone-900 dark:text-[#F1F0EC] truncate">
+                      {q.symbol}
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-[#98968F] truncate">{q.name}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-semibold text-stone-900 dark:text-[#F1F0EC] tabular-nums">
+                      ${mid.toFixed(digits)}
+                    </p>
+                    <Badge tone={chg >= 0 ? 'green' : 'red'}>
+                      {chg >= 0 ? '+' : ''}
+                      {chg.toFixed(2)}%
+                    </Badge>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* Deposit Addresses */}
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-3">
-        Deposit Addresses
-      </h2>
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="p-5 h-28 animate-pulse">
-              <div className="h-4 w-40 bg-black/[0.06] dark:bg-white/[0.08] rounded mb-3" />
-              <div className="h-3 w-72 bg-black/[0.04] dark:bg-white/[0.05] rounded" />
-            </Card>
-          ))}
-        </div>
-      ) : methods.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-          No crypto deposit addresses are currently configured.
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {methods.map((m) => {
-            const addr = m.receiveDetails?.address || 'Not configured';
-            const network = m.receiveDetails?.network || m.id;
-            return (
-              <Card key={m.id} className="p-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
-                        {TX_METHOD_LABEL[m.id] || m.name}
-                      </h3>
-                      <Badge tone="neutral">{network}</Badge>
-                      <Badge tone={m.feePercent === 0 ? 'green' : 'neutral'}>
-                        {m.feePercent === 0 ? '0% Fee' : `${m.feePercent}% Fee`}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Min {formatUsdCents(m.minCents)} · Max {formatUsdCents(m.maxCents)} ·{' '}
-                      {m.processingTime}
-                    </p>
-                    <div className="flex items-center gap-2 pt-1">
-                      <code className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-zinc-900 dark:text-white truncate max-w-md">
-                        {addr}
-                      </code>
-                      {m.receiveDetails?.address && (
-                        <button
-                          type="button"
-                          onClick={() => copyAddress(m.id, addr)}
-                          className="p-1.5 rounded-lg hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-zinc-500"
-                          title="Copy address"
-                        >
-                          {copiedId === m.id ? (
-                            <Check className="w-4 h-4 text-[#34C759]" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                        </button>
+      <div>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-[#98968F] mb-3">
+          Deposit Addresses
+        </h2>
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="p-5 h-28 animate-pulse">
+                <div className="h-4 w-40 bg-stone-200 dark:bg-[#1A1A20] rounded mb-3" />
+                <div className="h-3 w-72 bg-stone-200/70 dark:bg-[#1A1A20]/70 rounded" />
+              </Card>
+            ))}
+          </div>
+        ) : methods.length === 0 ? (
+          <Card className="p-10 text-center text-sm text-stone-500 dark:text-[#98968F]">
+            No crypto deposit addresses are currently configured.
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {methods.map((m) => {
+              const addr = m.receiveDetails?.address || 'Not configured';
+              const network = m.receiveDetails?.network || m.id;
+              return (
+                <Card key={m.id} className="p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-stone-900 dark:text-[#F1F0EC]">
+                          {TX_METHOD_LABEL[m.id] || m.name}
+                        </h3>
+                        <Badge tone="neutral">{network}</Badge>
+                        <Badge tone={m.feePercent === 0 ? 'green' : 'amber'}>
+                          {m.feePercent === 0 ? '0% Fee' : `${m.feePercent}% Fee`}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-stone-500 dark:text-[#98968F]">
+                        Min {formatUsdCents(m.minCents)} · Max {formatUsdCents(m.maxCents)} ·{' '}
+                        {m.processingTime}
+                      </p>
+                      <div className="flex items-center gap-2 pt-1 min-w-0">
+                        <code className="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] text-stone-900 dark:text-[#F1F0EC] break-all sm:truncate min-w-0">
+                          {addr}
+                        </code>
+                        {m.receiveDetails?.address && (
+                          <button
+                            type="button"
+                            onClick={() => copyAddress(m.id, addr)}
+                            className="p-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.08] text-stone-500 dark:text-[#98968F] shrink-0"
+                            title="Copy address"
+                          >
+                            {copiedId === m.id ? (
+                              <Check className="w-4 h-4 text-[#4DA37E]" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      {m.instructions && (
+                        <p className="text-[11px] text-stone-500 dark:text-[#98968F] pt-0.5">
+                          {m.instructions}
+                        </p>
                       )}
                     </div>
-                  </div>
 
-                  <div className="shrink-0">
-                    <Button
-                      size="sm"
-                      disabled={!m.depositEnabled}
-                      onClick={() => openQuickDeposit(m)}
-                    >
-                      <ArrowDownLeft className="w-3.5 h-3.5" />
-                      Quick Deposit
-                    </Button>
+                    <div className="shrink-0">
+                      <Button
+                        size="sm"
+                        disabled={!m.depositEnabled}
+                        onClick={() => openQuickDeposit(m)}
+                      >
+                        <ArrowDownLeft className="w-3.5 h-3.5" />
+                        Quick Deposit
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Quick Deposit Modal */}
       <Modal
@@ -326,13 +339,13 @@ export default function CryptoWalletPage() {
         {modalMethod && (
           <form onSubmit={handleDeposit} className="space-y-4">
             {successRef && (
-              <div className="p-3.5 rounded-xl bg-[#34C759]/10 border border-[#34C759]/25 space-y-1.5">
-                <p className="text-sm font-semibold text-[#248A3D] dark:text-[#30D158]">
+              <div className="p-3.5 rounded-xl bg-[#4DA37E]/10 border border-[#4DA37E]/30 space-y-1.5">
+                <p className="text-sm font-semibold text-[#347D5F] dark:text-[#6AB896]">
                   Deposit Submitted ({successRef})
                 </p>
                 <Link
                   href="/pa/payments/history"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-zinc-900 dark:text-white underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-stone-900 dark:text-[#F1F0EC] underline"
                 >
                   View in Transaction History <ExternalLink className="w-3 h-3" />
                 </Link>
@@ -340,30 +353,36 @@ export default function CryptoWalletPage() {
             )}
 
             {formError && (
-              <div className="p-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/25 text-xs text-[#D70015] dark:text-[#FF453A]">
+              <div className="p-3 rounded-xl bg-[#C9626A]/10 border border-[#C9626A]/30 text-xs text-[#A1454D] dark:text-[#D98289]">
                 {formError}
               </div>
             )}
 
-            {modalMethod.receiveDetails?.address && (
-              <div className="p-3.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] space-y-1">
-                <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                  Send to ({modalMethod.receiveDetails.network || modalMethod.name})
-                </p>
-                <p className="text-xs font-mono text-zinc-900 dark:text-white break-all">
-                  {modalMethod.receiveDetails.address}
-                </p>
+            {modalMethod.receiveDetails && Object.keys(modalMethod.receiveDetails).length > 0 && (
+              <div className="p-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/70 dark:border-white/[0.08] space-y-1.5">
+                {Object.entries(modalMethod.receiveDetails)
+                  .filter(([, v]) => v != null && String(v).trim() !== '')
+                  .map(([k, v]) => (
+                    <div key={k} className="text-xs">
+                      <span className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] capitalize">
+                        {k.replace(/([A-Z])/g, ' $1').trim()}:{' '}
+                      </span>
+                      <span className="font-mono text-stone-900 dark:text-[#F1F0EC] break-all">
+                        {String(v)}
+                      </span>
+                    </div>
+                  ))}
               </div>
             )}
 
             {modalMethod.instructions && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-stone-500 dark:text-[#98968F] leading-relaxed">
                 {modalMethod.instructions}
               </p>
             )}
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F]">
                 Credit To
               </label>
               <select
@@ -376,7 +395,7 @@ export default function CryptoWalletPage() {
                     setTargetId(e.target.value);
                   }
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white focus:outline-none"
+                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.1] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
               >
                 <option value="WALLET">
                   Funding Wallet ({formatUsdCents(walletCents)})
@@ -390,7 +409,7 @@ export default function CryptoWalletPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F]">
                 Amount (USD equivalent)
               </label>
               <input
@@ -400,13 +419,13 @@ export default function CryptoWalletPage() {
                 max={modalMethod.maxCents / 100}
                 value={amountUsd}
                 onChange={(e) => setAmountUsd(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none"
+                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.1] text-sm text-stone-900 dark:text-[#F1F0EC] tabular-nums focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <label className="block text-xs font-medium text-stone-600 dark:text-[#98968F]">
                 Transaction Hash *
               </label>
               <input
@@ -415,7 +434,7 @@ export default function CryptoWalletPage() {
                 onChange={(e) => setExternalRef(e.target.value)}
                 placeholder="Paste blockchain TxID / hash"
                 maxLength={160}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] border border-black/[0.08] dark:border-white/[0.1] text-sm text-zinc-900 dark:text-white font-mono focus:outline-none"
+                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.1] text-sm text-stone-900 dark:text-[#F1F0EC] font-mono focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                 required
               />
             </div>

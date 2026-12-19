@@ -24,7 +24,9 @@ interface TxRow {
   method: string;
   amountCents: number;
   fromType: string | null;
+  fromId?: string | null;
   toType: string | null;
+  toId?: string | null;
   createdAt: string;
 }
 
@@ -41,6 +43,7 @@ function statusTone(status: string): 'green' | 'amber' | 'red' | 'neutral' {
 }
 
 export default function FundingWalletPage() {
+  const [userId, setUserId] = useState<string | null>(null);
   const [balanceCents, setBalanceCents] = useState(0);
   const [currency, setCurrency] = useState('USD');
   const [transactions, setTransactions] = useState<TxRow[]>([]);
@@ -56,6 +59,7 @@ export default function FundingWalletPage() {
         apiFetch<MeResponse>('/api/auth/me'),
         apiFetch<{ transactions: TxRow[] }>('/api/payments/transactions'),
       ]);
+      setUserId(meRes.user?.id ?? null);
       setBalanceCents(meRes.wallet?.balanceCents ?? 0);
       setCurrency(meRes.wallet?.currency ?? 'USD');
       const walletTxs = (txRes.transactions || []).filter(
@@ -94,25 +98,25 @@ export default function FundingWalletPage() {
 
       {/* Balance Card */}
       <Card className="p-6 relative overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500" />
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
           <div className="flex items-start gap-4">
             <IconBadge tone="amber" size="lg">
               <Wallet className="w-6 h-6" />
             </IconBadge>
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-xs font-semibold text-stone-500 dark:text-[#98968F]">
                 <span>Available Balance ({currency})</span>
                 <button
                   type="button"
                   onClick={() => setHideBalance((v) => !v)}
-                  className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                  className="p-1 rounded-full hover:bg-stone-200/70 dark:hover:bg-white/[0.08] text-stone-600 dark:text-[#C4C1B8] transition-colors"
                   title={hideBalance ? 'Show balance' : 'Hide balance'}
                 >
                   {hideBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 </button>
               </div>
-              <p className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white mt-1.5 tabular-nums">
+              <p className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC] mt-1.5 tabular-nums">
                 {loading ? '—' : formatUsdCents(balanceCents, { hide: hideBalance })}
               </p>
             </div>
@@ -126,11 +130,7 @@ export default function FundingWalletPage() {
               </Button>
             </Link>
             <Link href="/pa/payments/withdrawal">
-              <Button
-                variant="outline"
-                size="sm"
-                className="hover:!border-rose-500/60 hover:!bg-rose-500/5 hover:!text-rose-600 dark:hover:!text-rose-400"
-              >
+              <Button variant="outline" size="sm">
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 Withdraw
               </Button>
@@ -147,35 +147,40 @@ export default function FundingWalletPage() {
 
       {/* Recent Wallet Activity */}
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+        <h2 className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC]">
           Recent Wallet Activity
         </h2>
         <Link
           href="/pa/payments/history"
-          className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+          className="text-xs font-semibold text-[#9A8050] dark:text-[#C2A773] hover:underline"
         >
           View all →
         </Link>
       </div>
 
-      <Card className="divide-y divide-slate-100 dark:divide-slate-800/80 overflow-hidden">
+      <Card className="divide-y divide-stone-200/70 dark:divide-white/[0.06] overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-8 text-center text-sm text-stone-500 dark:text-[#98968F]">
             Loading wallet activity...
           </div>
         ) : transactions.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-stone-500 dark:text-[#98968F]">
               No wallet transactions yet.
             </p>
           </div>
         ) : (
           transactions.map((tx) => {
-            const isInbound = tx.toType === 'WALLET';
+            const isOutboundUserTransfer =
+              tx.type === 'TRANSFER' &&
+              tx.fromType === 'WALLET' &&
+              tx.toType === 'WALLET' &&
+              Boolean(userId && tx.toId && tx.toId !== userId);
+            const isInbound = tx.toType === 'WALLET' && !isOutboundUserTransfer;
             return (
               <div
                 key={tx.id}
-                className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                className="p-4 flex items-center justify-between gap-4 hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <IconBadge tone={isInbound ? 'emerald' : 'rose'} size="sm">
@@ -187,12 +192,12 @@ export default function FundingWalletPage() {
                   </IconBadge>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                      <span className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
                         {TX_METHOD_LABEL[tx.method] || tx.method}
                       </span>
                       <Badge tone={statusTone(tx.status)}>{tx.status}</Badge>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <p className="text-xs text-stone-500 dark:text-[#98968F] mt-0.5 truncate">
                       <span className="font-mono">{tx.reference}</span> ·{' '}
                       {formatDateTime(tx.createdAt)}
                     </p>
@@ -202,14 +207,14 @@ export default function FundingWalletPage() {
                   <p
                     className={`text-sm font-bold tabular-nums ${
                       isInbound
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-rose-600 dark:text-rose-400'
+                        ? 'text-[#347D5F] dark:text-[#6AB896]'
+                        : 'text-[#A1454D] dark:text-[#D98289]'
                     }`}
                   >
                     {isInbound ? '+' : '-'}
                     {formatUsdCents(tx.amountCents)}
                   </p>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F]">
                     {tx.type}
                   </p>
                 </div>

@@ -79,7 +79,8 @@ interface PendingOrderItem {
   side: Side;
   orderType: OrderType;
   volume: number;
-  targetPrice: number;
+  price?: number;
+  targetPrice?: number;
   stopLoss: number | null;
   takeProfit: number | null;
   createdAt: string;
@@ -120,10 +121,10 @@ export default function OrdersHistoryPage() {
           pendingOrders: PendingOrderItem[];
         }>('/api/trading/orders'),
       ]);
-      setAccounts(accRes.accounts);
-      setOpenPositions(ordRes.openPositions);
-      setClosedPositions(ordRes.closedPositions);
-      setPendingOrders(ordRes.pendingOrders);
+      setAccounts(accRes.accounts || []);
+      setOpenPositions(ordRes.openPositions || []);
+      setClosedPositions(ordRes.closedPositions || []);
+      setPendingOrders(ordRes.pendingOrders || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load orders.');
     } finally {
@@ -170,14 +171,14 @@ export default function OrdersHistoryPage() {
   const realizedNetCents = useMemo(
     () =>
       filteredClosed.reduce(
-        (sum, p) => sum + p.profitCents + p.commissionCents + p.swapCents,
+        (sum, p) => sum + (p.profitCents ?? 0) + (p.commissionCents ?? 0) + (p.swapCents ?? 0),
         0
       ),
     [filteredClosed]
   );
 
   const floatingNetCents = useMemo(
-    () => filteredOpen.reduce((sum, p) => sum + p.profitCents, 0),
+    () => filteredOpen.reduce((sum, p) => sum + (p.profitCents ?? 0), 0),
     [filteredOpen]
   );
 
@@ -281,7 +282,7 @@ export default function OrdersHistoryPage() {
         o.orderType,
         o.side,
         o.volume,
-        o.targetPrice,
+        o.price ?? o.targetPrice ?? '',
         o.stopLoss,
         o.takeProfit,
         o.createdAt,
@@ -330,18 +331,18 @@ export default function OrdersHistoryPage() {
 
       {/* Quick KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <Card className="p-4 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
               Realized P/L
             </p>
             <p
-              className={`text-lg font-bold tabular-nums mt-0.5 ${
+              className={`text-base sm:text-lg font-bold tabular-nums mt-0.5 truncate ${
                 realizedNetCents > 0
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-[#347D5F] dark:text-[#6AB896]'
                   : realizedNetCents < 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-slate-900 dark:text-white'
+                  ? 'text-[#A1454D] dark:text-[#D98289]'
+                  : 'text-stone-900 dark:text-[#F1F0EC]'
               }`}
             >
               {loading ? '—' : formatUsdCents(realizedNetCents, { sign: true })}
@@ -352,32 +353,32 @@ export default function OrdersHistoryPage() {
           </IconBadge>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <Card className="p-4 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
               Open Positions
             </p>
-            <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+            <p className="text-base sm:text-lg font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums mt-0.5">
               {loading ? '—' : filteredOpen.length}
             </p>
           </div>
-          <IconBadge tone="violet" size="sm">
+          <IconBadge tone="amber" size="sm">
             <Activity className="w-4 h-4" />
           </IconBadge>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <Card className="p-4 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
               Floating P/L
             </p>
             <p
-              className={`text-lg font-bold tabular-nums mt-0.5 ${
+              className={`text-base sm:text-lg font-bold tabular-nums mt-0.5 truncate ${
                 floatingNetCents > 0
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-[#347D5F] dark:text-[#6AB896]'
                   : floatingNetCents < 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-slate-900 dark:text-white'
+                  ? 'text-[#A1454D] dark:text-[#D98289]'
+                  : 'text-stone-900 dark:text-[#F1F0EC]'
               }`}
             >
               {loading ? '—' : formatUsdCents(floatingNetCents, { sign: true })}
@@ -388,12 +389,12 @@ export default function OrdersHistoryPage() {
           </IconBadge>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <Card className="p-4 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-stone-500 dark:text-[#98968F] truncate">
               Pending Orders
             </p>
-            <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+            <p className="text-base sm:text-lg font-bold text-stone-900 dark:text-[#F1F0EC] tabular-nums mt-0.5">
               {loading ? '—' : filteredPending.length}
             </p>
           </div>
@@ -419,13 +420,13 @@ export default function OrdersHistoryPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 sm:flex-none">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={symbolQuery}
               onChange={(e) => setSymbolQuery(e.target.value)}
               placeholder="Search symbol..."
-              className="h-9 w-full sm:w-44 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+              className="h-10 w-full sm:w-44 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] pl-8 pr-3 text-xs text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
             />
           </div>
 
@@ -433,7 +434,7 @@ export default function OrdersHistoryPage() {
             aria-label="Filter by account"
             value={accountFilter}
             onChange={(e) => setAccountFilter(e.target.value)}
-            className="h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+            className="h-10 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] px-3.5 text-xs font-semibold text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
           >
             <option value="ALL">All accounts</option>
             {accounts.map((acc) => (
@@ -446,8 +447,8 @@ export default function OrdersHistoryPage() {
       </div>
 
       {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
+        <Card className="p-4 border-[#C9626A]/35 bg-[#C9626A]/10">
+          <p className="text-sm font-medium text-[#A1454D] dark:text-[#D98289]">{error}</p>
         </Card>
       )}
 
@@ -455,15 +456,15 @@ export default function OrdersHistoryPage() {
         {loading ? (
           <div className="p-6 space-y-3 animate-pulse">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800/70" />
+              <div key={i} className="h-10 rounded-xl bg-stone-200/70 dark:bg-[#1A1A20]" />
             ))}
           </div>
         ) : activeCount === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm font-bold text-slate-900 dark:text-white">
+            <p className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC]">
               No {tab.toLowerCase()} orders found
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs text-stone-500 dark:text-[#98968F] mt-1">
               Try adjusting your account filter or symbol search.
             </p>
           </div>
@@ -472,7 +473,7 @@ export default function OrdersHistoryPage() {
             {tab === 'CLOSED' && (
               <table className="w-full text-left border-collapse text-xs min-w-[720px]">
                 <thead>
-                  <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                  <tr className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-stone-500 dark:text-[#98968F] uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4 font-semibold">Ticket</th>
                     <th className="py-3 px-4 font-semibold">Account</th>
                     <th className="py-3 px-4 font-semibold">Symbol</th>
@@ -484,33 +485,33 @@ export default function OrdersHistoryPage() {
                     <th className="py-3 px-4 font-semibold text-right">Closed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06]">
                   {filteredClosed.map((p) => {
-                    const net = p.profitCents + p.commissionCents + p.swapCents;
+                    const net = (p.profitCents ?? 0) + (p.commissionCents ?? 0) + (p.swapCents ?? 0);
                     return (
                       <tr
                         key={p.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                        className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
                       >
-                        <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                        <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-[#F1F0EC] tabular-nums">
                           #{p.ticket}
                         </td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-400 tabular-nums">
+                        <td className="py-3 px-4 text-stone-600 dark:text-[#98968F] tabular-nums">
                           #{p.accountNumber}
                         </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        <td className="py-3 px-4 font-bold text-stone-900 dark:text-[#F1F0EC]">
                           {p.symbol}
                         </td>
                         <td className="py-3 px-4">
                           <Badge tone={p.side === 'BUY' ? 'green' : 'red'}>{p.side}</Badge>
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums font-medium text-slate-900 dark:text-white">
-                          {p.volume.toFixed(2)}
+                        <td className="py-3 px-4 text-right tabular-nums font-medium text-stone-900 dark:text-[#F1F0EC]">
+                          {(p.volume ?? 0).toFixed(2)}
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-4 text-right tabular-nums text-stone-600 dark:text-[#98968F]">
                           {formatPrice(p.openPrice, 5)}
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-4 text-right tabular-nums text-stone-600 dark:text-[#98968F]">
                           {formatPrice(p.closePrice, 5)}
                         </td>
                         <td className="py-3 px-4 text-right tabular-nums">
@@ -518,7 +519,7 @@ export default function OrdersHistoryPage() {
                             {formatUsdCents(net, { sign: true })}
                           </Badge>
                         </td>
-                        <td className="py-3 px-4 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right text-stone-500 dark:text-[#98968F] whitespace-nowrap">
                           {p.closedAt ? formatDateTime(p.closedAt) : '—'}
                         </td>
                       </tr>
@@ -531,7 +532,7 @@ export default function OrdersHistoryPage() {
             {tab === 'OPEN' && (
               <table className="w-full text-left border-collapse text-xs min-w-[740px]">
                 <thead>
-                  <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                  <tr className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-stone-500 dark:text-[#98968F] uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4 font-semibold">Ticket</th>
                     <th className="py-3 px-4 font-semibold">Account</th>
                     <th className="py-3 px-4 font-semibold">Symbol</th>
@@ -543,40 +544,40 @@ export default function OrdersHistoryPage() {
                     <th className="py-3 px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06]">
                   {filteredOpen.map((p) => (
                     <tr
                       key={p.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                      <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-[#F1F0EC] tabular-nums">
                         #{p.ticket}
                       </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 tabular-nums">
+                      <td className="py-3 px-4 text-stone-600 dark:text-[#98968F] tabular-nums">
                         #{p.accountNumber}
                       </td>
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                      <td className="py-3 px-4 font-bold text-stone-900 dark:text-[#F1F0EC]">
                         {p.symbol}
                       </td>
                       <td className="py-3 px-4">
                         <Badge tone={p.side === 'BUY' ? 'green' : 'red'}>{p.side}</Badge>
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums font-medium text-slate-900 dark:text-white">
-                        {p.volume.toFixed(2)}
+                      <td className="py-3 px-4 text-right tabular-nums font-medium text-stone-900 dark:text-[#F1F0EC]">
+                        {(p.volume ?? 0).toFixed(2)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
-                        {formatPrice(p.openPrice, p.digits)}
+                      <td className="py-3 px-4 text-right tabular-nums text-stone-600 dark:text-[#98968F]">
+                        {formatPrice(p.openPrice, p.digits ?? 5)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
-                        {formatPrice(p.currentPrice, p.digits)}
+                      <td className="py-3 px-4 text-right tabular-nums text-stone-600 dark:text-[#98968F]">
+                        {formatPrice(p.currentPrice, p.digits ?? 5)}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums">
                         <Badge
                           tone={
-                            p.profitCents > 0 ? 'green' : p.profitCents < 0 ? 'red' : 'neutral'
+                            (p.profitCents ?? 0) > 0 ? 'green' : (p.profitCents ?? 0) < 0 ? 'red' : 'neutral'
                           }
                         >
-                          {formatUsdCents(p.profitCents, { sign: true })}
+                          {formatUsdCents(p.profitCents ?? 0, { sign: true })}
                         </Badge>
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -599,7 +600,7 @@ export default function OrdersHistoryPage() {
             {tab === 'PENDING' && (
               <table className="w-full text-left border-collapse text-xs min-w-[740px]">
                 <thead>
-                  <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                  <tr className="border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-200/40 dark:bg-[#1A1A20]/60 text-stone-500 dark:text-[#98968F] uppercase tracking-wider text-[11px]">
                     <th className="py-3 px-4 font-semibold">Ticket</th>
                     <th className="py-3 px-4 font-semibold">Account</th>
                     <th className="py-3 px-4 font-semibold">Symbol</th>
@@ -611,19 +612,19 @@ export default function OrdersHistoryPage() {
                     <th className="py-3 px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.06]">
                   {filteredPending.map((o) => (
                     <tr
                       key={o.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                      <td className="py-3 px-4 font-mono font-semibold text-stone-900 dark:text-[#F1F0EC] tabular-nums">
                         #{o.ticket}
                       </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 tabular-nums">
+                      <td className="py-3 px-4 text-stone-600 dark:text-[#98968F] tabular-nums">
                         #{o.accountNumber}
                       </td>
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                      <td className="py-3 px-4 font-bold text-stone-900 dark:text-[#F1F0EC]">
                         {o.symbol}
                       </td>
                       <td className="py-3 px-4">
@@ -634,13 +635,13 @@ export default function OrdersHistoryPage() {
                       <td className="py-3 px-4">
                         <Badge tone={o.side === 'BUY' ? 'green' : 'red'}>{o.side}</Badge>
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums font-medium text-slate-900 dark:text-white">
-                        {o.volume.toFixed(2)}
+                      <td className="py-3 px-4 text-right tabular-nums font-medium text-stone-900 dark:text-[#F1F0EC]">
+                        {(o.volume ?? 0).toFixed(2)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-400">
-                        {formatPrice(o.targetPrice, 5)}
+                      <td className="py-3 px-4 text-right tabular-nums text-stone-600 dark:text-[#98968F]">
+                        {formatPrice(o.price ?? o.targetPrice, 5)}
                       </td>
-                      <td className="py-3 px-4 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-stone-500 dark:text-[#98968F] whitespace-nowrap">
                         {formatDateTime(o.createdAt)}
                       </td>
                       <td className="py-3 px-4 text-right">

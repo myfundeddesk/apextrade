@@ -3,11 +3,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   Check,
   CheckCircle2,
   Cloud,
+  Database,
   Download,
   History,
+  Key,
   LifeBuoy,
   Lock,
   Mail,
@@ -16,32 +19,507 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  XCircle,
 } from 'lucide-react';
-import { apiFetch } from '@/lib/client-api';
+import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
 import type {
+  AdminAccountRow,
+  AdminApiKey,
   AdminAuditLog,
+  AdminClosedPosition,
+  AdminCommission,
   AdminSecurityStatus,
   AdminTicket,
+  AdminTx,
   AdminUser,
 } from './types';
+import {
+  DangerReasonModal,
+  exportCsv,
+  saveAdminSettings,
+  type DangerModalConfig,
+} from './FullControlModals';
 
-function exportCsv(filename: string, headers: string[], rows: (string | number)[][]) {
-  const csv = [
-    headers.join(','),
-    ...rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')),
-  ].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+/* ============================================================================
+ * 1. PARTNERSHIPS & API KEYS WORKSPACE
+ * ============================================================================ */
+export function PartnersWorkspace({
+  commissions,
+  apiKeys,
+  compact,
+  onRefresh,
+  onFlash,
+  onOpenUser360,
+}: {
+  commissions: AdminCommission[];
+  apiKeys: AdminApiKey[];
+  compact: boolean;
+  onRefresh: () => Promise<void>;
+  onFlash: (msg: string, tone?: 'ok' | 'err') => void;
+  onOpenUser360: (userId: string) => void;
+}) {
+  const [subTab, setSubTab] = useState<'COMMISSIONS' | 'API_KEYS'>('COMMISSIONS');
+  const [query, setQuery] = useState('');
+  const [commFilter, setCommFilter] = useState<'ALL' | 'UNPAID' | 'PAID'>('ALL');
+  const [keyFilter, setKeyFilter] = useState<'ALL' | 'ACTIVE' | 'REVOKED'>('ALL');
+  const [dangerModal, setDangerModal] = useState<DangerModalConfig | null>(null);
+
+  const cellPy = compact ? 'py-2' : 'py-3';
+
+  const filteredCommissions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return commissions.filter((c) => {
+      if (commFilter === 'UNPAID' && c.paidOut) return false;
+      if (commFilter === 'PAID' && !c.paidOut) return false;
+      if (!q) return true;
+      return (
+        c.partner.email.toLowerCase().includes(q) ||
+        `${c.partner.firstName} ${c.partner.lastName}`.toLowerCase().includes(q) ||
+        (c.partner.referralCode || '').toLowerCase().includes(q) ||
+        c.referredUser.email.toLowerCase().includes(q) ||
+        String(c.positionTicket).includes(q)
+      );
+    });
+  }, [commissions, query, commFilter]);
+
+  const filteredKeys = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return apiKeys.filter((k) => {
+      const revoked = Boolean(k.revokedAt);
+      if (keyFilter === 'ACTIVE' && revoked) return false;
+      if (keyFilter === 'REVOKED' && !revoked) return false;
+      if (!q) return true;
+      const email = (k.user?.email || k.userEmail || '').toLowerCase();
+      return (
+        k.name.toLowerCase().includes(q) ||
+        k.prefix.toLowerCase().includes(q) ||
+        email.includes(q) ||
+        k.permissions.toLowerCase().includes(q)
+      );
+    });
+  }, [apiKeys, query, keyFilter]);
+
+  const totalEarnedCents = commissions.reduce((s, c) => s + c.amountCents, 0);
+  const unpaidCents = commissions
+    .filter((c) => !c.paidOut)
+    .reduce((s, c) => s + c.amountCents, 0);
+  const paidCents = commissions
+    .filter((c) => c.paidOut)
+    .reduce((s, c) => s + c.amountCents, 0);
+  const totalVolume = commissions.reduce((s, c) => s + c.volume, 0);
+
+  const askToggleCommission = (c: AdminCommission) => {
+    const nextPaid = !c.paidOut;
+    setDangerModal({
+      title: nextPaid
+        ? `Mark Commission Paid (${formatUsdCents(c.amountCents)})?`
+        : `Unmark Commission Paid (${formatUsdCents(c.amountCents)})?`,
+      description: nextPaid
+        ? `Marks IB rebate for ${c.partner.email} (ticket #${c.positionTicket}, ${c.volume.toFixed(
+            2
+          )} lots) as PAID OUT.`
+        : `Reverts commission for ${c.partner.email} (ticket #${c.positionTicket}) back to UNPAID.`,
+      confirmLabel: nextPaid ? 'Mark Paid' : 'Mark Unpaid',
+      tone: nextPaid ? 'emerald' : 'gold',
+      defaultReason: nextPaid ? 'Partner rebate settled' : 'Reverted payout status',
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'PAY_COMMISSION',
+              commissionId: c.id,
+              paidOut: nextPaid,
+              reason,
+            }),
+          });
+          onFlash(
+            `Commission ${nextPaid ? 'marked PAID' : 'reverted to UNPAID'}.`,
+            'ok'
+          );
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Commission update failed.', 'err');
+        }
+      },
+    });
+  };
+
+  const askRevokeKey = (k: AdminApiKey) => {
+    const owner = k.user?.email || k.userEmail || k.userId;
+    setDangerModal({
+      title: `Revoke API Key "${k.name}" (${k.prefix}…)?`,
+      description: `Immediately invalidates API key belonging to ${owner}. Any automated trading bot or integration using this key will receive 401 Unauthorized.`,
+      confirmLabel: 'Revoke API Key',
+      tone: 'danger',
+      defaultReason: 'Admin security revocation',
+      onConfirm: async ({ reason }) => {
+        try {
+          await apiFetch('/api/admin/full-control', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'REVOKE_API_KEY', apiKeyId: k.id, reason }),
+          });
+          onFlash(`API key ${k.prefix}… revoked.`, 'ok');
+          await onRefresh();
+        } catch (err) {
+          onFlash(err instanceof Error ? err.message : 'Failed to revoke API key.', 'err');
+        }
+      },
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Partnerships &amp; API Keys</h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            Settle Introducing Broker (IB) referral commissions and audit or revoke programmatic client API keys.
+          </p>
+        </div>
+        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => setSubTab('COMMISSIONS')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              subTab === 'COMMISSIONS'
+                ? 'bg-[#C2A773] text-[#0C0C0E]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" /> Commissions ({commissions.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('API_KEYS')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              subTab === 'API_KEYS'
+                ? 'bg-[#C2A773] text-[#0C0C0E]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+            }`}
+          >
+            <Key className="w-3.5 h-3.5" /> API Keys ({apiKeys.length})
+          </button>
+        </div>
+      </div>
+
+      {subTab === 'COMMISSIONS' && (
+        <>
+          {/* KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Rebates', val: formatUsdCents(totalEarnedCents), tone: 'text-[#C2A773]' },
+              { label: 'Unpaid Pending', val: formatUsdCents(unpaidCents), tone: 'text-[#D4A14E]' },
+              { label: 'Paid Out', val: formatUsdCents(paidCents), tone: 'text-[#4DA37E]' },
+              { label: 'Referred Volume', val: `${totalVolume.toFixed(2)} lots`, tone: '' },
+            ].map((k) => (
+              <div
+                key={k.label}
+                className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4"
+              >
+                <div className="text-[11px] font-semibold text-zinc-500">{k.label}</div>
+                <div className={`text-lg font-mono font-bold mt-1 ${k.tone}`}>{k.val}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search partner, referral code, ticket…"
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773]"
+              />
+            </div>
+            <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+              {(['ALL', 'UNPAID', 'PAID'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setCommFilter(s)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                    commFilter === s
+                      ? 'bg-[#C2A773] text-[#0C0C0E]'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportCsv(
+                  `goltree-commissions-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Partner Email', 'Referral Code', 'Referred Trader', 'Ticket', 'Volume Lots', 'Commission USD', 'Paid Out', 'Date'],
+                  filteredCommissions.map((c) => [
+                    c.partner.email,
+                    c.partner.referralCode || '',
+                    c.referredUser.email,
+                    c.positionTicket,
+                    c.volume,
+                    (c.amountCents / 100).toFixed(2),
+                    c.paidOut ? 'PAID' : 'UNPAID',
+                    c.createdAt,
+                  ])
+                )
+              }
+              className="ml-auto h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+                  <tr>
+                    <th className="text-left px-4 py-2.5 font-semibold">IB Partner</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Referred Client</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">Ticket / Lots</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">Commission</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Status</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Date</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
+                  {filteredCommissions.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-zinc-500">
+                        No referral commissions recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredCommissions.map((c) => (
+                      <tr key={c.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
+                        <td className={`px-4 ${cellPy}`}>
+                          <button
+                            type="button"
+                            onClick={() => onOpenUser360(c.partner.id)}
+                            className="text-left group"
+                          >
+                            <div className="font-semibold group-hover:text-[#C2A773]">
+                              {c.partner.firstName} {c.partner.lastName}
+                              {c.partner.referralCode && (
+                                <span className="ml-1.5 font-mono text-[10px] text-[#C2A773]">
+                                  {c.partner.referralCode}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-zinc-500">{c.partner.email}</div>
+                          </button>
+                        </td>
+                        <td className={`px-4 ${cellPy}`}>
+                          <div>
+                            {c.referredUser.firstName} {c.referredUser.lastName}
+                          </div>
+                          <div className="text-[11px] text-zinc-500">{c.referredUser.email}</div>
+                        </td>
+                        <td className={`px-4 ${cellPy} text-right font-mono`}>
+                          <div>#{c.positionTicket}</div>
+                          <div className="text-[11px] text-zinc-500">{c.volume.toFixed(2)} lots</div>
+                        </td>
+                        <td className={`px-4 ${cellPy} text-right font-mono font-bold text-[#4DA37E]`}>
+                          {formatUsdCents(c.amountCents)}
+                        </td>
+                        <td className={`px-4 ${cellPy}`}>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              c.paidOut
+                                ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                                : 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                            }`}
+                          >
+                            {c.paidOut ? 'PAID' : 'UNPAID'}
+                          </span>
+                        </td>
+                        <td className={`px-4 ${cellPy} text-zinc-500 whitespace-nowrap`}>
+                          {formatDateTime(c.createdAt)}
+                        </td>
+                        <td className={`px-4 ${cellPy} text-right whitespace-nowrap`}>
+                          <button
+                            type="button"
+                            onClick={() => askToggleCommission(c)}
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                              c.paidOut
+                                ? 'border border-zinc-200 dark:border-white/[0.1] text-zinc-500 hover:text-[#C9626A] hover:border-[#C9626A]/40'
+                                : 'bg-[#4DA37E] text-[#0C0C0E] hover:opacity-90'
+                            }`}
+                          >
+                            {c.paidOut ? 'Unpay' : 'Mark Paid'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {subTab === 'API_KEYS' && (
+        <>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search key name, prefix, owner…"
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773]"
+              />
+            </div>
+            <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+              {(['ALL', 'ACTIVE', 'REVOKED'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setKeyFilter(s)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                    keyFilter === s
+                      ? 'bg-[#C2A773] text-[#0C0C0E]'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                exportCsv(
+                  `goltree-api-keys-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Name', 'Prefix', 'Owner Email', 'Permissions', 'IP Whitelist', 'Status', 'Last Used', 'Created'],
+                  filteredKeys.map((k) => [
+                    k.name,
+                    k.prefix,
+                    k.user?.email || k.userEmail || '',
+                    k.permissions,
+                    k.ipWhitelist || 'Any',
+                    k.revokedAt ? 'REVOKED' : 'ACTIVE',
+                    k.lastUsedAt || 'Never',
+                    k.createdAt,
+                  ])
+                )
+              }
+              className="ml-auto h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+                  <tr>
+                    <th className="text-left px-4 py-2.5 font-semibold">Key / Prefix</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Owner</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Permissions</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">IP Whitelist</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Last Used</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Status</th>
+                    <th className="text-right px-4 py-2.5 font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
+                  {filteredKeys.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-zinc-500">
+                        No client API keys found.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredKeys.map((k) => {
+                      const revoked = Boolean(k.revokedAt);
+                      const ownerEmail = k.user?.email || k.userEmail || '—';
+                      const ownerName = k.user
+                        ? `${k.user.firstName} ${k.user.lastName}`
+                        : k.userName || '';
+                      return (
+                        <tr key={k.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
+                          <td className={`px-4 ${cellPy}`}>
+                            <div className="font-bold">{k.name}</div>
+                            <div className="font-mono text-[11px] text-[#9A8050] dark:text-[#C2A773]">
+                              {k.prefix}••••••••
+                            </div>
+                          </td>
+                          <td className={`px-4 ${cellPy}`}>
+                            <button
+                              type="button"
+                              onClick={() => onOpenUser360(k.userId)}
+                              className="text-left group"
+                            >
+                              {ownerName && (
+                                <div className="font-semibold group-hover:text-[#C2A773]">
+                                  {ownerName}
+                                </div>
+                              )}
+                              <div className="text-[11px] text-zinc-500">{ownerEmail}</div>
+                            </button>
+                          </td>
+                          <td className={`px-4 ${cellPy}`}>
+                            <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.06] font-mono text-[10px] font-bold">
+                              {k.permissions}
+                            </span>
+                          </td>
+                          <td className={`px-4 ${cellPy} font-mono text-[11px] text-zinc-500`}>
+                            {k.ipWhitelist || 'Any IP'}
+                          </td>
+                          <td className={`px-4 ${cellPy} text-zinc-500 whitespace-nowrap`}>
+                            {k.lastUsedAt ? formatDateTime(k.lastUsedAt) : 'Never'}
+                          </td>
+                          <td className={`px-4 ${cellPy}`}>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                revoked
+                                  ? 'bg-[#C9626A]/15 text-[#C9626A]'
+                                  : 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                              }`}
+                            >
+                              {revoked ? 'REVOKED' : 'ACTIVE'}
+                            </span>
+                          </td>
+                          <td className={`px-4 ${cellPy} text-right`}>
+                            {!revoked && (
+                              <button
+                                type="button"
+                                onClick={() => askRevokeKey(k)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#C9626A]/15 text-[#C9626A] hover:bg-[#C9626A] hover:text-white text-[11px] font-bold transition-colors"
+                              >
+                                <XCircle className="w-3 h-3" /> Revoke Key
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      <DangerReasonModal config={dangerModal} onClose={() => setDangerModal(null)} />
+    </div>
+  );
 }
 
 /* ============================================================================
- * SUPPORT DESK & BROADCASTS WORKSPACE
+ * 2. SUPPORT DESK & BROADCASTS WORKSPACE
  * ============================================================================ */
 export function SupportWorkspace({
   tickets,
@@ -131,7 +609,9 @@ export function SupportWorkspace({
         }),
       });
       onFlash(
-        `Broadcast delivered to ${res.sentCount} user(s)${bcSendEmail ? ' (in-app + email)' : ' bell inbox'}.`,
+        `Broadcast delivered to ${res.sentCount} user(s)${
+          bcSendEmail ? ' (in-app + email)' : ' bell inbox'
+        }.`,
         'ok'
       );
       setBcTitle('');
@@ -149,7 +629,7 @@ export function SupportWorkspace({
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Support Desk &amp; Broadcasts</h1>
         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-          Resolve client tickets in real time (auto-emails replies) and push announcements to all traders or targeted accounts.
+          Resolve client tickets in real time (auto-emails replies via Resend) and push announcements to all traders or targeted accounts.
         </p>
       </div>
 
@@ -199,10 +679,10 @@ export function SupportWorkspace({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           t.status === 'OPEN'
-                            ? 'bg-[#F43F5E]/15 text-[#F43F5E]'
+                            ? 'bg-[#C9626A]/15 text-[#C9626A]'
                             : t.status === 'IN_PROGRESS' || t.status === 'AWAITING_CLIENT'
-                            ? 'bg-[#F59E0B]/15 text-[#F59E0B]'
-                            : 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
+                            ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                            : 'bg-[#4DA37E]/15 text-[#4DA37E]'
                         }`}
                       >
                         {t.status}
@@ -228,11 +708,11 @@ export function SupportWorkspace({
           ) : (
             <>
               <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-zinc-50 dark:bg-[#0C0C0E]">
-                <div>
-                  <div className="text-sm font-bold">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold truncate">
                     #{activeTicket.number} — {activeTicket.subject}
                   </div>
-                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
                     {activeTicket.user.firstName} {activeTicket.user.lastName} ({activeTicket.user.email}) · Priority: {activeTicket.priority}
                   </div>
                 </div>
@@ -256,8 +736,8 @@ export function SupportWorkspace({
                     key={m.id}
                     className={`rounded-xl p-3 text-xs ${
                       m.isStaff
-                        ? 'bg-[#C2A773]/12 border border-[#C2A773]/30 ml-8'
-                        : 'bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] mr-8'
+                        ? 'bg-[#C2A773]/12 border border-[#C2A773]/30 ml-6 sm:ml-8'
+                        : 'bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] mr-6 sm:mr-8'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
@@ -287,12 +767,12 @@ export function SupportWorkspace({
                   value={replyBody}
                   onChange={(e) => setReplyBody(e.target.value)}
                   placeholder="Write a staff reply (notifies & emails user immediately)…"
-                  className="flex-1 h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                  className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
                 />
                 <button
                   type="submit"
                   disabled={busy || !replyBody.trim()}
-                  className="h-9 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold flex items-center gap-1.5 hover:bg-[#9A8050] hover:text-white disabled:opacity-50"
+                  className="h-9 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold flex items-center gap-1.5 hover:bg-[#9A8050] hover:text-white disabled:opacity-50 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" /> Reply
                 </button>
@@ -309,7 +789,7 @@ export function SupportWorkspace({
       >
         <div className="flex items-center gap-2">
           <Megaphone className="w-4 h-4 text-[#C2A773]" />
-          <h2 className="text-sm font-bold">Global / Targeted Broadcast Notification</h2>
+          <h2 className="text-sm font-bold">Global / Targeted Broadcast &amp; Email Center</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
@@ -328,7 +808,9 @@ export function SupportWorkspace({
             </select>
           </div>
           <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Notification Title</label>
+            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+              Notification Title
+            </label>
             <input
               type="text"
               required
@@ -375,12 +857,16 @@ export function SupportWorkspace({
 }
 
 /* ============================================================================
- * RISK SETTINGS, CLOUDFLARE ACCESS SECURITY & AUDIT LOG WORKSPACE
+ * 3. RISK SETTINGS, CLOUDFLARE ACCESS, DATA EXPORTS CENTER & AUDIT LOG
  * ============================================================================ */
 export function SystemWorkspace({
   settings,
   auditLogs,
   security,
+  users,
+  accounts,
+  closedPositions,
+  recentTx,
   compact,
   onRefresh,
   onFlash,
@@ -388,6 +874,10 @@ export function SystemWorkspace({
   settings: Record<string, unknown>;
   auditLogs: AdminAuditLog[];
   security?: AdminSecurityStatus;
+  users: AdminUser[];
+  accounts: AdminAccountRow[];
+  closedPositions: AdminClosedPosition[];
+  recentTx: AdminTx[];
   compact: boolean;
   onRefresh: () => Promise<void>;
   onFlash: (msg: string, tone?: 'ok' | 'err') => void;
@@ -395,8 +885,8 @@ export function SystemWorkspace({
   const [marginCall, setMarginCall] = useState(String(settings['risk.marginCallLevel'] ?? 60));
   const [stopOut, setStopOut] = useState(String(settings['risk.stopOutLevel'] ?? 20));
   const [maxLeverage, setMaxLeverage] = useState(String(settings['risk.maxLeverage'] ?? 2000));
-  const [autoWithdrawUsd, setAutoWithdrawUsd] = useState(
-    String(settings['treasury.autoApproveWithdrawalUsd'] ?? 500)
+  const [demoMaxUsd, setDemoMaxUsd] = useState(
+    String(Math.round(Number(settings['demo.maxBalanceCents'] ?? 100_000_000) / 100))
   );
   const [partnerComm, setPartnerComm] = useState(
     String(settings['partner.commissionPerLotCents'] ?? 300)
@@ -417,7 +907,9 @@ export function SystemWorkspace({
     setMarginCall(String(settings['risk.marginCallLevel'] ?? 60));
     setStopOut(String(settings['risk.stopOutLevel'] ?? 20));
     setMaxLeverage(String(settings['risk.maxLeverage'] ?? 2000));
-    setAutoWithdrawUsd(String(settings['treasury.autoApproveWithdrawalUsd'] ?? 500));
+    setDemoMaxUsd(
+      String(Math.round(Number(settings['demo.maxBalanceCents'] ?? 100_000_000) / 100))
+    );
     setPartnerComm(String(settings['partner.commissionPerLotCents'] ?? 300));
     setKycWithdraw(Boolean(settings['kyc.requiredForWithdrawal'] ?? true));
     setKycTransfer(Boolean(settings['kyc.requiredForTransferToUser'] ?? true));
@@ -430,18 +922,15 @@ export function SystemWorkspace({
     e.preventDefault();
     setSaving(true);
     try {
-      await apiFetch('/api/admin/settings', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          'risk.marginCallLevel': Number(marginCall),
-          'risk.stopOutLevel': Number(stopOut),
-          'risk.maxLeverage': Number(maxLeverage),
-          'treasury.autoApproveWithdrawalUsd': Number(autoWithdrawUsd),
-          'partner.commissionPerLotCents': Number(partnerComm),
-          'kyc.requiredForWithdrawal': kycWithdraw,
-          'kyc.requiredForTransferToUser': kycTransfer,
-          'platform.maintenanceMode': maintenanceMode,
-        }),
+      await saveAdminSettings({
+        'risk.marginCallLevel': Number(marginCall),
+        'risk.stopOutLevel': Number(stopOut),
+        'risk.maxLeverage': Number(maxLeverage),
+        'demo.maxBalanceCents': Math.round(Number(demoMaxUsd || 0) * 100),
+        'partner.commissionPerLotCents': Number(partnerComm),
+        'kyc.requiredForWithdrawal': kycWithdraw,
+        'kyc.requiredForTransferToUser': kycTransfer,
+        'platform.maintenanceMode': maintenanceMode,
       });
       onFlash('Global risk & platform settings saved & logged.', 'ok');
       await onRefresh();
@@ -463,17 +952,158 @@ export function SystemWorkspace({
     );
   }, [auditLogs, auditQuery]);
 
+  const today = new Date().toISOString().slice(0, 10);
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Security, Risk Settings &amp; Audit Log</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          System, Security, Risk &amp; Data Exports
+        </h1>
         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-          Verify Cloudflare Zero Trust Access protection, configure global margin thresholds, and audit every administrative action.
+          Verify Cloudflare Zero Trust Access protection, configure global margin thresholds, export brokerage CSVs, and inspect the audit trail.
         </p>
       </div>
 
-      {/* Cloudflare Access Security Status Panel */}
+      {/* Full Data Exports Center */}
       <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-[#C2A773]/25 p-5 space-y-4 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-xl bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center">
+            <Database className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold">Full Data Exports Center (CSV)</h2>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              One-click instant CSV downloads for compliance, accounting, and external reporting
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {[
+            {
+              title: 'Users Directory',
+              count: `${users.length} users`,
+              fn: () =>
+                exportCsv(
+                  `goltree-users-${today}.csv`,
+                  ['ID', 'First Name', 'Last Name', 'Email', 'Phone', 'Country', 'Role', 'Status', 'KYC', 'Wallet USD', 'Accounts', 'Joined'],
+                  users.map((u) => [
+                    u.id,
+                    u.firstName,
+                    u.lastName,
+                    u.email,
+                    u.phone || '',
+                    u.country || '',
+                    u.role,
+                    u.status,
+                    u.kycStatus,
+                    (u.walletBalanceCents / 100).toFixed(2),
+                    u.accountsCount,
+                    u.createdAt,
+                  ])
+                ),
+            },
+            {
+              title: 'Trading Accounts',
+              count: `${accounts.length} accounts`,
+              fn: () =>
+                exportCsv(
+                  `goltree-accounts-${today}.csv`,
+                  ['Account #', 'Mode', 'Type', 'Leverage', 'Balance USD', 'Status', 'Owner Email', 'Owner Name'],
+                  accounts.map((a) => [
+                    a.number,
+                    a.mode,
+                    a.type,
+                    `1:${a.leverage}`,
+                    (a.balanceCents / 100).toFixed(2),
+                    a.status,
+                    a.user.email,
+                    `${a.user.firstName} ${a.user.lastName}`,
+                  ])
+                ),
+            },
+            {
+              title: 'Closed Trades',
+              count: `${closedPositions.length} trades`,
+              fn: () =>
+                exportCsv(
+                  `goltree-closed-trades-${today}.csv`,
+                  ['Ticket', 'Symbol', 'Side', 'Volume', 'Open', 'Close', 'PnL USD', 'Reason', 'Account #', 'Trader', 'Closed At'],
+                  closedPositions.map((p) => [
+                    p.ticket,
+                    p.symbol,
+                    p.side,
+                    p.volume,
+                    p.openPrice,
+                    p.closePrice ?? '',
+                    (p.profitCents / 100).toFixed(2),
+                    p.closeReason || 'MANUAL',
+                    p.accountNumber,
+                    p.userEmail,
+                    p.closedAt || '',
+                  ])
+                ),
+            },
+            {
+              title: 'Transaction Ledger',
+              count: `${recentTx.length} entries`,
+              fn: () =>
+                exportCsv(
+                  `goltree-ledger-${today}.csv`,
+                  ['Reference', 'Type', 'Status', 'Method', 'Amount USD', 'Fee USD', 'Trader Email', 'Note', 'Date'],
+                  recentTx.map((t) => [
+                    t.reference,
+                    t.type,
+                    t.status,
+                    t.method,
+                    (t.amountCents / 100).toFixed(2),
+                    (t.feeCents / 100).toFixed(2),
+                    t.user.email,
+                    t.adminNote || '',
+                    t.createdAt,
+                  ])
+                ),
+            },
+            {
+              title: 'Admin Audit Log',
+              count: `${auditLogs.length} events`,
+              fn: () =>
+                exportCsv(
+                  `goltree-audit-log-${today}.csv`,
+                  ['Timestamp', 'Action', 'Actor', 'IP', 'Details'],
+                  auditLogs.map((l) => [
+                    l.createdAt,
+                    l.action,
+                    l.user?.email || 'SYSTEM',
+                    l.ip || '',
+                    l.details,
+                  ])
+                ),
+            },
+          ].map((item) => (
+            <button
+              key={item.title}
+              type="button"
+              onClick={() => {
+                item.fn();
+                onFlash(`Exported ${item.title} CSV.`, 'ok');
+              }}
+              className="flex flex-col items-start justify-between gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] hover:border-[#C2A773] transition-colors text-left group"
+            >
+              <div className="w-full flex items-center justify-between gap-2">
+                <span className="text-xs font-bold group-hover:text-[#C2A773] transition-colors">
+                  {item.title}
+                </span>
+                <Download className="w-3.5 h-3.5 text-[#C2A773]" />
+              </div>
+              <span className="text-[11px] font-mono text-zinc-500">{item.count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Cloudflare Access Security Status Panel */}
+      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center">
@@ -482,15 +1112,16 @@ export function SystemWorkspace({
             <div>
               <h2 className="text-sm font-bold">Cloudflare Zero Trust Access Security</h2>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                Cryptographic RS256 JWT enforcement on <code className="font-mono">/admin</code> and <code className="font-mono">/api/admin/*</code>
+                Cryptographic RS256 JWT enforcement on <code className="font-mono">/admin</code> and{' '}
+                <code className="font-mono">/api/admin/*</code>
               </p>
             </div>
           </div>
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
               security?.cfAccessConfigured
-                ? 'bg-[#2bd391]/15 text-[#0c9a63] dark:text-[#2bd391]'
-                : 'bg-[#F59E0B]/15 text-[#F59E0B]'
+                ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                : 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
             }`}
           >
             {security?.cfAccessConfigured ? (
@@ -516,14 +1147,16 @@ export function SystemWorkspace({
             <div className="text-[10px] uppercase font-bold text-zinc-500">CF_ACCESS_AUD</div>
             <div
               className={`font-mono font-semibold mt-1 ${
-                security?.cfAccessAudConfigured ? 'text-[#2bd391]' : 'text-[#F59E0B]'
+                security?.cfAccessAudConfigured ? 'text-[#4DA37E]' : 'text-[#C2A773]'
               }`}
             >
               {security?.cfAccessAudConfigured ? 'Configured' : 'Not set'}
             </div>
           </div>
           <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
-            <div className="text-[10px] uppercase font-bold text-zinc-500">Detected CF Header Email</div>
+            <div className="text-[10px] uppercase font-bold text-zinc-500">
+              Detected CF Header Email
+            </div>
             <div className="font-mono font-semibold mt-1 truncate">
               {security?.cfAccessDetectedEmail || 'None in current request'}
             </div>
@@ -541,20 +1174,21 @@ export function SystemWorkspace({
         <div className="rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-2 text-xs">
           <div className="font-bold text-[#9A8050] dark:text-[#C2A773] flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            How to bind goltree.com/admin in Cloudflare Zero Trust One Dashboard
+            Cloudflare Zero Trust Binding Reference
           </div>
           <ol className="list-decimal list-inside space-y-1 text-zinc-600 dark:text-zinc-300 text-[11px] leading-relaxed">
             <li>
-              Open <strong>Cloudflare One Dashboard</strong> → <strong>Access</strong> → <strong>Applications</strong> → <strong>Add an application</strong> (Self-hosted).
+              Open <strong>Cloudflare One Dashboard</strong> → <strong>Access</strong> →{' '}
+              <strong>Applications</strong> → <strong>Add an application</strong> (Self-hosted).
             </li>
             <li>
-              Add Application domains for <code className="font-mono text-[#C2A773]">goltree.com/admin</code> and <code className="font-mono text-[#C2A773]">goltree.com/api/admin/*</code>.
+              Bind <code className="font-mono text-[#C2A773]">goltree.com/admin</code> and{' '}
+              <code className="font-mono text-[#C2A773]">goltree.com/api/admin/*</code>.
             </li>
             <li>
-              Attach an <strong>Allow</strong> policy restricting access to your operator emails (e.g. Google Workspace / One-time PIN).
-            </li>
-            <li>
-              Copy the Application Audience (<strong>AUD</strong>) tag into <code className="font-mono">CF_ACCESS_AUD</code>, set <code className="font-mono">CF_ACCESS_TEAM_DOMAIN</code> (e.g. <code className="font-mono">goltree</code>), and optionally set <code className="font-mono">ADMIN_ALLOW_EMAILS</code> in your deployment environment.
+              Set <code className="font-mono">CF_ACCESS_AUD</code>,{' '}
+              <code className="font-mono">CF_ACCESS_TEAM_DOMAIN</code>, and optionally{' '}
+              <code className="font-mono">ADMIN_ALLOW_EMAILS</code> in deployment env vars.
             </li>
           </ol>
         </div>
@@ -568,10 +1202,10 @@ export function SystemWorkspace({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-[#C2A773]" />
-            <h2 className="text-sm font-bold">Global Risk &amp; Platform Controls</h2>
+            <h2 className="text-sm font-bold">Global Risk &amp; Compliance Thresholds</h2>
           </div>
           {maintenanceMode && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F43F5E]/15 text-[#F43F5E] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#C9626A]/15 text-[#C9626A] text-[11px] font-bold">
               <AlertTriangle className="w-3.5 h-3.5" /> Maintenance Mode ACTIVE
             </span>
           )}
@@ -579,7 +1213,9 @@ export function SystemWorkspace({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Margin Call (%)</label>
+            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+              Margin Call (%)
+            </label>
             <input
               type="number"
               min="10"
@@ -590,7 +1226,9 @@ export function SystemWorkspace({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Stop-Out (%)</label>
+            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+              Stop-Out (%)
+            </label>
             <input
               type="number"
               min="0"
@@ -601,7 +1239,9 @@ export function SystemWorkspace({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Max Leverage (1:N)</label>
+            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+              Max Leverage (1:N)
+            </label>
             <input
               type="number"
               min="10"
@@ -612,17 +1252,21 @@ export function SystemWorkspace({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">Auto-Approve Wdr ($)</label>
+            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+              Max Demo Balance ($)
+            </label>
             <input
               type="number"
               min="0"
-              value={autoWithdrawUsd}
-              onChange={(e) => setAutoWithdrawUsd(e.target.value)}
+              value={demoMaxUsd}
+              onChange={(e) => setDemoMaxUsd(e.target.value)}
               className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">IB Rebate (¢/lot)</label>
+            <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+              IB Rebate (¢/lot)
+            </label>
             <input
               type="number"
               min="0"
@@ -635,9 +1279,24 @@ export function SystemWorkspace({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           {[
-            { label: 'Require KYC for Withdrawals', val: kycWithdraw, set: setKycWithdraw, tone: 'bg-[#2bd391]' },
-            { label: 'Require KYC for P2P Transfers', val: kycTransfer, set: setKycTransfer, tone: 'bg-[#C2A773]' },
-            { label: 'Platform Maintenance Mode', val: maintenanceMode, set: setMaintenanceMode, tone: 'bg-[#F43F5E]' },
+            {
+              label: 'Require KYC for Withdrawals',
+              val: kycWithdraw,
+              set: setKycWithdraw,
+              tone: 'bg-[#4DA37E]',
+            },
+            {
+              label: 'Require KYC for P2P Transfers',
+              val: kycTransfer,
+              set: setKycTransfer,
+              tone: 'bg-[#C2A773]',
+            },
+            {
+              label: 'Platform Maintenance Mode',
+              val: maintenanceMode,
+              set: setMaintenanceMode,
+              tone: 'bg-[#C9626A]',
+            },
           ].map((item) => (
             <div
               key={item.label}
@@ -694,12 +1353,13 @@ export function SystemWorkspace({
               type="button"
               onClick={() =>
                 exportCsv(
-                  `goltree-audit-${new Date().toISOString().slice(0, 10)}.csv`,
-                  ['Timestamp', 'Action', 'Actor', 'Details'],
+                  `goltree-audit-${today}.csv`,
+                  ['Timestamp', 'Action', 'Actor', 'IP', 'Details'],
                   filteredLogs.map((l) => [
                     l.createdAt,
                     l.action,
                     l.user?.email || 'SYSTEM',
+                    l.ip || '',
                     l.details,
                   ])
                 )
@@ -722,7 +1382,7 @@ export function SystemWorkspace({
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
               {filteredLogs.map((l) => (
-                <tr key={l.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.04]">
+                <tr key={l.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
                   <td className={`px-4 ${cellPy} font-mono text-[11px] text-zinc-500 whitespace-nowrap`}>
                     {formatDateTime(l.createdAt)}
                   </td>
