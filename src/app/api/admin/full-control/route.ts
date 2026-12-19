@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Instrument } from '@prisma/client';
 import { db, type Tx } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
-import { getRequestMeta, requireAdmin } from '@/lib/auth/session';
+import { getCookieDomain, getRequestMeta, requireAdmin } from '@/lib/auth/session';
 import {
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
@@ -249,7 +249,24 @@ function safeMarginCents(
 export const POST = handle(async (req: Request) => {
   const data = await parseJson(req, Schema);
   const meta = await getRequestMeta();
-  const isHttps = (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://');
+  const domain = await getCookieDomain();
+  const isHttps =
+    (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://') ||
+    meta.host.endsWith('goltree.com');
+
+  const clearCookie = (jar: Awaited<ReturnType<typeof cookies>>, name: string) => {
+    jar.delete(name);
+    if (domain) {
+      jar.set(name, '', {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isHttps,
+        path: '/',
+        domain,
+        maxAge: 0,
+      });
+    }
+  };
 
   // Special case: STOP_IMPERSONATE validates the signed gt_admin_orig cookie instead of current session.
   if (data.action === 'STOP_IMPERSONATE') {
@@ -261,7 +278,7 @@ export const POST = handle(async (req: Request) => {
 
     const claims = await verifySessionToken(origToken);
     if (!claims || claims.role !== 'ADMIN') {
-      jar.delete(ADMIN_ORIG_COOKIE);
+      clearCookie(jar, ADMIN_ORIG_COOKIE);
       throw new ApiError(403, 'Invalid or expired admin restoration token.');
     }
 
@@ -276,7 +293,7 @@ export const POST = handle(async (req: Request) => {
       adminSession.user.status !== 'ACTIVE' ||
       adminSession.user.role !== 'ADMIN'
     ) {
-      jar.delete(ADMIN_ORIG_COOKIE);
+      clearCookie(jar, ADMIN_ORIG_COOKIE);
       throw new ApiError(403, 'Original admin session is no longer valid.');
     }
 
@@ -297,9 +314,10 @@ export const POST = handle(async (req: Request) => {
       sameSite: 'lax',
       secure: isHttps,
       path: '/',
+      ...(domain ? { domain } : {}),
       maxAge: SESSION_MAX_AGE_SECONDS,
     });
-    jar.delete(ADMIN_ORIG_COOKIE);
+    clearCookie(jar, ADMIN_ORIG_COOKIE);
 
     await audit(
       adminSession.user.id,
@@ -311,7 +329,10 @@ export const POST = handle(async (req: Request) => {
       meta.ip
     );
 
-    return ok({ ok: true, redirectTo: '/admin' });
+    return ok({
+      ok: true,
+      redirectTo: domain ? 'https://admin.goltree.com' : '/admin',
+    });
   }
 
   // All other actions strictly require an authenticated Admin.
@@ -499,6 +520,7 @@ export const POST = handle(async (req: Request) => {
       sameSite: 'lax',
       secure: isHttps,
       path: '/',
+      ...(domain ? { domain } : {}),
       maxAge: SESSION_MAX_AGE_SECONDS,
     });
     jar.set(SESSION_COOKIE, impToken, {
@@ -506,6 +528,7 @@ export const POST = handle(async (req: Request) => {
       sameSite: 'lax',
       secure: isHttps,
       path: '/',
+      ...(domain ? { domain } : {}),
       maxAge: SESSION_MAX_AGE_SECONDS,
     });
 
@@ -521,7 +544,10 @@ export const POST = handle(async (req: Request) => {
       meta.ip
     );
 
-    return ok({ ok: true, redirectTo: '/pa/trading/accounts' });
+    return ok({
+      ok: true,
+      redirectTo: domain ? 'https://dash.goltree.com/pa/trading/accounts' : '/pa/trading/accounts',
+    });
   }
 
   if (data.action === 'ADD_TRADE') {

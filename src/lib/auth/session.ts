@@ -21,7 +21,17 @@ export async function getRequestMeta() {
   const h = await headers();
   const ip =
     h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || '127.0.0.1';
-  return { ip, userAgent: h.get('user-agent') || 'Unknown' };
+  const host = (h.get('x-forwarded-host') || h.get('host') || '').split(':')[0].toLowerCase();
+  return { ip, userAgent: h.get('user-agent') || 'Unknown', host };
+}
+
+export async function getCookieDomain(): Promise<string | undefined> {
+  const h = await headers();
+  const host = (h.get('x-forwarded-host') || h.get('host') || '').split(':')[0].toLowerCase();
+  if (host === 'goltree.com' || host.endsWith('.goltree.com')) {
+    return '.goltree.com';
+  }
+  return undefined;
 }
 
 /** Creates a DB session row and sets the signed session cookie. */
@@ -36,12 +46,16 @@ export async function createSession(user: Pick<User, 'id' | 'role'>) {
     role: user.role === 'ADMIN' ? 'ADMIN' : 'USER',
   });
   const jar = await cookies();
-  const isHttps = (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://');
+  const isHttps =
+    (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://') ||
+    meta.host.endsWith('goltree.com');
+  const domain = await getCookieDomain();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: isHttps,
     path: '/',
+    ...(domain ? { domain } : {}),
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
   await db.auditLog.create({
@@ -61,7 +75,11 @@ export async function destroySession() {
         .catch(() => undefined);
     }
   }
+  const domain = await getCookieDomain();
   jar.delete(SESSION_COOKIE);
+  if (domain) {
+    jar.set(SESSION_COOKIE, '', { path: '/', domain, maxAge: 0 });
+  }
 }
 
 /** Returns the signed-in user and session id, or null. Validates the session row is not revoked. */

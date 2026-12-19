@@ -36,7 +36,16 @@ const NUMBER_KEYS = new Set<string>([
   'demo.maxBalanceCents',
 ]);
 
-const ALLOWED_PREFIXES = ['terminal.', 'platform.', 'risk.', 'kyc.', 'partner.', 'demo.'];
+const ALLOWED_PREFIXES = [
+  'terminal.',
+  'platform.',
+  'risk.',
+  'kyc.',
+  'partner.',
+  'demo.',
+  'cms.',
+  'a11y.',
+];
 
 const Schema = z.record(z.string(), z.unknown());
 
@@ -63,6 +72,12 @@ function coerceAndValidate(key: string, val: unknown): unknown {
     }
     return n;
   }
+  if (key.startsWith('cms.') || key.startsWith('a11y.')) {
+    if (typeof val !== 'object' || val === null || Array.isArray(val)) {
+      throw new ApiError(400, `Setting "${key}" must be a JSON object.`);
+    }
+    return val;
+  }
   return val;
 }
 
@@ -71,7 +86,15 @@ async function saveSettings(req: Request) {
   const data = await parseJson(req, Schema);
   const meta = await getRequestMeta();
 
-  const entries = Object.entries(data);
+  const rawPayload =
+    typeof data.settings === 'object' &&
+    data.settings !== null &&
+    !Array.isArray(data.settings) &&
+    Object.keys(data).length === 1
+      ? (data.settings as Record<string, unknown>)
+      : data;
+
+  const entries = Object.entries(rawPayload);
   if (entries.length === 0) {
     throw new ApiError(400, 'No settings provided.');
   }

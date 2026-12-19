@@ -39,7 +39,16 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
         setLoading(false);
         return;
       }
-      router.replace(nextUrl);
+      if (
+        nextUrl.startsWith('https://tv.goltree.com') ||
+        nextUrl.startsWith('https://admin.goltree.com') ||
+        nextUrl.startsWith('https://dash.goltree.com') ||
+        nextUrl.startsWith('https://goltree.com')
+      ) {
+        window.location.href = nextUrl;
+      } else {
+        router.replace(nextUrl);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');
       setLoading(false);

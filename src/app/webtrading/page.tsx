@@ -47,7 +47,9 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
+import { getAppUrls } from '@/lib/urls';
 import { Button, Modal } from '@/components/ui/AppleUI';
+import { InstrumentIcon } from '@/components/InstrumentIcon';
 import { TradingViewChart } from '@/components/TradingViewChart';
 import {
   ACCOUNT_TYPES,
@@ -56,6 +58,14 @@ import {
   type PublicUser,
   type Side,
 } from '@/lib/types';
+
+interface InstrumentSpec {
+  symbol: string;
+  contractSize: number;
+  quoteCurrency?: string;
+  digits?: number;
+  category?: string;
+}
 
 interface QuoteItem {
   symbol: string;
@@ -292,8 +302,36 @@ function getCategoryStyle(category: string): {
   }
 }
 
-function getSymbolBadgeLetters(symbol: string): string {
-  return symbol.replace(/[^A-Z0-9]/gi, '').slice(0, 2).toUpperCase() || 'GT';
+function fallbackContractSize(symbol: string, category?: string): number {
+  const sym = symbol.toUpperCase();
+  if (sym === 'XAUUSD') return 100;
+  if (sym === 'XAGUSD') return 5000;
+  if (sym === 'USOIL' || sym === 'UKOIL' || category?.toUpperCase() === 'ENERGIES') return 1000;
+  const cat = category?.toUpperCase();
+  if (cat === 'CRYPTO' || cat === 'STOCKS' || cat === 'INDICES') return 1;
+  return 100000;
+}
+
+function inferQuoteCurrency(symbol: string, category?: string): string {
+  const sym = symbol.toUpperCase();
+  if (category?.toUpperCase() === 'FOREX' && sym.length === 6) {
+    return sym.slice(3);
+  }
+  return 'USD';
+}
+
+function convertToUsdClient(
+  amount: number,
+  currency: string,
+  quoteMap: Map<string, QuoteItem>
+): number | null {
+  const ccy = (currency || 'USD').toUpperCase();
+  if (ccy === 'USD') return amount;
+  const direct = quoteMap.get(`${ccy}USD`);
+  if (direct && direct.mid > 0) return amount * direct.mid;
+  const inverse = quoteMap.get(`USD${ccy}`);
+  if (inverse && inverse.mid > 0) return amount / inverse.mid;
+  return null;
 }
 
 function getMarginLevelTone(level: number | null | undefined): string {
@@ -483,19 +521,31 @@ function WebTradingInner() {
   const urlSymbol = searchParams.get('symbol')?.toUpperCase() || '';
   const initialAccountId = searchParams.get('accountId');
   const { resolvedTheme, toggleTheme } = useTheme();
+  const [urls, setUrls] = useState(() => getAppUrls(''));
+
+  useEffect(() => {
+    setUrls(getAppUrls());
+  }, []);
+
+  const loginHref = `${urls.login}?next=${encodeURIComponent(
+    urls.isMultiSubdomain ? urls.terminal : '/webtrading'
+  )}`;
 
   // Auth & Accounts
   const [user, setUser] = useState<PublicUser | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
   const [accountsLoaded, setAccountsLoaded] = useState(false);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
+  const [ordersAccountId, setOrdersAccountId] = useState<string>('');
   const [authRequired, setAuthRequired] = useState(false);
 
   // Admin Terminal Controls
   const [terminalControls, setTerminalControls] = useState<TerminalControls>(DEFAULT_TERMINAL_CONTROLS);
 
-  // Market Quotes & Multi-Symbol Tabs
+  // Market Quotes, Instrument Specs & Multi-Symbol Tabs
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
+  const [instruments, setInstruments] = useState<InstrumentSpec[]>([]);
+  const [tickFlashes, setTickFlashes] = useState<Record<string, 'up' | 'down'>>({});
   const [openTabs, setOpenTabs] = useState<string[]>([...DEFAULT_TABS]);
   const [activeSymbol, setActiveSymbol] = useState<string>(urlSymbol || DEFAULT_TABS[0]);
   const [favorites, setFavorites] = useState<string[]>([...DEFAULT_FAVORITES]);
@@ -561,6 +611,9 @@ function WebTradingInner() {
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
+  const pendingQuotesRef = useRef<QuoteItem[] | null>(null);
+  const prevBidsRef = useRef<Record<string, number>>({});
+  const flashExpiryRef = useRef<Record<string, { dir: 'up' | 'down'; until: number }>>({});
 
   const notifyUser = useCallback((kind: 'ok' | 'err', text: string, chimeKind?: 'ok' | 'err' | 'close') => {
     setOrderFeedback({ kind, text });
@@ -709,12 +762,43 @@ function WebTradingInner() {
     return map;
   }, [quotes]);
 
+  const instrumentMap = useMemo(() => {
+    const map = new Map<string, InstrumentSpec>();
+    for (const inst of instruments) map.set(inst.symbol, inst);
+    return map;
+  }, [instruments]);
+
   const selectedAccount = useMemo(
     () => accounts.find((a) => a.id === selectedAccountId) || null,
     [accounts, selectedAccountId]
   );
 
   const accountType: AccountType = selectedAccount?.type || 'STANDARD';
+
+  // Live client-side Mark-to-Market P&L on every 300ms quote flush
+  const liveOpenPositions = useMemo(() => {
+    if (!openPositions.length) return openPositions;
+    return openPositions.map((pos) => {
+      const q = quoteMap.get(pos.symbol);
+      if (!q) return pos;
+      const inst = instrumentMap.get(pos.symbol);
+      const baseContractSize =
+        inst?.contractSize ?? q.contractSize ?? fallbackContractSize(pos.symbol, q.category);
+      const effContractSize =
+        accountType === 'STANDARD_CENT' ? baseContractSize / 100 : baseContractSize;
+      const quoteCurrency = inst?.quoteCurrency ?? inferQuoteCurrency(pos.symbol, q.category);
+      const currentPrice = pos.side === 'BUY' ? q.bid : q.ask;
+      const diff = (currentPrice - pos.openPrice) * (pos.side === 'BUY' ? 1 : -1);
+      const plQuote = diff * pos.volume * effContractSize;
+      const plUsd = convertToUsdClient(plQuote, quoteCurrency, quoteMap);
+      const profitCents = plUsd !== null ? Math.round(plUsd * 100) : pos.profitCents;
+      return {
+        ...pos,
+        currentPrice,
+        profitCents,
+      };
+    });
+  }, [openPositions, quoteMap, instrumentMap, accountType]);
 
   const activeQuote = useMemo(
     () => quoteMap.get(activeSymbol) || quotes[0] || null,
@@ -765,12 +849,13 @@ function WebTradingInner() {
   const parsedVol = Math.max(0.01, Number(volume) || 0.01);
   const estContractSize = useMemo(() => {
     if (!activeQuote) return 100000;
-    if (activeQuote.contractSize) return activeQuote.contractSize;
-    if (activeQuote.symbol === 'XAUUSD') return 100;
-    if (activeQuote.category === 'CRYPTO') return 1;
-    if (activeQuote.category === 'STOCKS' || activeQuote.category === 'INDICES') return 1;
-    return 100000;
-  }, [activeQuote]);
+    const inst = instrumentMap.get(activeQuote.symbol);
+    const base =
+      inst?.contractSize ??
+      activeQuote.contractSize ??
+      fallbackContractSize(activeQuote.symbol, activeQuote.category);
+    return accountType === 'STANDARD_CENT' ? base / 100 : base;
+  }, [activeQuote, instrumentMap, accountType]);
 
   const estPrice = useMemo(() => {
     if (!activeQuote) return 0;
@@ -820,23 +905,23 @@ function WebTradingInner() {
     return { tpUsd, slUsd, rr };
   }, [estPrice, takeProfit, stopLoss, side, parsedVol, estContractSize]);
 
-  // Profitable / Losing open position partitions
+  // Profitable / Losing open position partitions (live MTM)
   const profitablePositions = useMemo(
-    () => openPositions.filter((p) => p.profitCents > 0),
-    [openPositions]
+    () => liveOpenPositions.filter((p) => p.profitCents > 0),
+    [liveOpenPositions]
   );
   const losingPositions = useMemo(
-    () => openPositions.filter((p) => p.profitCents < 0),
-    [openPositions]
+    () => liveOpenPositions.filter((p) => p.profitCents < 0),
+    [liveOpenPositions]
   );
 
-  // Symbol Exposure Summary for Risk Panel
+  // Symbol Exposure Summary for Risk Panel (live MTM)
   const symbolExposure = useMemo(() => {
     const grouped = new Map<
       string,
       { symbol: string; buyLots: number; sellLots: number; pnlCents: number; marginCents: number }
     >();
-    for (const p of openPositions) {
+    for (const p of liveOpenPositions) {
       const curr = grouped.get(p.symbol) || {
         symbol: p.symbol,
         buyLots: 0,
@@ -853,7 +938,7 @@ function WebTradingInner() {
     return Array.from(grouped.values()).sort(
       (a, b) => Math.abs(b.pnlCents) - Math.abs(a.pnlCents)
     );
-  }, [openPositions]);
+  }, [liveOpenPositions]);
 
   // Filtered Calendar Events
   const visibleCalendarEvents = useMemo(() => {
@@ -905,6 +990,7 @@ function WebTradingInner() {
           setOpenPositions(ordRes.openPositions || []);
           setClosedPositions(ordRes.closedPositions || []);
           setPendingOrders(ordRes.pendingOrders || []);
+          setOrdersAccountId(targetId);
         }
       } catch {
         setAuthRequired(true);
@@ -918,21 +1004,34 @@ function WebTradingInner() {
     void loadAccountAndOrders();
   }, [loadAccountAndOrders]);
 
+  // Reconcile accounts & orders with server every 5s (and immediately on account switch)
   useEffect(() => {
     if (!selectedAccountId) return;
+    if (ordersAccountId && ordersAccountId !== selectedAccountId) {
+      void loadAccountAndOrders(selectedAccountId);
+    }
     const t = setInterval(() => {
       void loadAccountAndOrders(selectedAccountId);
-    }, 2500);
+    }, 5000);
     return () => clearInterval(t);
-  }, [selectedAccountId, loadAccountAndOrders]);
+  }, [selectedAccountId, ordersAccountId, loadAccountAndOrders]);
 
-  // Initial quotes snapshot + Live SSE quotes stream
+  // Initial quotes & instrument specs snapshot + 300ms batched SSE quotes stream
   useEffect(() => {
     let cancelled = false;
+    pendingQuotesRef.current = null;
+
     fetch(`/api/market/quotes?accountType=${encodeURIComponent(accountType)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { quotes?: QuoteItem[] } | null) => {
-        if (!cancelled && data?.quotes?.length) {
+      .then((data: { quotes?: QuoteItem[]; instruments?: InstrumentSpec[] } | null) => {
+        if (cancelled || !data) return;
+        if (Array.isArray(data.instruments) && data.instruments.length > 0) {
+          setInstruments(data.instruments);
+        }
+        if (Array.isArray(data.quotes) && data.quotes.length > 0) {
+          for (const q of data.quotes) {
+            prevBidsRef.current[q.symbol] = q.bid;
+          }
           setQuotes(data.quotes);
         }
       })
@@ -944,13 +1043,53 @@ function WebTradingInner() {
     es.onmessage = (evt) => {
       try {
         const data = JSON.parse(evt.data) as { quotes?: QuoteItem[] };
-        if (data.quotes) setQuotes(data.quotes);
+        if (data.quotes?.length) {
+          pendingQuotesRef.current = data.quotes;
+        }
       } catch {
         /* ignore malformed tick */
       }
     };
+
+    const flushTimer = setInterval(() => {
+      const now = Date.now();
+      const batch = pendingQuotesRef.current;
+      let flashDirty = false;
+
+      if (batch) {
+        pendingQuotesRef.current = null;
+        for (const q of batch) {
+          const prev = prevBidsRef.current[q.symbol];
+          if (prev !== undefined && q.bid !== prev) {
+            flashExpiryRef.current[q.symbol] = {
+              dir: q.bid > prev ? 'up' : 'down',
+              until: now + 480,
+            };
+            flashDirty = true;
+          }
+          prevBidsRef.current[q.symbol] = q.bid;
+        }
+        setQuotes(batch);
+      }
+
+      // Prune expired tick flashes cleanly
+      const nextFlashes: Record<string, 'up' | 'down'> = {};
+      for (const [sym, entry] of Object.entries(flashExpiryRef.current)) {
+        if (entry.until > now) {
+          nextFlashes[sym] = entry.dir;
+        } else {
+          delete flashExpiryRef.current[sym];
+          flashDirty = true;
+        }
+      }
+      if (flashDirty) {
+        setTickFlashes(nextFlashes);
+      }
+    }, 300);
+
     return () => {
       cancelled = true;
+      clearInterval(flushTimer);
       es.close();
     };
   }, [accountType]);
@@ -969,7 +1108,7 @@ function WebTradingInner() {
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  // Outside click handler for dropdowns
+  // Outside click & Escape key handler for dropdowns / drawers / modals
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (accountDropdownRef.current && !accountDropdownRef.current.contains(e.target as Node)) {
@@ -979,8 +1118,19 @@ function WebTradingInner() {
         setMobileMenuOpen(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setMobileMenuOpen(false);
+        setTabletDrawerOpen(false);
+      }
+    };
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const toggleFullscreen = async () => {
@@ -1134,7 +1284,7 @@ function WebTradingInner() {
         ? profitablePositions
         : mode === 'LOSS'
           ? losingPositions
-          : openPositions;
+          : liveOpenPositions;
     if (!targets.length) return;
     setClosingBulk(mode);
     try {
@@ -1199,8 +1349,13 @@ function WebTradingInner() {
   };
 
   const applyRiskPercent = (riskPct: number) => {
-    const equityCents = selectedAccount?.metrics?.equityCents ?? selectedAccount?.balanceCents ?? 1_000_000;
-    const equityUsd = Math.max(10, equityCents / 100);
+    const liveEq = selectedAccount
+      ? selectedAccount.balanceCents +
+        (ordersAccountId === selectedAccount.id
+          ? liveOpenPositions.reduce((s, p) => s + p.profitCents, 0)
+          : (selectedAccount.metrics?.floatingCents ?? 0))
+      : 1_000_000;
+    const equityUsd = Math.max(10, liveEq / 100);
     const riskUsd = equityUsd * (riskPct / 100);
     const digits = activeQuote?.digits ?? 2;
     const entry = estPrice || activeQuote?.mid || 0;
@@ -1260,11 +1415,18 @@ function WebTradingInner() {
 
   const activeCatStyle = getCategoryStyle(activeQuote?.category || 'METALS');
   const metrics = selectedAccount?.metrics;
-  const equityCents = metrics?.equityCents ?? selectedAccount?.balanceCents ?? 0;
-  const floatingCents = metrics?.floatingCents ?? 0;
-  const marginLevel = metrics?.marginLevel ?? null;
-  const freeMarginCents = metrics?.freeMarginCents ?? selectedAccount?.balanceCents ?? 0;
-  const usedMarginCents = metrics?.usedMarginCents ?? 0;
+  const hasLiveOrdersSync = Boolean(selectedAccount && ordersAccountId === selectedAccount.id);
+  const floatingCents = hasLiveOrdersSync
+    ? liveOpenPositions.reduce((sum, p) => sum + p.profitCents, 0)
+    : (metrics?.floatingCents ?? 0);
+  const usedMarginCents = hasLiveOrdersSync
+    ? liveOpenPositions.reduce((sum, p) => sum + p.marginCents, 0)
+    : (metrics?.usedMarginCents ?? 0);
+  const equityCents = selectedAccount
+    ? selectedAccount.balanceCents + floatingCents
+    : 0;
+  const freeMarginCents = equityCents - usedMarginCents;
+  const marginLevel = usedMarginCents > 0 ? (equityCents / usedMarginCents) * 100 : null;
   const marginUtilPct = equityCents > 0 ? Math.min(100, (usedMarginCents / equityCents) * 100) : 0;
 
   // ===== Left Instruments Panel Content =====
@@ -1347,7 +1509,7 @@ function WebTradingInner() {
       </div>
 
       {/* Column Headers */}
-      <div className="grid grid-cols-[minmax(0,1fr)_64px_64px_24px] gap-1 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-[#7D7B74] border-b border-stone-200/80 dark:border-white/[0.06] shrink-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_66px_66px_28px] gap-1 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-[#7D7B74] border-b border-stone-200/80 dark:border-white/[0.06] shrink-0">
         <span>Instrument</span>
         <span className="text-right">Sell</span>
         <span className="text-right">Buy</span>
@@ -1365,9 +1527,21 @@ function WebTradingInner() {
         ) : (
           filteredInstruments.map((q) => {
             const selected = q.symbol === activeSymbol;
-            const catStyle = getCategoryStyle(q.category);
             const up = q.changePct >= 0;
             const isFav = favorites.includes(q.symbol);
+            const flash = tickFlashes[q.symbol];
+            const bidClass =
+              flash === 'up'
+                ? 'bg-[#10B981]/14 text-[#059669] dark:text-[#34D399]'
+                : flash === 'down'
+                  ? 'bg-[#E11D48]/14 text-[#BE123C] dark:text-[#FB7185]'
+                  : 'text-[#B8545C] dark:text-[#DF828A]';
+            const askClass =
+              flash === 'up'
+                ? 'bg-[#10B981]/14 text-[#059669] dark:text-[#34D399]'
+                : flash === 'down'
+                  ? 'bg-[#E11D48]/14 text-[#BE123C] dark:text-[#FB7185]'
+                  : 'text-[#059669] dark:text-[#2BD391]';
             return (
               <div
                 key={q.symbol}
@@ -1380,18 +1554,14 @@ function WebTradingInner() {
                     selectSymbol(q.symbol);
                   }
                 }}
-                className={`w-full grid grid-cols-[minmax(0,1fr)_64px_64px_24px] gap-1 items-center px-2.5 py-2.5 min-h-[46px] text-left cursor-pointer transition-colors ${
+                className={`w-full grid grid-cols-[minmax(0,1fr)_66px_66px_28px] gap-1 items-center px-2.5 py-2.5 min-h-[50px] text-left cursor-pointer transition-colors ${
                   selected
                     ? 'bg-[#9A8050]/12 dark:bg-[#C2A773]/14 border-l-2 border-l-[#9A8050] dark:border-l-[#C2A773]'
                     : 'hover:bg-stone-200/50 dark:hover:bg-white/[0.035]'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`w-6 h-6 rounded-full ${catStyle.bg} text-white text-[9px] font-bold flex items-center justify-center shrink-0`}
-                  >
-                    {getSymbolBadgeLetters(q.symbol)}
-                  </span>
+                  <InstrumentIcon symbol={q.symbol} category={q.category} size="sm" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
                       <span className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
@@ -1409,18 +1579,22 @@ function WebTradingInner() {
                   </div>
                 </div>
 
-                <span className="text-right font-mono text-[11px] font-semibold tabular-nums text-[#B8545C] dark:text-[#DF828A]">
+                <span
+                  className={`text-right font-mono text-[11px] font-semibold tabular-nums rounded px-1 py-0.5 transition-colors duration-300 ${bidClass}`}
+                >
                   {q.bid.toFixed(q.digits)}
                 </span>
 
-                <span className="text-right font-mono text-[11px] font-semibold tabular-nums text-[#059669] dark:text-[#2BD391]">
+                <span
+                  className={`text-right font-mono text-[11px] font-semibold tabular-nums rounded px-1 py-0.5 transition-colors duration-300 ${askClass}`}
+                >
                   {q.ask.toFixed(q.digits)}
                 </span>
 
                 <button
                   type="button"
                   onClick={(e) => toggleFavorite(q.symbol, e)}
-                  className="w-6 h-6 rounded flex items-center justify-center text-stone-400 hover:text-[#9A8050] dark:hover:text-[#C2A773]"
+                  className="w-7 h-7 rounded flex items-center justify-center text-stone-400 hover:text-[#9A8050] dark:hover:text-[#C2A773]"
                   title={isFav ? 'Remove from favorites' : 'Add to favorites'}
                   aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
                 >
@@ -1482,6 +1656,7 @@ function WebTradingInner() {
   const renderOrderTicketBody = () => {
     const buyLocked = isSideDisabled('BUY');
     const sellLocked = isSideDisabled('SELL');
+    const activeFlash = tickFlashes[activeSymbol];
     const submitLocked =
       submitting ||
       authRequired ||
@@ -1493,11 +1668,7 @@ function WebTradingInner() {
         {/* Header: Active Symbol + Category Badge + Live Spread Pill */}
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`w-7 h-7 rounded-full ${activeCatStyle.bg} text-white text-[10px] font-bold flex items-center justify-center shrink-0`}
-            >
-              {getSymbolBadgeLetters(activeSymbol)}
-            </span>
+            <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="md" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
@@ -1517,7 +1688,7 @@ function WebTradingInner() {
           </span>
         </div>
 
-        {/* Exness Split Sell / Buy Price Cards with Centered Spread Pill */}
+        {/* Split Sell / Buy Price Cards with Centered Spread Pill */}
         <div className="space-y-2">
           <div className="relative grid grid-cols-2 gap-1.5">
             {/* SELL Card */}
@@ -1525,10 +1696,16 @@ function WebTradingInner() {
               type="button"
               disabled={submitting || sellLocked}
               onClick={() => handlePriceCardClick('SELL')}
-              className={`min-h-[62px] px-3 py-2 rounded-xl border text-left transition-all flex flex-col justify-between active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed ${
+              className={`min-h-[62px] px-3 py-2 rounded-xl border text-left transition-all duration-300 flex flex-col justify-between active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed ${
                 side === 'SELL' || oneClick
                   ? 'bg-[#E11D48] border-[#E11D48] text-white shadow-sm'
                   : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] border-stone-300/70 dark:border-white/[0.08] hover:border-[#E11D48]/70'
+              } ${
+                activeFlash === 'down'
+                  ? 'ring-1 ring-[#FB7185]/70'
+                  : activeFlash === 'up'
+                    ? 'ring-1 ring-[#34D399]/40'
+                    : ''
               }`}
               title={
                 sellLocked
@@ -1550,8 +1727,14 @@ function WebTradingInner() {
                 {oneClick && !sellLocked && <Zap className="w-3 h-3 text-white/90 fill-white/80" />}
               </div>
               <span
-                className={`text-base font-mono font-bold tabular-nums leading-tight ${
-                  side === 'SELL' || oneClick ? 'text-white' : 'text-stone-900 dark:text-[#F1F0EC]'
+                className={`text-base font-mono font-bold tabular-nums leading-tight transition-colors duration-300 ${
+                  side === 'SELL' || oneClick
+                    ? 'text-white'
+                    : activeFlash === 'up'
+                      ? 'text-[#059669] dark:text-[#34D399]'
+                      : activeFlash === 'down'
+                        ? 'text-[#BE123C] dark:text-[#FB7185]'
+                        : 'text-stone-900 dark:text-[#F1F0EC]'
                 }`}
               >
                 {activeQuote ? activeQuote.bid.toFixed(activeQuote.digits) : '—'}
@@ -1563,10 +1746,16 @@ function WebTradingInner() {
               type="button"
               disabled={submitting || buyLocked}
               onClick={() => handlePriceCardClick('BUY')}
-              className={`min-h-[62px] px-3 py-2 rounded-xl border text-right transition-all flex flex-col justify-between items-end active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed ${
+              className={`min-h-[62px] px-3 py-2 rounded-xl border text-right transition-all duration-300 flex flex-col justify-between items-end active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed ${
                 side === 'BUY' || oneClick
                   ? 'bg-[#10B981] border-[#10B981] text-white shadow-sm'
                   : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] border-stone-300/70 dark:border-white/[0.08] hover:border-[#10B981]/70'
+              } ${
+                activeFlash === 'up'
+                  ? 'ring-1 ring-[#34D399]/70'
+                  : activeFlash === 'down'
+                    ? 'ring-1 ring-[#FB7185]/40'
+                    : ''
               }`}
               title={
                 buyLocked
@@ -1588,8 +1777,14 @@ function WebTradingInner() {
                 </span>
               </div>
               <span
-                className={`text-base font-mono font-bold tabular-nums leading-tight ${
-                  side === 'BUY' || oneClick ? 'text-white' : 'text-stone-900 dark:text-[#F1F0EC]'
+                className={`text-base font-mono font-bold tabular-nums leading-tight transition-colors duration-300 ${
+                  side === 'BUY' || oneClick
+                    ? 'text-white'
+                    : activeFlash === 'up'
+                      ? 'text-[#059669] dark:text-[#34D399]'
+                      : activeFlash === 'down'
+                        ? 'text-[#BE123C] dark:text-[#FB7185]'
+                        : 'text-stone-900 dark:text-[#F1F0EC]'
                 }`}
               >
                 {activeQuote ? activeQuote.ask.toFixed(activeQuote.digits) : '—'}
@@ -2066,16 +2261,19 @@ function WebTradingInner() {
     const digits = activeQuote?.digits ?? 2;
     return (
       <div className="p-3 space-y-3 bg-[#FAF9F7] dark:bg-[#141418]">
-        <div className="flex items-center justify-between pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
-          <div>
-            <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC]">
-              {activeSymbol} Depth (L2)
-            </div>
-            <div className="text-[10px] text-stone-500 dark:text-[#8E8C85]">
-              Click any price to pre-fill pending order
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
+          <div className="flex items-center gap-2 min-w-0">
+            <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="sm" />
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
+                {activeSymbol} Depth (L2)
+              </div>
+              <div className="text-[10px] text-stone-500 dark:text-[#8E8C85] truncate">
+                Click any price to pre-fill pending order
+              </div>
             </div>
           </div>
-          <span className="px-2 py-0.5 rounded bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391] text-[10px] font-bold">
+          <span className="px-2 py-0.5 rounded bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391] text-[10px] font-bold shrink-0">
             LIVE
           </span>
         </div>
@@ -2428,7 +2626,7 @@ function WebTradingInner() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
             <span>Open Exposure</span>
-            <span>{openPositions.length} Pos</span>
+            <span>{liveOpenPositions.length} Pos</span>
           </div>
           {symbolExposure.length === 0 ? (
             <div className="py-5 text-center text-xs text-stone-500 rounded-xl bg-[#ECEAE4]/50 dark:bg-[#0C0C0E] border border-stone-300/50 dark:border-white/[0.06]">
@@ -2441,17 +2639,24 @@ function WebTradingInner() {
                   key={item.symbol}
                   type="button"
                   onClick={() => selectSymbol(item.symbol)}
-                  className="w-full p-2 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/50 dark:border-white/[0.06] hover:border-[#9A8050]/60 dark:hover:border-[#C2A773]/60 flex items-center justify-between text-left transition-colors"
+                  className="w-full min-h-[46px] p-2 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/50 dark:border-white/[0.06] hover:border-[#9A8050]/60 dark:hover:border-[#C2A773]/60 flex items-center justify-between text-left transition-colors"
                 >
-                  <div>
-                    <div className="text-xs font-bold">{item.symbol}</div>
-                    <div className="text-[10px] font-mono text-stone-500">
-                      {item.buyLots > 0 ? `B ${item.buyLots.toFixed(2)}` : ''}
-                      {item.buyLots > 0 && item.sellLots > 0 ? ' · ' : ''}
-                      {item.sellLots > 0 ? `S ${item.sellLots.toFixed(2)}` : ''}
+                  <div className="flex items-center gap-2 min-w-0">
+                    <InstrumentIcon
+                      symbol={item.symbol}
+                      category={quoteMap.get(item.symbol)?.category}
+                      size="xs"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{item.symbol}</div>
+                      <div className="text-[10px] font-mono text-stone-500">
+                        {item.buyLots > 0 ? `B ${item.buyLots.toFixed(2)}` : ''}
+                        {item.buyLots > 0 && item.sellLots > 0 ? ' · ' : ''}
+                        {item.sellLots > 0 ? `S ${item.sellLots.toFixed(2)}` : ''}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-right font-mono tabular-nums">
+                  <div className="text-right font-mono tabular-nums shrink-0 ml-2">
                     <div
                       className={`text-xs font-bold ${
                         item.pnlCents >= 0 ? 'text-[#059669] dark:text-[#2BD391]' : 'text-[#E11D48]'
@@ -2472,15 +2677,15 @@ function WebTradingInner() {
         {/* Quick Actions */}
         <div className="grid grid-cols-2 gap-1.5 pt-1">
           <Link
-            href="/pa/payments/deposit"
-            className="h-9 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            href={urls.deposit}
+            className="min-h-[44px] h-10 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
           >
             <Wallet className="w-3.5 h-3.5" />
             Deposit
           </Link>
           <Link
-            href="/pa/trading/accounts"
-            className="h-9 rounded-xl bg-[#ECEAE4] dark:bg-white/[0.08] text-xs font-semibold flex items-center justify-center gap-1.5"
+            href={urls.dashboard}
+            className="min-h-[44px] h-10 rounded-xl bg-[#ECEAE4] dark:bg-white/[0.08] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
           >
             <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
             Accounts
@@ -2540,27 +2745,23 @@ function WebTradingInner() {
         <>
           {/* Mobile Cards (< sm) */}
           <div className="sm:hidden divide-y divide-stone-200/80 dark:divide-white/[0.06]">
-            {openPositions.length === 0 ? (
+            {liveOpenPositions.length === 0 ? (
               <div className="py-10 text-center text-xs text-stone-500 dark:text-[#98968F]">
                 No open positions on this account.
               </div>
             ) : (
-              openPositions.map((p) => {
-                const cat = getCategoryStyle(quoteMap.get(p.symbol)?.category || 'METALS');
+              liveOpenPositions.map((p) => {
+                const q = quoteMap.get(p.symbol);
                 return (
                   <div key={p.id} className="p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => selectSymbol(p.symbol)}
-                        className="flex items-center gap-2 text-left"
+                        className="flex items-center gap-2 text-left min-w-0"
                       >
-                        <span
-                          className={`w-6 h-6 rounded-full ${cat.bg} text-white text-[9px] font-bold flex items-center justify-center shrink-0`}
-                        >
-                          {getSymbolBadgeLetters(p.symbol)}
-                        </span>
-                        <div>
+                        <InstrumentIcon symbol={p.symbol} category={q?.category} size="sm" />
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs font-bold">{p.symbol}</span>
                             <span
@@ -2573,14 +2774,14 @@ function WebTradingInner() {
                               {p.side === 'BUY' ? 'Buy' : 'Sell'} {p.volume.toFixed(2)}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono text-stone-500 dark:text-[#8E8C85]">
+                          <div className="text-[11px] font-mono tabular-nums text-stone-500 dark:text-[#8E8C85]">
                             {p.openPrice.toFixed(p.digits)} →{' '}
                             {p.currentPrice !== null ? p.currentPrice.toFixed(p.digits) : '—'}
                           </div>
                         </div>
                       </button>
 
-                      <div className="text-right font-mono tabular-nums">
+                      <div className="text-right font-mono tabular-nums shrink-0">
                         <div
                           className={`text-sm font-bold ${
                             p.profitCents >= 0
@@ -2604,7 +2805,7 @@ function WebTradingInner() {
                           setEditSl(p.stopLoss ? String(p.stopLoss) : '');
                           setEditTp(p.takeProfit ? String(p.takeProfit) : '');
                         }}
-                        className="h-9 px-2.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] text-[11px] font-mono text-stone-600 dark:text-[#98968F] inline-flex items-center gap-1.5"
+                        className="min-h-[44px] px-3 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] text-[11px] font-mono text-stone-600 dark:text-[#98968F] inline-flex items-center gap-1.5"
                       >
                         <Pencil className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
                         <span>
@@ -2615,7 +2816,7 @@ function WebTradingInner() {
                       <button
                         type="button"
                         onClick={() => handleClosePosition(p.id)}
-                        className="h-9 px-4 rounded-lg bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48] hover:text-white text-xs font-bold transition-colors"
+                        className="min-h-[44px] px-4 rounded-lg bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48] hover:text-white text-xs font-bold transition-colors"
                       >
                         Close
                       </button>
@@ -2642,15 +2843,15 @@ function WebTradingInner() {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200/60 dark:divide-white/[0.045]">
-              {openPositions.length === 0 ? (
+              {liveOpenPositions.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-8 text-center text-stone-500 dark:text-[#98968F]">
                     No open positions on this account.
                   </td>
                 </tr>
               ) : (
-                openPositions.map((p) => {
-                  const cat = getCategoryStyle(quoteMap.get(p.symbol)?.category || 'METALS');
+                liveOpenPositions.map((p) => {
+                  const q = quoteMap.get(p.symbol);
                   return (
                     <tr
                       key={p.id}
@@ -2662,11 +2863,7 @@ function WebTradingInner() {
                           onClick={() => selectSymbol(p.symbol)}
                           className="inline-flex items-center gap-2 font-bold hover:text-[#9A8050] dark:hover:text-[#C2A773] transition-colors"
                         >
-                          <span
-                            className={`w-5 h-5 rounded-full ${cat.bg} text-white text-[8px] font-bold flex items-center justify-center shrink-0`}
-                          >
-                            {getSymbolBadgeLetters(p.symbol)}
-                          </span>
+                          <InstrumentIcon symbol={p.symbol} category={q?.category} size="xs" />
                           <span>{p.symbol}</span>
                         </button>
                       </td>
@@ -2761,7 +2958,6 @@ function WebTradingInner() {
             ) : (
               pendingOrders.map((o) => {
                 const liveQ = quoteMap.get(o.symbol);
-                const cat = getCategoryStyle(liveQ?.category || 'METALS');
                 const currentP = liveQ ? (o.side === 'BUY' ? liveQ.ask : liveQ.bid) : null;
                 return (
                   <tr
@@ -2774,11 +2970,7 @@ function WebTradingInner() {
                         onClick={() => selectSymbol(o.symbol)}
                         className="inline-flex items-center gap-2 font-bold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
                       >
-                        <span
-                          className={`w-5 h-5 rounded-full ${cat.bg} text-white text-[8px] font-bold flex items-center justify-center shrink-0`}
-                        >
-                          {getSymbolBadgeLetters(o.symbol)}
-                        </span>
+                        <InstrumentIcon symbol={o.symbol} category={liveQ?.category} size="xs" />
                         <span>{o.symbol}</span>
                       </button>
                     </td>
@@ -2839,7 +3031,7 @@ function WebTradingInner() {
               </tr>
             ) : (
               closedPositions.slice(0, 50).map((c) => {
-                const cat = getCategoryStyle(quoteMap.get(c.symbol)?.category || 'METALS');
+                const q = quoteMap.get(c.symbol);
                 return (
                   <tr key={c.id} className="hover:bg-stone-200/40 dark:hover:bg-white/[0.03]">
                     <td className="py-2 px-3 whitespace-nowrap">
@@ -2848,11 +3040,7 @@ function WebTradingInner() {
                         onClick={() => selectSymbol(c.symbol)}
                         className="inline-flex items-center gap-2 font-bold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
                       >
-                        <span
-                          className={`w-5 h-5 rounded-full ${cat.bg} text-white text-[8px] font-bold flex items-center justify-center shrink-0`}
-                        >
-                          {getSymbolBadgeLetters(c.symbol)}
-                        </span>
+                        <InstrumentIcon symbol={c.symbol} category={q?.category} size="xs" />
                         <span>{c.symbol}</span>
                       </button>
                     </td>
@@ -2892,14 +3080,26 @@ function WebTradingInner() {
   );
 
   return (
-    <div className="fixed inset-0 h-[100dvh] w-full flex flex-col bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC] overflow-hidden select-none">
-      {/* ===== 1. EXNESS+ TOP BAR (48px Desktop / Ultra-Clean Mobile) ===== */}
-      <header className="h-12 shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-b border-stone-300/70 dark:border-white/[0.065] px-1.5 sm:px-2.5 lg:px-3 flex items-center justify-between gap-1 sm:gap-2 z-30 min-w-0 max-w-full">
+    <div className="fixed inset-0 h-[100dvh] w-full max-w-full flex flex-col pt-[env(safe-area-inset-top,0px)] bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC] overflow-hidden overflow-x-clip select-none">
+      {/* Clean Dropdown Backdrop on Mobile/Tablet */}
+      {(accountMenuOpen || mobileMenuOpen) && (
+        <div
+          aria-hidden="true"
+          onClick={() => {
+            setAccountMenuOpen(false);
+            setMobileMenuOpen(false);
+          }}
+          className="fixed inset-0 z-20 bg-black/25 dark:bg-black/45 md:bg-transparent md:dark:bg-transparent backdrop-blur-[1px] md:backdrop-blur-none"
+        />
+      )}
+
+      {/* ===== 1. APPLE-MINIMAL MATTE OBSIDIAN-GOLD TOP BAR ===== */}
+      <header className="h-[52px] md:h-12 shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-b border-stone-300/70 dark:border-white/[0.065] px-1.5 sm:px-2.5 lg:px-3 flex items-center justify-between gap-1 sm:gap-2 z-30 min-w-0 max-w-full">
         {/* Left: Goltree Brand + Instruments Sidebar Toggle + Multi-Symbol Open Tabs Strip */}
         <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1">
           <Link
-            href="/pa/trading/accounts"
-            className="h-9 px-1 sm:px-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.06] flex items-center gap-1.5 shrink-0 transition-colors"
+            href={urls.dashboard}
+            className="min-h-[44px] md:min-h-0 h-10 md:h-9 px-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.06] flex items-center gap-1.5 shrink-0 transition-colors"
             title="Goltree Personal Area"
           >
             <img src="/images/goltree-logo.png" alt="Goltree" className="h-6 w-6 object-contain shrink-0" />
@@ -2934,9 +3134,9 @@ function WebTradingInner() {
           <div className="hidden lg:flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
             {openTabs.map((sym) => {
               const q = quoteMap.get(sym);
-              const cat = getCategoryStyle(q?.category || 'METALS');
               const isActive = sym === activeSymbol;
               const up = (q?.changePct ?? 0) >= 0;
+              const flash = tickFlashes[sym];
               return (
                 <div
                   key={sym}
@@ -2955,15 +3155,19 @@ function WebTradingInner() {
                       : 'bg-transparent border-transparent hover:bg-stone-200/60 dark:hover:bg-white/[0.05] text-stone-600 dark:text-[#98968F]'
                   }`}
                 >
-                  <span
-                    className={`w-5 h-5 rounded-full ${cat.bg} text-white text-[8px] font-bold flex items-center justify-center shrink-0`}
-                  >
-                    {getSymbolBadgeLetters(sym)}
-                  </span>
+                  <InstrumentIcon symbol={sym} category={q?.category} size="xs" />
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold tracking-tight">{sym}</span>
                     {q && (
-                      <span className="hidden xl:inline-flex items-center gap-1 text-[11px] font-mono tabular-nums opacity-85">
+                      <span
+                        className={`hidden xl:inline-flex items-center gap-1 text-[11px] font-mono tabular-nums transition-colors duration-300 ${
+                          flash === 'up'
+                            ? 'text-[#059669] dark:text-[#34D399]'
+                            : flash === 'down'
+                              ? 'text-[#BE123C] dark:text-[#FB7185]'
+                              : 'opacity-85'
+                        }`}
+                      >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
                             up ? 'bg-[#10B981]' : 'bg-[#E11D48]'
@@ -3009,13 +3213,9 @@ function WebTradingInner() {
               setModalSearchQuery('');
               setSymbolSearchOpen(true);
             }}
-            className="lg:hidden h-8 sm:h-9 px-1.5 sm:px-2 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center gap-1 sm:gap-1.5 min-w-0 max-w-[125px] sm:max-w-[160px]"
+            className="lg:hidden min-h-[40px] sm:min-h-0 h-10 md:h-9 px-2 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center gap-1.5 min-w-0 max-w-[136px] sm:max-w-[175px]"
           >
-            <span
-              className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full ${activeCatStyle.bg} text-white text-[7px] sm:text-[8px] font-bold flex items-center justify-center shrink-0`}
-            >
-              {getSymbolBadgeLetters(activeSymbol)}
-            </span>
+            <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
             <span className="text-[11px] sm:text-xs font-bold truncate">{activeSymbol}</span>
             <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-stone-400 shrink-0" />
           </button>
@@ -3051,21 +3251,35 @@ function WebTradingInner() {
             </span>
           </button>
 
-          {/* Account Switcher Pill */}
+          {/* Account Switcher Pill / Zero-Account Gold CTA / Sign In */}
           {authRequired ? (
             <Link
-              href="/login?next=/webtrading"
-              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] text-[#FAF9F6] text-[11px] sm:text-xs font-bold inline-flex items-center"
+              href={loginHref}
+              className="min-h-[40px] md:min-h-0 h-10 md:h-9 px-3 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] dark:bg-[#C2A773] dark:hover:bg-[#CEB686] text-[#FAF9F6] dark:text-[#0C0C0E] text-xs font-bold inline-flex items-center whitespace-nowrap transition-colors"
             >
               Sign in
             </Link>
+          ) : !accountsLoaded ? (
+            <div className="h-9 w-20 sm:w-24 rounded-lg bg-stone-200/80 dark:bg-white/[0.06] animate-pulse shrink-0" />
+          ) : accounts.length === 0 ? (
+            <Link
+              href={urls.newAccount}
+              className="min-h-[40px] md:min-h-0 h-10 md:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] dark:bg-[#C2A773] dark:hover:bg-[#CEB686] text-[#FAF9F6] dark:text-[#0C0C0E] text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shadow-sm whitespace-nowrap transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Open Acc</span>
+              <span className="hidden sm:inline">Open Account</span>
+            </Link>
           ) : (
             <div className="relative" ref={accountDropdownRef}>
-              <div className="h-8 sm:h-9 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center overflow-hidden">
+              <div className="h-10 md:h-9 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setAccountMenuOpen((o) => !o)}
-                  className="h-full px-1.5 sm:px-2.5 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs hover:bg-stone-300/40 dark:hover:bg-white/[0.05] transition-colors"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setAccountMenuOpen((o) => !o);
+                  }}
+                  className="h-full px-2 sm:px-2.5 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs hover:bg-stone-300/40 dark:hover:bg-white/[0.05] transition-colors whitespace-nowrap"
                 >
                   {selectedAccount && (
                     <span
@@ -3078,17 +3292,17 @@ function WebTradingInner() {
                       {selectedAccount.mode}
                     </span>
                   )}
-                  <span className="hidden lg:inline font-mono text-[11px] font-semibold text-stone-500 dark:text-[#98968F]">
-                    #{selectedAccount?.number ?? '—'}
-                  </span>
+                  {selectedAccount && (
+                    <span className="hidden lg:inline font-mono text-[11px] font-semibold text-stone-500 dark:text-[#98968F]">
+                      #{selectedAccount.number}
+                    </span>
+                  )}
                   <span className="font-mono font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC]">
                     {selectedAccount
                       ? formatUsdCents(equityCents, { hide: hideBalance })
-                      : accountsLoaded
-                        ? 'No acc'
-                        : '…'}
+                      : '$0.00'}
                   </span>
-                  <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-stone-400" />
+                  <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-stone-400 shrink-0" />
                 </button>
                 <button
                   type="button"
@@ -3102,7 +3316,7 @@ function WebTradingInner() {
               </div>
 
               {accountMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-16px)] rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] shadow-2xl p-2 z-50">
+                <div className="absolute right-0 mt-1.5 w-[min(320px,calc(100vw-16px))] rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] shadow-2xl p-2 z-50">
                   <div className="px-2 py-1.5 flex items-center justify-between border-b border-stone-200 dark:border-white/[0.06] mb-1.5">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
                       Trading Accounts
@@ -3110,23 +3324,18 @@ function WebTradingInner() {
                     <button
                       type="button"
                       onClick={() => setHideBalance((h) => !h)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white"
+                      className="min-h-[32px] px-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white"
                     >
                       {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       {hideBalance ? 'Show' : 'Hide'}
                     </button>
                   </div>
                   <div className="max-h-60 overflow-y-auto space-y-1">
-                    {accountsLoaded && accounts.length === 0 ? (
-                      <Link
-                        href="/pa/new-account"
-                        className="block w-full px-3 py-2.5 rounded-lg text-center text-xs font-semibold bg-[#9A8050] text-[#FAF9F6] hover:bg-[#A88D5B]"
-                      >
-                        + Open Demo or Real Account
-                      </Link>
-                    ) : null}
                     {accounts.map((acc) => {
                       const active = acc.id === selectedAccountId;
+                      const accEquity = active
+                        ? equityCents
+                        : (acc.metrics?.equityCents ?? acc.balanceCents);
                       return (
                         <button
                           key={acc.id}
@@ -3135,7 +3344,7 @@ function WebTradingInner() {
                             setSelectedAccountId(acc.id);
                             setAccountMenuOpen(false);
                           }}
-                          className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between transition-colors ${
+                          className={`w-full min-h-[48px] px-2.5 py-2 rounded-lg text-left flex items-center justify-between transition-colors ${
                             active
                               ? 'bg-[#9A8050]/15 dark:bg-[#C2A773]/16'
                               : 'hover:bg-stone-200/60 dark:hover:bg-white/[0.05]'
@@ -3163,9 +3372,7 @@ function WebTradingInner() {
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0 ml-2">
                             <span className="text-xs font-mono font-bold tabular-nums">
-                              {formatUsdCents(acc.metrics?.equityCents ?? acc.balanceCents, {
-                                hide: hideBalance,
-                              })}
+                              {formatUsdCents(accEquity, { hide: hideBalance })}
                             </span>
                             {active && <Check className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />}
                           </div>
@@ -3175,18 +3382,18 @@ function WebTradingInner() {
                   </div>
                   <div className="pt-2 mt-1.5 border-t border-stone-200 dark:border-white/[0.06] flex gap-1.5">
                     <Link
-                      href="/pa/payments/deposit"
-                      className="flex-1 h-9 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                      href={urls.deposit}
+                      className="flex-1 min-h-[40px] rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Wallet className="w-3.5 h-3.5" />
                       Deposit
                     </Link>
                     <Link
-                      href="/pa/trading/accounts"
-                      className="flex-1 h-9 rounded-lg bg-[#ECEAE4] dark:bg-white/[0.08] text-xs font-semibold flex items-center justify-center gap-1.5"
+                      href={urls.newAccount}
+                      className="flex-1 min-h-[40px] rounded-lg bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050]/25 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
                     >
-                      <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                      Personal Area
+                      <Plus className="w-3.5 h-3.5" />
+                      New Acc
                     </Link>
                   </div>
                 </div>
@@ -3194,15 +3401,15 @@ function WebTradingInner() {
             </div>
           )}
 
-          {/* Deposit CTA (icon on < sm, full button on >= sm) */}
+          {/* Deposit CTA (>= sm in top bar; also featured in Mobile Overflow Menu & Account Dropdown) */}
           <Link
-            href="/pa/payments/deposit"
-            className="inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-3 rounded-lg bg-gradient-to-r from-[#10B981] to-[#2BD391] hover:brightness-105 text-white text-xs font-bold shadow-sm shrink-0 transition-all"
+            href={urls.deposit}
+            className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-3 rounded-lg bg-gradient-to-r from-[#10B981] to-[#2BD391] hover:brightness-105 text-white text-xs font-bold shadow-sm shrink-0 transition-all"
             title="Deposit Funds"
             aria-label="Deposit Funds"
           >
             <Wallet className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Deposit</span>
+            <span>Deposit</span>
           </Link>
 
           {/* Audio Beep Toggle (Desktop/Tablet) */}
@@ -3220,11 +3427,11 @@ function WebTradingInner() {
             )}
           </button>
 
-          {/* Theme Toggle */}
+          {/* Theme Toggle (visible on >= 380px; also in Mobile Overflow Menu for 320px screens) */}
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-8 h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] flex items-center justify-center text-stone-600 dark:text-[#D5D2CA] shrink-0"
+            className="hidden min-[380px]:flex min-w-[36px] min-h-[40px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] items-center justify-center text-stone-600 dark:text-[#D5D2CA] shrink-0"
             title="Toggle Light / Dark Theme"
             aria-label="Toggle theme"
           >
@@ -3248,7 +3455,7 @@ function WebTradingInner() {
 
           {/* PA Quick Link */}
           <Link
-            href="/pa/trading/accounts"
+            href={urls.dashboard}
             className="hidden lg:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] hover:bg-stone-300/70 dark:hover:bg-white/[0.08] border border-stone-300/60 dark:border-white/[0.07] text-xs font-semibold"
           >
             <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
@@ -3258,7 +3465,7 @@ function WebTradingInner() {
           {/* Admin Quick Link */}
           {user?.role === 'ADMIN' && (
             <Link
-              href="/admin"
+              href={urls.admin}
               className="hidden lg:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#8B78B5]/15 text-[#6E5C94] dark:text-[#B4A3DB] hover:bg-[#8B78B5]/25 text-xs font-bold shrink-0"
               title="Admin Console"
             >
@@ -3271,21 +3478,32 @@ function WebTradingInner() {
           <div className="relative lg:hidden" ref={mobileMenuRef}>
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((o) => !o)}
-              className="w-8 h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] flex items-center justify-center"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                setMobileMenuOpen((o) => !o);
+              }}
+              className="min-w-[40px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] flex items-center justify-center"
               aria-label="Menu"
             >
               <Menu className="w-4 h-4" />
             </button>
             {mobileMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 space-y-1 text-xs">
+              <div className="absolute right-0 mt-1.5 w-[min(240px,calc(100vw-16px))] rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 space-y-1 text-xs">
+                <Link
+                  href={urls.deposit}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full min-h-[44px] px-2.5 py-2 rounded-lg bg-[#10B981]/12 hover:bg-[#10B981]/20 flex items-center gap-2 font-bold text-[#059669] dark:text-[#2BD391]"
+                >
+                  <Wallet className="w-4 h-4" />
+                  Deposit Funds
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
                     setOneClick((v) => !v);
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[40px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
+                  className="w-full min-h-[44px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
                 >
                   <span className="flex items-center gap-2 font-medium">
                     <Zap className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
@@ -3301,7 +3519,7 @@ function WebTradingInner() {
                     setSoundEnabled((s) => !s);
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[40px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
+                  className="w-full min-h-[44px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
                 >
                   <span className="flex items-center gap-2 font-medium">
                     {soundEnabled ? (
@@ -3315,24 +3533,47 @@ function WebTradingInner() {
                     {soundEnabled ? 'ON' : 'OFF'}
                   </span>
                 </button>
-                <Link
-                  href="/pa/payments/deposit"
-                  className="w-full min-h-[40px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-bold text-[#059669] dark:text-[#2BD391]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleTheme();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full min-h-[44px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
                 >
-                  <Wallet className="w-3.5 h-3.5" />
-                  Deposit Funds
-                </Link>
+                  <span className="flex items-center gap-2 font-medium">
+                    {resolvedTheme === 'dark' ? (
+                      <Sun className="w-3.5 h-3.5 text-[#C2A773]" />
+                    ) : (
+                      <Moon className="w-3.5 h-3.5 text-[#9A8050]" />
+                    )}
+                    Appearance
+                  </span>
+                  <span className="font-bold text-stone-500 dark:text-[#98968F]">
+                    {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
+                  </span>
+                </button>
                 <Link
-                  href="/pa/trading/accounts"
-                  className="w-full min-h-[40px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-medium"
+                  href={urls.dashboard}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full min-h-[44px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-medium"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
                   Personal Area
                 </Link>
+                <Link
+                  href={urls.newAccount}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full min-h-[44px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-medium text-[#856D41] dark:text-[#C2A773]"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Open Account
+                </Link>
                 {user?.role === 'ADMIN' && (
                   <Link
-                    href="/admin"
-                    className="w-full min-h-[40px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-semibold text-[#8B78B5]"
+                    href={urls.admin}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full min-h-[44px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-semibold text-[#8B78B5]"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Admin Console
@@ -3361,10 +3602,9 @@ function WebTradingInner() {
       )}
 
       {/* ===== Mobile & Small Tablet Horizontal Scrollable Multi-Symbol Open Tabs Strip (< lg) ===== */}
-      <div className="lg:hidden h-9 shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-b border-stone-300/70 dark:border-white/[0.065] px-2 flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="lg:hidden h-10 shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-b border-stone-300/70 dark:border-white/[0.065] px-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {openTabs.map((sym) => {
           const q = quoteMap.get(sym);
-          const cat = getCategoryStyle(q?.category || 'METALS');
           const isActive = sym === activeSymbol;
           return (
             <div
@@ -3378,13 +3618,13 @@ function WebTradingInner() {
                   selectSymbol(sym);
                 }
               }}
-              className={`h-7 px-2 rounded-md flex items-center gap-1.5 shrink-0 text-[11px] font-bold transition-colors border ${
+              className={`h-8 px-2 rounded-lg flex items-center gap-1.5 shrink-0 text-[11px] font-bold transition-colors border ${
                 isActive
                   ? 'bg-[#9A8050]/15 border-[#9A8050]/50 text-stone-900 dark:bg-[#C2A773]/18 dark:border-[#C2A773]/45 dark:text-[#F1F0EC]'
                   : 'border-transparent text-stone-500 dark:text-[#98968F]'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${cat.bg} shrink-0`} />
+              <InstrumentIcon symbol={sym} category={q?.category} size="xs" />
               <span>{sym}</span>
               {openTabs.length > 1 && (
                 <button
@@ -3405,7 +3645,7 @@ function WebTradingInner() {
             setModalSearchQuery('');
             setSymbolSearchOpen(true);
           }}
-          className="w-7 h-7 rounded-md border border-dashed border-stone-300 dark:border-white/[0.15] flex items-center justify-center text-stone-500 dark:text-[#98968F] shrink-0"
+          className="w-8 h-8 rounded-lg border border-dashed border-stone-300 dark:border-white/[0.15] flex items-center justify-center text-stone-500 dark:text-[#98968F] shrink-0"
           aria-label="Add symbol tab"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -3458,7 +3698,7 @@ function WebTradingInner() {
                 theme={resolvedTheme}
                 accountType={accountType}
                 onSymbolChange={selectSymbol}
-                positions={openPositions}
+                positions={liveOpenPositions}
                 pendingOrders={pendingOrders}
                 onClosePosition={handleClosePosition}
                 onCancelOrder={handleCancelPending}
@@ -3549,13 +3789,15 @@ function WebTradingInner() {
 
             {/* Mobile Sticky Floating Dual Sell / Buy Action Bar on Chart Tab (< 768px) */}
             {activeQuote && (
-              <div className="md:hidden absolute left-2 right-2 bottom-2 z-20 pointer-events-auto">
+              <div className="md:hidden absolute left-2 right-2 bottom-2.5 z-20 pointer-events-auto">
                 <div className="relative grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     disabled={submitting || isSideDisabled('SELL')}
                     onClick={() => handleMobileFloatingTrade('SELL')}
-                    className="min-h-[46px] h-12 px-3 rounded-xl bg-[#E11D48] active:scale-[0.98] text-white shadow-lg flex flex-col items-start justify-center leading-tight disabled:opacity-45"
+                    className={`min-h-[48px] h-12 px-3 rounded-xl bg-[#E11D48] active:scale-[0.98] text-white shadow-lg flex flex-col items-start justify-center leading-tight disabled:opacity-45 transition-all duration-300 ${
+                      tickFlashes[activeSymbol] === 'down' ? 'ring-2 ring-[#FB7185]/70' : ''
+                    }`}
                   >
                     <span className="text-[10px] font-bold uppercase opacity-90 flex items-center gap-1">
                       Sell {oneClick ? `(${volume})` : ''}
@@ -3569,7 +3811,9 @@ function WebTradingInner() {
                     type="button"
                     disabled={submitting || isSideDisabled('BUY')}
                     onClick={() => handleMobileFloatingTrade('BUY')}
-                    className="min-h-[46px] h-12 px-3 rounded-xl bg-[#10B981] active:scale-[0.98] text-white shadow-lg flex flex-col items-end justify-center leading-tight disabled:opacity-45"
+                    className={`min-h-[48px] h-12 px-3 rounded-xl bg-[#10B981] active:scale-[0.98] text-white shadow-lg flex flex-col items-end justify-center leading-tight disabled:opacity-45 transition-all duration-300 ${
+                      tickFlashes[activeSymbol] === 'up' ? 'ring-2 ring-[#34D399]/70' : ''
+                    }`}
                   >
                     <span className="text-[10px] font-bold uppercase opacity-90 flex items-center gap-1">
                       {oneClick && !isSideDisabled('BUY') && <Zap className="w-2.5 h-2.5 fill-white" />}
@@ -3617,7 +3861,7 @@ function WebTradingInner() {
             <div className="flex items-center gap-1 shrink-0">
               {(
                 [
-                  { id: 'OPEN', label: 'Open', count: openPositions.length },
+                  { id: 'OPEN', label: 'Open', count: liveOpenPositions.length },
                   { id: 'PENDING', label: 'Pending', count: pendingOrders.length },
                   { id: 'CLOSED', label: 'Closed', count: closedPositions.length },
                 ] as const
@@ -3704,7 +3948,7 @@ function WebTradingInner() {
 
             {/* Bulk Close Actions (Close Profitable / Close Losing / Close All) + Collapse Toggle */}
             <div className="flex items-center gap-1 shrink-0">
-              {openPositions.length > 1 && profitablePositions.length > 0 && (
+              {liveOpenPositions.length > 1 && profitablePositions.length > 0 && (
                 <button
                   type="button"
                   disabled={closingBulk !== null}
@@ -3717,7 +3961,7 @@ function WebTradingInner() {
                     : `Close Profitable (${profitablePositions.length})`}
                 </button>
               )}
-              {openPositions.length > 1 && losingPositions.length > 0 && (
+              {liveOpenPositions.length > 1 && losingPositions.length > 0 && (
                 <button
                   type="button"
                   disabled={closingBulk !== null}
@@ -3730,7 +3974,7 @@ function WebTradingInner() {
                     : `Close Losing (${losingPositions.length})`}
                 </button>
               )}
-              {openPositions.length > 0 && (
+              {liveOpenPositions.length > 0 && (
                 <button
                   type="button"
                   disabled={closingBulk !== null}
@@ -3791,7 +4035,7 @@ function WebTradingInner() {
 
       {/* ===== 4. MOBILE FIXED BOTTOM 4-TAB BAR (< 768px / < md) ===== */}
       <nav
-        className="md:hidden shrink-0 min-h-[56px] bg-[#FAF9F7] dark:bg-[#141418] border-t border-stone-300/80 dark:border-white/[0.08] grid grid-cols-4 pb-[env(safe-area-inset-bottom,0px)] z-30"
+        className="md:hidden shrink-0 min-h-[58px] bg-[#FAF9F7] dark:bg-[#141418] border-t border-stone-300/80 dark:border-white/[0.08] grid grid-cols-4 pb-[env(safe-area-inset-bottom,0px)] z-30"
         aria-label="Mobile terminal navigation"
       >
         {(
@@ -3799,7 +4043,7 @@ function WebTradingInner() {
             { id: 'instruments' as const, label: 'Instruments', icon: List, badge: 0 },
             { id: 'chart' as const, label: 'Chart', icon: CandlestickChart, badge: 0 },
             { id: 'trade' as const, label: 'Trade', icon: SlidersHorizontal, badge: 0 },
-            { id: 'portfolio' as const, label: 'Portfolio', icon: Briefcase, badge: openPositions.length },
+            { id: 'portfolio' as const, label: 'Portfolio', icon: Briefcase, badge: liveOpenPositions.length },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -3809,12 +4053,15 @@ function WebTradingInner() {
               key={tab.id}
               type="button"
               onClick={() => setMobileTab(tab.id)}
-              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
+              className={`relative min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
                 active
                   ? 'text-[#9A8050] dark:text-[#C2A773]'
                   : 'text-stone-500 dark:text-[#98968F]'
               }`}
             >
+              {active && (
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-[#9A8050] dark:bg-[#C2A773]" />
+              )}
               <span className="relative">
                 <Icon className="w-5 h-5" />
                 {tab.badge > 0 && (
@@ -3892,7 +4139,6 @@ function WebTradingInner() {
           </div>
           <div className="max-h-80 overflow-y-auto divide-y divide-stone-200/70 dark:divide-white/[0.06]">
             {modalFilteredQuotes.map((q) => {
-              const catStyle = getCategoryStyle(q.category);
               const up = q.changePct >= 0;
               const isOpenTab = openTabs.includes(q.symbol);
               return (
@@ -3900,18 +4146,14 @@ function WebTradingInner() {
                   key={q.symbol}
                   type="button"
                   onClick={() => selectSymbol(q.symbol)}
-                  className={`w-full py-2.5 px-2.5 rounded-lg flex items-center justify-between text-left transition-colors ${
+                  className={`w-full min-h-[50px] py-2.5 px-2.5 rounded-lg flex items-center justify-between text-left transition-colors ${
                     q.symbol === activeSymbol
                       ? 'bg-[#9A8050]/15 dark:bg-[#C2A773]/16'
                       : 'hover:bg-stone-200/60 dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-7 h-7 rounded-full ${catStyle.bg} text-white text-[10px] font-bold flex items-center justify-center shrink-0`}
-                    >
-                      {getSymbolBadgeLetters(q.symbol)}
-                    </span>
+                    <InstrumentIcon symbol={q.symbol} category={q.category} size="md" />
                     <div className="min-w-0">
                       <div className="text-xs font-bold flex items-center gap-1.5">
                         <span>{q.symbol}</span>

@@ -1,0 +1,13 @@
+{
+  "name": "Goltree — Multi-Asset Trading Platform",
+  "short_name": "Goltree",
+  "description": "Institutional-grade multi-asset trading, funding wallets, and live web terminal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C0C0E",
+  "theme_color": "#0C0C0E",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

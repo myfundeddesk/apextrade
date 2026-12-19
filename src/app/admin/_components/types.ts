@@ -8,6 +8,8 @@ export type AdminSection =
   | 'instruments'
   | 'partners'
   | 'support'
+  | 'website'
+  | 'accessibility'
   | 'system';
 
 export interface AdminUserAccount {

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
+import { InstrumentIcon } from '@/components/InstrumentIcon';
 import type {
   AdminAccountRow,
   AdminClosedPosition,
@@ -371,7 +372,7 @@ export function LiveTradingWorkspace({
           <button
             type="button"
             onClick={() => onOpenAddTrade(null)}
-            className="h-10 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="goltree-gold-btn h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60"
           >
             <Plus className="w-4 h-4" /> Add Trade
           </button>
@@ -460,7 +461,7 @@ export function LiveTradingWorkspace({
                   ])
                 )
               }
-              className="h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
+              className="goltree-gold-btn h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
@@ -560,8 +561,13 @@ export function LiveTradingWorkspace({
                       className="hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors"
                     >
                       <td className={`px-4 ${cellPy}`}>
-                        <div className="font-bold">{p.symbol}</div>
-                        <div className="text-[11px] font-mono text-zinc-500">#{p.ticket}</div>
+                        <div className="flex items-center gap-2.5">
+                          <InstrumentIcon symbol={p.symbol} size="xs" />
+                          <div>
+                            <div className="font-bold">{p.symbol}</div>
+                            <div className="text-[11px] font-mono text-zinc-500">#{p.ticket}</div>
+                          </div>
+                        </div>
                       </td>
                       <td className={`px-4 ${cellPy}`}>
                         <span
@@ -703,8 +709,13 @@ export function LiveTradingWorkspace({
                     return (
                       <tr key={p.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
                         <td className={`px-4 ${cellPy}`}>
-                          <div className="font-bold">{p.symbol}</div>
-                          <div className="text-[11px] font-mono text-zinc-500">#{p.ticket}</div>
+                          <div className="flex items-center gap-2.5">
+                            <InstrumentIcon symbol={p.symbol} size="xs" />
+                            <div>
+                              <div className="font-bold">{p.symbol}</div>
+                              <div className="text-[11px] font-mono text-zinc-500">#{p.ticket}</div>
+                            </div>
+                          </div>
                         </td>
                         <td className={`px-4 ${cellPy}`}>
                           <span
@@ -828,8 +839,13 @@ export function LiveTradingWorkspace({
                   filteredOrders.map((o) => (
                     <tr key={o.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
                       <td className={`px-4 ${cellPy}`}>
-                        <div className="font-bold">{o.symbol}</div>
-                        <div className="text-[11px] font-mono text-zinc-500">#{o.ticket}</div>
+                        <div className="flex items-center gap-2.5">
+                          <InstrumentIcon symbol={o.symbol} size="xs" />
+                          <div>
+                            <div className="font-bold">{o.symbol}</div>
+                            <div className="text-[11px] font-mono text-zinc-500">#{o.ticket}</div>
+                          </div>
+                        </div>
                       </td>
                       <td className={`px-4 ${cellPy}`}>
                         <span
@@ -1415,7 +1431,7 @@ export function TerminalControlsWorkspace({
         <button
           type="submit"
           disabled={saving}
-          className="h-10 px-6 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-50"
+          className="goltree-gold-btn h-10 px-6 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60 disabled:opacity-50"
         >
           <Check className="w-4 h-4" />
           {saving ? 'Syncing Live…' : 'Save & Sync Controls Live'}
@@ -1606,16 +1622,21 @@ export function InstrumentsWorkspace({
                     className="hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <td className={`px-4 ${cellPy}`}>
-                      <div className="font-bold flex items-center gap-1.5">
-                        {inst.symbol}
-                        {inst.marketOpen ? (
-                          <span className="h-2 w-2 rounded-full bg-[#4DA37E]" title="Market Open" />
-                        ) : (
-                          <span className="h-2 w-2 rounded-full bg-zinc-400" title="Market Closed" />
-                        )}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 truncate max-w-[160px]">
-                        {inst.name}
+                      <div className="flex items-center gap-2.5">
+                        <InstrumentIcon symbol={inst.symbol} category={inst.category} size="xs" />
+                        <div className="min-w-0">
+                          <div className="font-bold flex items-center gap-1.5">
+                            <span>{inst.symbol}</span>
+                            {inst.marketOpen ? (
+                              <span className="h-2 w-2 rounded-full bg-[#4DA37E]" title="Market Open" />
+                            ) : (
+                              <span className="h-2 w-2 rounded-full bg-zinc-400" title="Market Closed" />
+                            )}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 truncate max-w-[160px]">
+                            {inst.name}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className={`px-4 ${cellPy}`}>
@@ -1690,9 +1711,9 @@ export function InstrumentsWorkspace({
                         type="button"
                         disabled={!dirty || savingSym === inst.symbol}
                         onClick={() => void saveSpread(inst)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-150 ${
                           dirty
-                            ? 'bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white'
+                            ? 'goltree-gold-btn active:scale-[0.98]'
                             : 'bg-zinc-100 dark:bg-white/[0.05] text-zinc-400 cursor-not-allowed'
                         }`}
                       >

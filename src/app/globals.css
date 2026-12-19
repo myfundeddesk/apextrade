@@ -136,3 +136,187 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(158, 132, 83, 0.5);
 }
+
+/* ==========================================================================
+   Goltree Accessibility Suite & Google Translate Overrides
+   ========================================================================== */
+
+/* Hide Google Translate floating bar & hover tooltips cleanly */
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+.skiptranslate > iframe,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+font[style] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Responsive bottom offset for the floating Accessibility trigger button */
+.a11y-fab {
+  bottom: var(--a11y-bottom-mobile, 78px);
+}
+@media (min-width: 1024px) {
+  .a11y-fab {
+    bottom: var(--a11y-bottom-desktop, 24px);
+  }
+}
+
+/* Line height adjustments */
+html.a11y-lh-relaxed body {
+  line-height: 1.75 !important;
+}
+html.a11y-lh-relaxed p,
+html.a11y-lh-relaxed li,
+html.a11y-lh-relaxed span,
+html.a11y-lh-relaxed td {
+  line-height: 1.75 !important;
+}
+
+html.a11y-lh-loose body {
+  line-height: 2.05 !important;
+}
+html.a11y-lh-loose p,
+html.a11y-lh-loose li,
+html.a11y-lh-loose span,
+html.a11y-lh-loose td {
+  line-height: 2.05 !important;
+}
+
+/* Letter spacing adjustments */
+html.a11y-ls-wide body,
+html.a11y-ls-wide p,
+html.a11y-ls-wide a,
+html.a11y-ls-wide button,
+html.a11y-ls-wide li,
+html.a11y-ls-wide h1,
+html.a11y-ls-wide h2,
+html.a11y-ls-wide h3 {
+  letter-spacing: 0.05em !important;
+}
+
+html.a11y-ls-wider body,
+html.a11y-ls-wider p,
+html.a11y-ls-wider a,
+html.a11y-ls-wider button,
+html.a11y-ls-wider li,
+html.a11y-ls-wider h1,
+html.a11y-ls-wider h2,
+html.a11y-ls-wider h3 {
+  letter-spacing: 0.1em !important;
+  word-spacing: 0.12em !important;
+}
+
+/* Dyslexia-friendly legible font & word spacing */
+html.a11y-dyslexia,
+html.a11y-dyslexia body,
+html.a11y-dyslexia * {
+  font-family: 'OpenDyslexic', 'Lexend', 'Trebuchet MS', 'Verdana', 'Comic Sans MS', sans-serif !important;
+  word-spacing: 0.12em !important;
+}
+
+/* High Contrast mode (WCAG AAA boosted borders, focus rings & typography) */
+html.a11y-high-contrast {
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #f4f4f5;
+  --border-hairline: rgba(0, 0, 0, 0.45);
+  --text-primary: #000000;
+  --text-secondary: #1f1f1f;
+  --goltree-gold: #7a5b1e;
+}
+
+html.dark.a11y-high-contrast {
+  --bg-canvas: #000000;
+  --bg-surface: #09090b;
+  --bg-surface-2: #121216;
+  --border-hairline: rgba(255, 255, 255, 0.38);
+  --text-primary: #ffffff;
+  --text-secondary: #e4e4e7;
+  --goltree-gold: #e2c278;
+}
+
+html.a11y-high-contrast body {
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-primary) !important;
+}
+
+html.a11y-high-contrast a,
+html.a11y-high-contrast button,
+html.a11y-high-contrast input,
+html.a11y-high-contrast select {
+  outline-color: #e2c278 !important;
+}
+
+html.a11y-high-contrast *:focus-visible {
+  outline: 3px solid #e2c278 !important;
+  outline-offset: 2px !important;
+}
+
+/* Highlight Links */
+html.a11y-links a[href] {
+  text-decoration: underline !important;
+  text-decoration-color: #c2a773 !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px !important;
+  border-radius: 4px;
+}
+
+html.a11y-links a[href]:hover {
+  background-color: rgba(194, 167, 115, 0.18) !important;
+}
+
+/* Big High-Visibility Cursor */
+html.a11y-cursor,
+html.a11y-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M6 4L6 33L13.5 25.5L18.5 36L23 34L18 23.5L29 23.5Z' fill='%23141418' stroke='%23E2C278' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4, auto !important;
+}
+
+html.a11y-cursor a,
+html.a11y-cursor button,
+html.a11y-cursor [role='button'],
+html.a11y-cursor input,
+html.a11y-cursor select,
+html.a11y-cursor label {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M6 4L6 33L13.5 25.5L18.5 36L23 34L18 23.5L29 23.5Z' fill='%23C2A773' stroke='%230C0C0E' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4, pointer !important;
+}
+
+/* Pause Animations & Transitions */
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Color Filters */
+html.a11y-mono {
+  filter: grayscale(100%);
+}
+
+html.a11y-invert {
+  filter: invert(92%) hue-rotate(180deg);
+}
+
+html.a11y-invert img,
+html.a11y-invert video,
+html.a11y-invert picture {
+  filter: invert(100%) hue-rotate(180deg);
+}
+
+html.a11y-warm {
+  filter: sepia(26%) saturate(96%) contrast(1.03);
+}

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
+  Accessibility,
   Activity,
   ArrowRight,
   Award,
@@ -14,6 +14,7 @@ import {
   Download,
   ExternalLink,
   FileCheck2,
+  Globe,
   LayoutDashboard,
   LifeBuoy,
   Megaphone,
@@ -36,6 +37,8 @@ import {
 import { useTheme } from '@/context/ThemeContext';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
+import { getAppUrls } from '@/lib/urls';
+import { InstrumentIcon } from '@/components/InstrumentIcon';
 import type {
   AdminAnalytics,
   AdminOverviewData,
@@ -56,6 +59,10 @@ import {
   SupportWorkspace,
   SystemWorkspace,
 } from './_components/SupportAndSystem';
+import {
+  AccessibilityWorkspace,
+  WebsiteCmsWorkspace,
+} from './_components/WebsiteAndA11y';
 import {
   AddTradeModal,
   CloseTradeCustomModal,
@@ -161,6 +168,23 @@ const NAV_GROUPS: {
     ],
   },
   {
+    group: 'WEBSITE & CONTENT',
+    items: [
+      {
+        id: 'website',
+        label: 'Website & Landing CMS',
+        icon: Globe,
+        iconColor: 'text-[#C2A773]',
+      },
+      {
+        id: 'accessibility',
+        label: 'Accessibility & Languages',
+        icon: Accessibility,
+        iconColor: 'text-[#4DA37E]',
+      },
+    ],
+  },
+  {
     group: 'System',
     items: [
       {
@@ -175,6 +199,7 @@ const NAV_GROUPS: {
 
 export default function AdminConsolePage() {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const [urls, setUrls] = useState(() => getAppUrls(''));
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -241,6 +266,10 @@ export default function AdminConsolePage() {
       setLoading(false);
       setSyncing(false);
     }
+  }, []);
+
+  useEffect(() => {
+    setUrls(getAppUrls());
   }, []);
 
   useEffect(() => {
@@ -438,18 +467,18 @@ export default function AdminConsolePage() {
             {error || 'Sign in with an administrator account to access the command console.'}
           </p>
           <div className="flex justify-center gap-2 pt-2">
-            <Link
-              href="/login?next=/admin"
-              className="h-9 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold inline-flex items-center"
+            <a
+              href={urls.isMultiSubdomain ? `${urls.login}?next=${encodeURIComponent(urls.admin)}` : '/login?next=/admin'}
+              className="goltree-gold-btn h-9 px-4 rounded-xl text-xs font-bold inline-flex items-center transition-all duration-150 active:scale-[0.985]"
             >
               Sign in
-            </Link>
-            <Link
-              href="/pa/trading/accounts"
-              className="h-9 px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold inline-flex items-center"
+            </a>
+            <a
+              href={urls.dashboard}
+              className="h-9 px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] hover:border-[#C2A773]/60 text-xs font-semibold inline-flex items-center transition-colors"
             >
               Personal Area
-            </Link>
+            </a>
           </div>
         </div>
       </div>
@@ -577,10 +606,12 @@ export default function AdminConsolePage() {
                           setMobileNavOpen(false);
                         }}
                         title={mini ? item.label : undefined}
-                        className={`relative w-full flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${
+                        className={`relative w-full flex items-center gap-2.5 ${
+                          isMobile ? 'min-h-[42px] py-2' : 'h-9'
+                        } px-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/50 ${
                           active
                             ? 'bg-[#C2A773]/14 text-zinc-900 dark:text-white font-semibold'
-                            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05]'
+                            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05] active:scale-[0.99]'
                         } ${mini ? 'justify-center px-0' : ''}`}
                       >
                         {active && (
@@ -611,11 +642,31 @@ export default function AdminConsolePage() {
           })}
         </nav>
 
+        {/* Mobile Quick Links */}
+        {isMobile && (
+          <div className="px-3 py-2.5 border-t border-zinc-200 dark:border-white/[0.08] grid grid-cols-2 gap-2">
+            <a
+              href={urls.dashboard}
+              className="h-9 rounded-xl bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] border border-[#C2A773]/25 text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+            >
+              <span>PA</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href={urls.terminal}
+              className="h-9 rounded-xl bg-[#4DA37E]/15 text-[#4DA37E] border border-[#4DA37E]/25 text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+            >
+              <span>Terminal</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        )}
+
         {/* Admin Footer */}
         <div
           className={`p-3 border-t border-zinc-200 dark:border-white/[0.08] flex items-center gap-2.5 ${
-            mini ? 'justify-center' : ''
-          }`}
+            isMobile ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : ''
+          } ${mini ? 'justify-center' : ''}`}
         >
           <span className="h-8 w-8 rounded-full bg-gradient-to-br from-[#C2A773] to-[#9A8050] text-[#0C0C0E] font-bold text-xs flex items-center justify-center shrink-0">
             {data.admin ? `${data.admin.firstName[0]}${data.admin.lastName[0]}` : 'AD'}
@@ -650,10 +701,10 @@ export default function AdminConsolePage() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/75 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileNavOpen(false)}
           />
-          <div className="relative z-10 w-[268px] max-w-[85vw] h-full shadow-2xl">
+          <div className="relative z-10 w-[280px] max-w-[86vw] h-[100dvh] shadow-2xl overflow-hidden">
             {renderSidebar(true)}
           </div>
         </div>
@@ -666,7 +717,7 @@ export default function AdminConsolePage() {
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="lg:hidden h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141418] flex items-center justify-center shrink-0"
+            className="lg:hidden h-10 w-10 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#141418] hover:border-[#C2A773]/60 active:scale-[0.96] flex items-center justify-center shrink-0 transition-all"
             aria-label="Open menu"
           >
             <Menu className="w-4 h-4" />
@@ -768,7 +819,10 @@ export default function AdminConsolePage() {
                             }}
                             className="w-full text-left px-3.5 py-2 hover:bg-zinc-100 dark:hover:bg-white/[0.05] flex items-center justify-between text-xs"
                           >
-                            <span className="font-bold">{i.symbol}</span>
+                            <span className="font-bold inline-flex items-center gap-2">
+                              <InstrumentIcon symbol={i.symbol} category={i.category} size="xs" />
+                              <span>{i.symbol}</span>
+                            </span>
                             <span className="text-[11px] text-zinc-500 truncate ml-2">{i.name}</span>
                           </button>
                         ))}
@@ -804,7 +858,7 @@ export default function AdminConsolePage() {
                 setPaletteQuery('');
               }}
               title="Command Palette (Ctrl+K)"
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-semibold hover:border-[#C2A773]"
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-semibold hover:border-[#C2A773]/60 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/50"
             >
               <Command className="w-3 h-3 text-[#C2A773]" />
               <span>K</span>
@@ -814,7 +868,7 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => setCompact((c) => !c)}
               title="Toggle density"
-              className="hidden md:inline-flex items-center h-8 px-2.5 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-semibold hover:border-[#C2A773]"
+              className="hidden md:inline-flex items-center h-8 px-2.5 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-[11px] font-semibold hover:border-[#C2A773]/60 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/50"
             >
               {compact ? 'Compact' : 'Comfortable'}
             </button>
@@ -823,7 +877,7 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => void load(true)}
               title="Refresh now"
-              className="h-8 w-8 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]"
+              className="h-8 w-8 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]/60 active:scale-[0.96] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-[#C2A773]' : ''}`} />
             </button>
@@ -832,7 +886,7 @@ export default function AdminConsolePage() {
               type="button"
               onClick={toggleTheme}
               title="Switch light / dark theme"
-              className="h-8 w-8 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]"
+              className="h-8 w-8 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]/60 active:scale-[0.96] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/50"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-3.5 h-3.5 text-[#C2A773]" />
@@ -841,20 +895,20 @@ export default function AdminConsolePage() {
               )}
             </button>
 
-            <Link
-              href="/pa/trading/accounts"
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] text-[11px] font-bold hover:bg-[#C2A773]/25"
+            <a
+              href={urls.dashboard}
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-[#9A8050]/15 border border-[#C2A773]/25 text-[#9A8050] dark:text-[#C2A773] text-[11px] font-bold hover:bg-[#9A8050]/25 hover:border-[#C2A773]/50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/50"
             >
               <span>PA</span>
               <ExternalLink className="w-3 h-3" />
-            </Link>
-            <Link
-              href="/webtrading"
-              className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#4DA37E]/15 text-[#4DA37E] text-[11px] font-bold hover:bg-[#4DA37E]/25"
+            </a>
+            <a
+              href={urls.terminal}
+              className="hidden sm:inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-[#4DA37E]/15 border border-[#4DA37E]/25 text-[#4DA37E] text-[11px] font-bold hover:bg-[#4DA37E]/25 hover:border-[#4DA37E]/50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4DA37E]/50"
             >
               <span>Terminal</span>
               <ExternalLink className="w-3 h-3" />
-            </Link>
+            </a>
           </div>
         </header>
 
@@ -892,7 +946,7 @@ export default function AdminConsolePage() {
                   <button
                     type="button"
                     onClick={() => setCreateUserOpen(true)}
-                    className="h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="goltree-gold-btn h-9 px-4 rounded-xl font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60"
                   >
                     <UserPlus className="w-3.5 h-3.5" /> Create User
                   </button>
@@ -1110,7 +1164,10 @@ export default function AdminConsolePage() {
                         return (
                           <div key={s.symbol} className="space-y-1">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-mono font-bold">{s.symbol}</span>
+                              <span className="font-mono font-bold inline-flex items-center gap-2">
+                                <InstrumentIcon symbol={s.symbol} size="xs" />
+                                <span>{s.symbol}</span>
+                              </span>
                               <span className="font-mono text-[11px] text-zinc-500">
                                 <b className="text-zinc-900 dark:text-white">
                                   {s.volume.toFixed(2)}
@@ -1235,7 +1292,7 @@ export default function AdminConsolePage() {
                     <button
                       type="submit"
                       disabled={sendingQuickBc}
-                      className="w-full h-9 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="goltree-gold-btn w-full h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60 disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {sendingQuickBc
@@ -1346,14 +1403,14 @@ export default function AdminConsolePage() {
                         ])
                       )
                     }
-                    className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#141418] hover:border-[#C2A773] text-xs font-bold inline-flex items-center gap-1.5"
+                    className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#141418] hover:border-[#C2A773]/60 active:scale-[0.985] transition-all text-xs font-bold inline-flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5 text-[#C2A773]" /> Export CSV
                   </button>
                   <button
                     type="button"
                     onClick={() => setCreateUserOpen(true)}
-                    className="h-9 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="goltree-gold-btn h-9 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60"
                   >
                     <UserPlus className="w-3.5 h-3.5" /> + Create User
                   </button>
@@ -1585,7 +1642,17 @@ export default function AdminConsolePage() {
             />
           )}
 
-          {/* 10. SYSTEM, SECURITY, RISK & EXPORTS */}
+          {/* 10. WEBSITE & LANDING CMS */}
+          {section === 'website' && (
+            <WebsiteCmsWorkspace onRefresh={() => load(true)} onFlash={flash} />
+          )}
+
+          {/* 11. ACCESSIBILITY & LANGUAGES */}
+          {section === 'accessibility' && (
+            <AccessibilityWorkspace onRefresh={() => load(true)} onFlash={flash} />
+          )}
+
+          {/* 12. SYSTEM, SECURITY, RISK & EXPORTS */}
           {section === 'system' && (
             <SystemWorkspace
               settings={data.settings}
@@ -1723,6 +1790,10 @@ export default function AdminConsolePage() {
                 {
                   label: 'Post Manual Transaction / Adjustment',
                   fn: () => setManualTxModal({ open: true, userId: null }),
+                },
+                {
+                  label: 'Open Live Website',
+                  fn: () => window.open(urls.landing, '_blank', 'noopener,noreferrer'),
                 },
                 { label: 'Refresh All Live Data', fn: () => void load(true) },
                 {
