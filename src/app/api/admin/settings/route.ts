@@ -45,6 +45,8 @@ const ALLOWED_PREFIXES = [
   'demo.',
   'cms.',
   'a11y.',
+  'offers.',
+  'popup.',
 ];
 
 const Schema = z.record(z.string(), z.unknown());
@@ -72,9 +74,15 @@ function coerceAndValidate(key: string, val: unknown): unknown {
     }
     return n;
   }
-  if (key.startsWith('cms.') || key.startsWith('a11y.')) {
+  if (key.startsWith('cms.') || key.startsWith('a11y.') || key.startsWith('popup.')) {
     if (typeof val !== 'object' || val === null || Array.isArray(val)) {
       throw new ApiError(400, `Setting "${key}" must be a JSON object.`);
+    }
+    return val;
+  }
+  if (key.startsWith('offers.')) {
+    if (typeof val !== 'object' || val === null) {
+      throw new ApiError(400, `Setting "${key}" must be JSON.`);
     }
     return val;
   }

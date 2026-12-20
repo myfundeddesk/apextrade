@@ -1,5 +1,6 @@
 export type AdminSection =
   | 'overview'
+  | 'analytics'
   | 'users'
   | 'trading'
   | 'terminal_controls'
@@ -8,8 +9,11 @@ export type AdminSection =
   | 'instruments'
   | 'partners'
   | 'support'
+  | 'comms'
+  | 'offers'
   | 'website'
   | 'accessibility'
+  | 'audit'
   | 'system';
 
 export interface AdminUserAccount {
@@ -354,4 +358,161 @@ export interface AdminOverviewData {
   auditLogs: AdminAuditLog[];
   settings: Record<string, unknown>;
   security?: AdminSecurityStatus;
+}
+
+export interface AdminAnalyticsSummary {
+  totalDepositsCents: number;
+  totalWithdrawalsCents: number;
+  netFlowCents: number;
+  pendingDepositsCents: number;
+  pendingWithdrawalsCents: number;
+  totalVolumeLots: number;
+  totalClientRealizedCents: number;
+  totalClientFloatingCents: number;
+  brokerNetPnlCents: number;
+  totalCommissionsCents: number;
+  openPositionsCount: number;
+  closedPositionsCount: number;
+}
+
+export interface AdminCashflowDay {
+  date: string;
+  depositsCents: number;
+  withdrawalsCents: number;
+  netCents: number;
+  volumeLots: number;
+  trades: number;
+}
+
+export interface AdminSymbolBookRow {
+  symbol: string;
+  name: string;
+  category: string;
+  openBuyLots: number;
+  openSellLots: number;
+  netExposureLots: number;
+  openPositions: number;
+  closedTrades: number;
+  totalVolumeLots: number;
+  clientRealizedPnlCents: number;
+  clientFloatingPnlCents: number;
+  brokerBookPnlCents: number;
+  commissionCents: number;
+}
+
+export interface AdminAssetClassBreakdown {
+  category: string;
+  volumeLots: number;
+  openLots: number;
+  trades: number;
+  clientPnlCents: number;
+  commissionCents: number;
+}
+
+export interface AdminPnlBucket {
+  label: string;
+  count: number;
+  tone: 'down' | 'neutral' | 'up' | string;
+}
+
+export interface AdminCohorts {
+  totalUsers: number;
+  newLast7d: number;
+  emailVerified: number;
+  kycApproved: number;
+  kycPending: number;
+  withRealAccounts: number;
+  withOpenPositions: number;
+  suspended: number;
+}
+
+export interface AdminTraderLeaderboardRow {
+  userId: string;
+  email: string;
+  name: string;
+  kycStatus: string;
+  totalBalanceCents: number;
+  realizedPnlCents: number;
+  floatingPnlCents: number;
+  volumeLots: number;
+  trades: number;
+  wins: number;
+  openCount: number;
+}
+
+export interface AdminSystemTableCounts {
+  users: number;
+  accounts: number;
+  openPositions: number;
+  closedPositions: number;
+  pendingOrders: number;
+  transactions: number;
+  instruments: number;
+  sessions: number;
+  activeSessions: number;
+  kycDocuments: number;
+  supportTickets: number;
+  openTickets: number;
+  notifications: number;
+  auditLogs: number;
+  activeApiKeys: number;
+  referralCommissions: number;
+}
+
+export interface AdminSystemHealth {
+  nodeVersion: string;
+  uptimeSeconds: number;
+  memoryRssMb: number;
+  heapUsedMb: number;
+  resendConfigured: boolean;
+  emailFrom: string;
+  cfAccessConfigured: boolean;
+  serviceRole: string;
+  tableCounts: AdminSystemTableCounts;
+}
+
+export interface AdminAnalyticsPayload {
+  summary: AdminAnalyticsSummary;
+  cashflow14d: AdminCashflowDay[];
+  symbolBook: AdminSymbolBookRow[];
+  assetClassBreakdown: AdminAssetClassBreakdown[];
+  pnlDistribution: AdminPnlBucket[];
+  cohorts: AdminCohorts;
+  topProfitableTraders: AdminTraderLeaderboardRow[];
+  topVolumeTraders: AdminTraderLeaderboardRow[];
+  systemHealth: AdminSystemHealth;
+  recentActiveUsers: {
+    id: string;
+    email: string;
+    name: string;
+    status: string;
+  }[];
+}
+
+export interface SitePopupConfig {
+  id: string;
+  enabled: boolean;
+  badge: string;
+  title: string;
+  body: string;
+  ctaLabel: string;
+  ctaHref: string;
+  tone: 'gold' | 'emerald' | 'crimson' | 'slate';
+  places: {
+    public: boolean;
+    dashboard: boolean;
+    terminal: boolean;
+  };
+}
+
+export interface PromoOffer {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  bonusPct: number;
+  maxBonusUsd: number;
+  minDepositUsd: number;
+  active: boolean;
+  expiresAt?: string;
 }

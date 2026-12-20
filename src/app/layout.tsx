@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AccessibilityWidget } from '@/components/AccessibilityWidget';
+import { SitePopupBanner } from '@/components/SitePopupBanner';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans antialiased selection:bg-[#C2A773]/30 selection:text-white">
         <ThemeProvider>
           {children}
+          <SitePopupBanner />
           <AccessibilityWidget />
         </ThemeProvider>
       </body>

@@ -11,10 +11,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Command,
+  Cpu,
+  Crown,
   Download,
   ExternalLink,
   FileCheck2,
+  Gift,
   Globe,
+  History,
   LayoutDashboard,
   LifeBuoy,
   Megaphone,
@@ -22,11 +26,12 @@ import {
   Moon,
   Power,
   RefreshCw,
+  Scale,
   Search,
   Send,
-  Settings,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   TrendingUp,
   UserPlus,
@@ -40,7 +45,7 @@ import { formatDateTime } from '@/lib/money';
 import { getAppUrls } from '@/lib/urls';
 import { InstrumentIcon } from '@/components/InstrumentIcon';
 import type {
-  AdminAnalytics,
+  AdminAnalyticsPayload,
   AdminOverviewData,
   AdminPaymentMethod,
   AdminPosition,
@@ -48,6 +53,15 @@ import type {
   AdminUser,
 } from './_components/types';
 import { User360Drawer } from './_components/User360Drawer';
+import {
+  AnalyticsDealingDeskWorkspace,
+  OverviewExecutiveCharts,
+} from './_components/BrokerageAnalytics';
+import {
+  CommsAndPopupsWorkspace,
+  OffersAndPromosWorkspace,
+  SystemTelemetryWorkspace,
+} from './_components/CommsOffersSystem';
 import {
   InstrumentsWorkspace,
   LiveTradingWorkspace,
@@ -85,7 +99,7 @@ const NAV_GROUPS: {
   }[];
 }[] = [
   {
-    group: 'Command',
+    group: 'COMMAND',
     items: [
       {
         id: 'overview',
@@ -93,105 +107,125 @@ const NAV_GROUPS: {
         icon: LayoutDashboard,
         iconColor: 'text-[#C2A773]',
       },
-    ],
-  },
-  {
-    group: 'Users & Control',
-    items: [
       {
-        id: 'users',
-        label: 'Users & Full Control',
-        icon: Users,
+        id: 'analytics',
+        label: 'Analytics & Dealing Desk',
+        icon: BarChart3,
         iconColor: 'text-[#C2A773]',
       },
     ],
   },
   {
-    group: 'Trading Desk',
+    group: 'CLIENTS & RISK',
+    items: [
+      {
+        id: 'users',
+        label: 'Users CRM',
+        icon: Users,
+        iconColor: 'text-[#C2A773]',
+      },
+      {
+        id: 'kyc',
+        label: 'KYC Verification',
+        icon: FileCheck2,
+        iconColor: 'text-[#C9626A]',
+        badgeTone: 'crimson',
+      },
+    ],
+  },
+  {
+    group: 'DEALING DESK',
     items: [
       {
         id: 'trading',
-        label: 'Trading Desk & Risk',
+        label: 'Trades, Orders & Risk',
         icon: Activity,
         iconColor: 'text-[#4DA37E]',
         badgeTone: 'emerald',
       },
       {
-        id: 'terminal_controls',
-        label: 'Terminal Controls',
-        icon: Power,
-        iconColor: 'text-[#C2A773]',
-      },
-      {
         id: 'instruments',
-        label: 'Instruments & Spreads',
+        label: 'Instruments (32)',
         icon: SlidersHorizontal,
         iconColor: 'text-[#9A8050] dark:text-[#C2A773]',
+      },
+      {
+        id: 'terminal_controls',
+        label: 'Terminal Kill-Switches',
+        icon: Power,
+        iconColor: 'text-[#C9626A]',
       },
     ],
   },
   {
-    group: 'Treasury & Partners',
+    group: 'TREASURY & GROWTH',
     items: [
       {
         id: 'treasury',
-        label: 'Treasury & Payments',
+        label: 'Treasury & Rails',
         icon: Wallet,
         iconColor: 'text-[#C2A773]',
         badgeTone: 'gold',
       },
       {
+        id: 'offers',
+        label: 'Offers & Promos',
+        icon: Gift,
+        iconColor: 'text-[#C2A773]',
+        badgeTone: 'emerald',
+      },
+      {
         id: 'partners',
-        label: 'Partners & API Keys',
+        label: 'Partners / IB',
         icon: Award,
         iconColor: 'text-[#4DA37E]',
       },
     ],
   },
   {
-    group: 'Compliance & Support',
+    group: 'ENGAGEMENT & CMS',
     items: [
       {
-        id: 'kyc',
-        label: 'KYC Verification Queue',
-        icon: FileCheck2,
-        iconColor: 'text-[#C9626A]',
-        badgeTone: 'crimson',
-      },
-      {
         id: 'support',
-        label: 'Support & Broadcasts',
+        label: 'Support Desk',
         icon: LifeBuoy,
         iconColor: 'text-[#C2A773]',
         badgeTone: 'gold',
       },
-    ],
-  },
-  {
-    group: 'WEBSITE & CONTENT',
-    items: [
+      {
+        id: 'comms',
+        label: 'Comms & Popups',
+        icon: Sparkles,
+        iconColor: 'text-[#C2A773]',
+      },
       {
         id: 'website',
-        label: 'Website & Landing CMS',
+        label: 'Website & Landing',
         icon: Globe,
         iconColor: 'text-[#C2A773]',
       },
       {
         id: 'accessibility',
-        label: 'Accessibility & Languages',
+        label: 'Accessibility',
         icon: Accessibility,
         iconColor: 'text-[#4DA37E]',
       },
     ],
   },
   {
-    group: 'System',
+    group: 'PLATFORM',
     items: [
       {
-        id: 'system',
-        label: 'System, Security & Exports',
-        icon: Settings,
+        id: 'audit',
+        label: 'Audit & Exports',
+        icon: History,
         iconColor: 'text-[#9A8050] dark:text-[#C2A773]',
+      },
+      {
+        id: 'system',
+        label: 'System & Telemetry',
+        icon: Cpu,
+        iconColor: 'text-[#4DA37E]',
       },
     ],
   },
@@ -201,6 +235,7 @@ export default function AdminConsolePage() {
   const { resolvedTheme, toggleTheme } = useTheme();
   const [urls, setUrls] = useState(() => getAppUrls(''));
   const [data, setData] = useState<AdminOverviewData | null>(null);
+  const [analyticsPayload, setAnalyticsPayload] = useState<AdminAnalyticsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -257,8 +292,12 @@ export default function AdminConsolePage() {
   const load = useCallback(async (manual = false) => {
     if (manual) setSyncing(true);
     try {
-      const res = await apiFetch<AdminOverviewData>('/api/admin/overview');
-      setData(res);
+      const [overviewRes, analyticsRes] = await Promise.all([
+        apiFetch<AdminOverviewData>('/api/admin/overview'),
+        apiFetch<AdminAnalyticsPayload>('/api/admin/analytics').catch(() => null),
+      ]);
+      setData(overviewRes);
+      if (analyticsRes) setAnalyticsPayload(analyticsRes);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Admin access required.');
@@ -313,56 +352,6 @@ export default function AdminConsolePage() {
     return data.users.find((u) => u.id === selectedUserId) ?? null;
   }, [data, selectedUserId]);
 
-  // 7-day Visual Analytics (uses backend analytics if provided, otherwise derives cleanly from overview data)
-  const analytics: AdminAnalytics = useMemo(() => {
-    if (!data) return { daily: [], topSymbols: [] };
-    if (data.analytics && data.analytics.daily.length > 0) return data.analytics;
-
-    const days: string[] = [];
-    const now = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
-      days.push(d.toISOString().slice(0, 10));
-    }
-    const dayMap = new Map(
-      days.map((date) => [
-        date,
-        { date, depositsCents: 0, withdrawalsCents: 0, signups: 0, realizedPnlCents: 0 },
-      ])
-    );
-
-    for (const tx of data.recentTx) {
-      if (tx.status !== 'COMPLETED') continue;
-      const day = tx.createdAt.slice(0, 10);
-      const bucket = dayMap.get(day);
-      if (!bucket) continue;
-      if (tx.type === 'DEPOSIT') bucket.depositsCents += tx.amountCents;
-      if (tx.type === 'WITHDRAWAL') bucket.withdrawalsCents += tx.amountCents;
-    }
-    for (const u of data.users) {
-      const bucket = dayMap.get(u.createdAt.slice(0, 10));
-      if (bucket) bucket.signups += 1;
-    }
-    for (const cp of data.closedPositions ?? []) {
-      const day = (cp.closedAt || cp.openedAt).slice(0, 10);
-      const bucket = dayMap.get(day);
-      if (bucket) bucket.realizedPnlCents += cp.profitCents;
-    }
-
-    const symMap = new Map<string, { symbol: string; trades: number; volume: number }>();
-    for (const p of [...data.openPositions, ...(data.closedPositions ?? [])]) {
-      const curr = symMap.get(p.symbol) || { symbol: p.symbol, trades: 0, volume: 0 };
-      curr.trades += 1;
-      curr.volume += p.volume;
-      symMap.set(p.symbol, curr);
-    }
-    const topSymbols = Array.from(symMap.values())
-      .sort((a, b) => b.volume - a.volume)
-      .slice(0, 6);
-
-    return { daily: Array.from(dayMap.values()), topSymbols };
-  }, [data]);
-
   const badgeCount = (id: AdminSection) => {
     if (!data) return 0;
     if (id === 'kyc') return data.stats.pendingKycCount;
@@ -372,6 +361,12 @@ export default function AdminConsolePage() {
     if (id === 'support') return data.stats.openTicketsCount;
     if (id === 'partners')
       return (data.commissions ?? []).filter((c) => !c.paidOut).length;
+    if (id === 'offers') {
+      const list = data.settings['offers.campaigns'];
+      return Array.isArray(list)
+        ? list.filter((o) => Boolean(o && (o as { active?: boolean }).active)).length
+        : 0;
+    }
     return 0;
   };
 
@@ -489,17 +484,9 @@ export default function AdminConsolePage() {
     data.stats.totalFloatingPnlCents ??
     data.openPositions.reduce((s, p) => s + p.profitCents, 0);
   const terminalOrdersEnabled = Boolean(data.settings['terminal.ordersEnabled'] ?? true);
-
-  // Analytics chart scaling
-  const maxDailyCashCents = Math.max(
-    100,
-    ...analytics.daily.map((d) => Math.max(d.depositsCents, d.withdrawalsCents))
-  );
-  const total7dDeposits = analytics.daily.reduce((s, d) => s + d.depositsCents, 0);
-  const total7dWithdrawals = analytics.daily.reduce((s, d) => s + d.withdrawalsCents, 0);
-  const total7dSignups = analytics.daily.reduce((s, d) => s + d.signups, 0);
-  const total7dRealized = analytics.daily.reduce((s, d) => s + d.realizedPnlCents, 0);
-  const maxSymVol = Math.max(0.01, ...analytics.topSymbols.map((s) => s.volume));
+  const brokerNetPnlCents = analyticsPayload?.summary.brokerNetPnlCents ?? 0;
+  const totalVolumeLots = analyticsPayload?.summary.totalVolumeLots ?? 0;
+  const totalCommissionsCents = analyticsPayload?.summary.totalCommissionsCents ?? 0;
 
   const renderSidebar = (isMobile = false) => {
     const mini = sidebarCollapsed && !isMobile;
@@ -931,7 +918,7 @@ export default function AdminConsolePage() {
           )}
 
           {/* ================================================================
-           * 1. OVERVIEW (COMMAND CENTER + 7-DAY VISUAL ANALYTICS)
+           * 1. OVERVIEW (INSTITUTIONAL COMMAND CENTER + LIVE TELEMETRY)
            * ================================================================ */}
           {section === 'overview' && (
             <div className="space-y-6">
@@ -939,10 +926,17 @@ export default function AdminConsolePage() {
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight">Command Center</h1>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                    Real-time brokerage custody, 7-day flow analytics, live market exposure, compliance queues, and instant trader controls.
+                    Institutional brokerage telemetry, 14-day treasury flows, B-Book exposure, urgent queues, and live activity feed.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setSection('analytics')}
+                    className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#141418] hover:border-[#C2A773]/60 font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <BarChart3 className="w-3.5 h-3.5 text-[#C2A773]" /> Dealing Desk
+                  </button>
                   <button
                     type="button"
                     onClick={() => setCreateUserOpen(true)}
@@ -950,252 +944,139 @@ export default function AdminConsolePage() {
                   >
                     <UserPlus className="w-3.5 h-3.5" /> Create User
                   </button>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#4DA37E]/12 text-[#4DA37E] font-bold">
-                    <span className="h-2 w-2 rounded-full bg-[#4DA37E] animate-pulse" />
-                    {data.stats.liveQuotesCount} Live Feeds
-                  </span>
                 </div>
               </div>
 
-              {/* 6 Luxury Obsidian-Gold KPI Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {[
-                  {
-                    label: 'Total Users',
-                    value: String(data.stats.totalUsers),
-                    sub: `${data.stats.verifiedUsers} KYC approved · ${data.accounts.length} accounts`,
-                    icon: Users,
-                    accent: 'text-[#C2A773] bg-[#C2A773]/15',
-                    borderHover: 'hover:border-[#C2A773]/50',
-                    target: 'users' as AdminSection,
-                  },
-                  {
-                    label: 'Total Real Equity',
-                    value: formatUsdCents(data.stats.totalRealAccountBalanceCents),
-                    sub: 'Active REAL trading accounts',
-                    icon: TrendingUp,
-                    accent: 'text-[#4DA37E] bg-[#4DA37E]/15',
-                    borderHover: 'hover:border-[#4DA37E]/50',
-                    target: 'trading' as AdminSection,
-                  },
-                  {
-                    label: 'Funding Wallets',
-                    value: formatUsdCents(data.stats.totalWalletCustodyCents),
-                    sub: `Deposits ${formatUsdCents(data.stats.completedDepositsCents)} · Wdr ${formatUsdCents(data.stats.completedWithdrawalsCents)}`,
-                    icon: Wallet,
-                    accent: 'text-[#C2A773] bg-[#C2A773]/15',
-                    borderHover: 'hover:border-[#C2A773]/50',
-                    target: 'treasury' as AdminSection,
-                  },
-                  {
-                    label: 'Open Positions & PnL',
-                    value: `${data.stats.openPositionsCount} open`,
-                    sub: `Floating PnL: ${floatingPnlCents >= 0 ? '+' : ''}${formatUsdCents(floatingPnlCents)} · ${data.pendingOrders?.length ?? 0} pending`,
-                    icon: Activity,
-                    accent:
-                      floatingPnlCents >= 0
-                        ? 'text-[#4DA37E] bg-[#4DA37E]/15'
-                        : 'text-[#C9626A] bg-[#C9626A]/15',
-                    borderHover: 'hover:border-[#4DA37E]/50',
-                    target: 'trading' as AdminSection,
-                  },
-                  {
-                    label: 'Pending Treasury',
-                    value: String(
-                      data.stats.pendingDepositsCount + data.stats.pendingWithdrawalsCount
-                    ),
-                    sub: `${data.stats.pendingDepositsCount} deposits · ${data.stats.pendingWithdrawalsCount} withdrawals`,
-                    icon: BarChart3,
-                    accent: 'text-[#C2A773] bg-[#C2A773]/15',
-                    borderHover: 'hover:border-[#C2A773]/50',
-                    target: 'treasury' as AdminSection,
-                  },
-                  {
-                    label: 'Compliance & Support',
-                    value: `${data.stats.pendingKycCount} KYC · ${data.stats.openTicketsCount} Tickets`,
-                    sub: 'Awaiting administrator review',
-                    icon: FileCheck2,
-                    accent: 'text-[#C9626A] bg-[#C9626A]/15',
-                    borderHover: 'hover:border-[#C9626A]/50',
-                    target: 'kyc' as AdminSection,
-                  },
-                ].map((kpi) => {
-                  const Icon = kpi.icon;
-                  return (
-                    <button
-                      key={kpi.label}
-                      type="button"
-                      onClick={() => setSection(kpi.target)}
-                      className={`text-left rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] ${kpi.borderHover} p-5 transition-all shadow-sm hover:-translate-y-0.5`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                          {kpi.label}
-                        </span>
-                        <span
-                          className={`h-8 w-8 rounded-xl flex items-center justify-center ${kpi.accent}`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </span>
-                      </div>
-                      <div className="text-2xl font-bold font-mono tracking-tight mt-2">
-                        {kpi.value}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 truncate">
-                        {kpi.sub}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 7-Day Visual Analytics Panel */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-sm font-bold flex items-center gap-2">
-                        <BarChart3 className="w-4 h-4 text-[#C2A773]" />
-                        7-Day Cashflow &amp; Activity Analytics
-                      </h2>
-                      <p className="text-[11px] text-zinc-500">
-                        Daily settled deposits vs withdrawals, trader signups &amp; realized PnL
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 text-[11px] font-semibold">
-                      <span className="inline-flex items-center gap-1.5 text-[#4DA37E]">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#4DA37E]" /> Deposits
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#C9626A]">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#C9626A]" /> Withdrawals
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 4 Metric Pills */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
-                      <div className="text-[10px] uppercase font-bold text-zinc-500">7d Deposits</div>
-                      <div className="text-sm font-mono font-bold text-[#4DA37E] mt-0.5">
-                        {formatUsdCents(total7dDeposits)}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
-                      <div className="text-[10px] uppercase font-bold text-zinc-500">
-                        7d Withdrawals
-                      </div>
-                      <div className="text-sm font-mono font-bold text-[#C9626A] mt-0.5">
-                        {formatUsdCents(total7dWithdrawals)}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
-                      <div className="text-[10px] uppercase font-bold text-zinc-500">7d Signups</div>
-                      <div className="text-sm font-mono font-bold text-[#C2A773] mt-0.5">
-                        +{total7dSignups}
-                      </div>
-                    </div>
-                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
-                      <div className="text-[10px] uppercase font-bold text-zinc-500">
-                        7d Realized PnL
-                      </div>
-                      <div
-                        className={`text-sm font-mono font-bold mt-0.5 ${
-                          total7dRealized >= 0 ? 'text-[#4DA37E]' : 'text-[#C9626A]'
-                        }`}
-                      >
-                        {formatUsdCents(total7dRealized, { sign: true })}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Pure Responsive Bar Chart */}
-                  <div className="grid grid-cols-7 gap-2 pt-2 items-end h-40">
-                    {analytics.daily.map((d) => {
-                      const depH = Math.max(
-                        4,
-                        Math.round((d.depositsCents / maxDailyCashCents) * 100)
-                      );
-                      const wdrH = Math.max(
-                        4,
-                        Math.round((d.withdrawalsCents / maxDailyCashCents) * 100)
-                      );
-                      const label = d.date.slice(5); // MM-DD
+              {/* Executive Telemetry Banner + 8 KPI Cards + 14d Cashflow SVG + Asset Donut + Net Imbalance Bars */}
+              <OverviewExecutiveCharts
+                analytics={analyticsPayload}
+                liveQuotesCount={data.stats.liveQuotesCount}
+                totalInstrumentsCount={data.instruments.length}
+                syncing={syncing}
+                onRefresh={() => void load(true)}
+                onNavigate={(next) => setSection(next)}
+                kpiSlot={
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                    {[
+                      {
+                        label: 'Total Users',
+                        value: String(data.stats.totalUsers),
+                        sub: `${data.stats.verifiedUsers} KYC approved · ${data.accounts.length} accounts`,
+                        icon: Users,
+                        accent: 'text-[#C2A773] bg-[#C2A773]/15',
+                        borderHover: 'hover:border-[#C2A773]/50',
+                        target: 'users' as AdminSection,
+                      },
+                      {
+                        label: 'Total Real Equity',
+                        value: formatUsdCents(data.stats.totalRealAccountBalanceCents),
+                        sub: 'Active REAL trading accounts',
+                        icon: TrendingUp,
+                        accent: 'text-[#4DA37E] bg-[#4DA37E]/15',
+                        borderHover: 'hover:border-[#4DA37E]/50',
+                        target: 'trading' as AdminSection,
+                      },
+                      {
+                        label: 'Funding Wallets',
+                        value: formatUsdCents(data.stats.totalWalletCustodyCents),
+                        sub: `Dep ${formatUsdCents(data.stats.completedDepositsCents)} · Wdr ${formatUsdCents(data.stats.completedWithdrawalsCents)}`,
+                        icon: Wallet,
+                        accent: 'text-[#C2A773] bg-[#C2A773]/15',
+                        borderHover: 'hover:border-[#C2A773]/50',
+                        target: 'treasury' as AdminSection,
+                      },
+                      {
+                        label: 'Open Positions & PnL',
+                        value: `${data.stats.openPositionsCount} open`,
+                        sub: `Floating: ${floatingPnlCents >= 0 ? '+' : ''}${formatUsdCents(floatingPnlCents)} · ${data.pendingOrders?.length ?? 0} pending`,
+                        icon: Activity,
+                        accent:
+                          floatingPnlCents >= 0
+                            ? 'text-[#4DA37E] bg-[#4DA37E]/15'
+                            : 'text-[#C9626A] bg-[#C9626A]/15',
+                        borderHover: 'hover:border-[#4DA37E]/50',
+                        target: 'trading' as AdminSection,
+                      },
+                      {
+                        label: 'Broker Net B-Book P&L',
+                        value: formatUsdCents(brokerNetPnlCents, { sign: true }),
+                        sub: `Comms earned: ${formatUsdCents(totalCommissionsCents)}`,
+                        icon: Crown,
+                        accent:
+                          brokerNetPnlCents >= 0
+                            ? 'text-[#C2A773] bg-[#C2A773]/18'
+                            : 'text-[#C9626A] bg-[#C9626A]/15',
+                        borderHover: 'hover:border-[#C2A773]/60',
+                        target: 'analytics' as AdminSection,
+                      },
+                      {
+                        label: 'Gross Traded Volume',
+                        value: `${totalVolumeLots.toFixed(2)} lots`,
+                        sub: `${analyticsPayload?.summary.closedPositionsCount ?? data.closedPositions?.length ?? 0} closed · ${data.stats.liveQuotesCount} live feeds`,
+                        icon: Scale,
+                        accent: 'text-[#4DA37E] bg-[#4DA37E]/15',
+                        borderHover: 'hover:border-[#4DA37E]/50',
+                        target: 'analytics' as AdminSection,
+                      },
+                      {
+                        label: 'Pending Treasury',
+                        value: String(
+                          data.stats.pendingDepositsCount + data.stats.pendingWithdrawalsCount
+                        ),
+                        sub: `${data.stats.pendingDepositsCount} deposits · ${data.stats.pendingWithdrawalsCount} withdrawals`,
+                        icon: BarChart3,
+                        accent: 'text-[#C2A773] bg-[#C2A773]/15',
+                        borderHover: 'hover:border-[#C2A773]/50',
+                        target: 'treasury' as AdminSection,
+                      },
+                      {
+                        label: 'Compliance & Support',
+                        value: `${data.stats.pendingKycCount} KYC · ${data.stats.openTicketsCount} Tickets`,
+                        sub: 'Awaiting administrator review',
+                        icon: FileCheck2,
+                        accent: 'text-[#C9626A] bg-[#C9626A]/15',
+                        borderHover: 'hover:border-[#C9626A]/50',
+                        target: 'kyc' as AdminSection,
+                      },
+                    ].map((kpi) => {
+                      const Icon = kpi.icon;
                       return (
-                        <div
-                          key={d.date}
-                          className="flex flex-col items-center justify-end h-full gap-1.5 group"
-                          title={`${d.date} | Dep: ${formatUsdCents(d.depositsCents)} | Wdr: ${formatUsdCents(d.withdrawalsCents)} | Signups: ${d.signups} | PnL: ${formatUsdCents(d.realizedPnlCents, { sign: true })}`}
+                        <button
+                          key={kpi.label}
+                          type="button"
+                          onClick={() => setSection(kpi.target)}
+                          className={`text-left rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] ${kpi.borderHover} p-4 transition-all shadow-sm hover:-translate-y-0.5 min-w-0`}
                         >
-                          <div className="flex-1 w-full flex items-end justify-center gap-1 px-0.5">
-                            <div
-                              className="w-1/2 max-w-[16px] rounded-t-md bg-[#4DA37E]/85 group-hover:bg-[#4DA37E] transition-all"
-                              style={{ height: `${d.depositsCents > 0 ? depH : 4}%` }}
-                            />
-                            <div
-                              className="w-1/2 max-w-[16px] rounded-t-md bg-[#C9626A]/85 group-hover:bg-[#C9626A] transition-all"
-                              style={{ height: `${d.withdrawalsCents > 0 ? wdrH : 4}%` }}
-                            />
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
+                              {kpi.label}
+                            </span>
+                            <span
+                              className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${kpi.accent}`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </span>
                           </div>
-                          <div className="text-[10px] font-mono text-zinc-500">{label}</div>
-                          <div className="text-[9px] font-mono text-[#C2A773]">
-                            {d.signups > 0 ? `+${d.signups}u` : '·'}
+                          <div className="text-xl font-bold font-mono tracking-tight mt-2 tabular-nums truncate">
+                            {kpi.value}
                           </div>
-                        </div>
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 truncate">
+                            {kpi.sub}
+                          </div>
+                        </button>
                       );
                     })}
                   </div>
-                </div>
+                }
+              />
 
-                {/* Top Traded Symbols */}
-                <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold">Top Traded Symbols</h2>
-                    <span className="text-[11px] text-zinc-500">By lot volume</span>
-                  </div>
-                  {analytics.topSymbols.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-zinc-500">
-                      No trading volume recorded yet.
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {analytics.topSymbols.map((s) => {
-                        const pct = Math.max(8, Math.round((s.volume / maxSymVol) * 100));
-                        const tradeNum = s.trades ?? s.tradesCount ?? 0;
-                        return (
-                          <div key={s.symbol} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-mono font-bold inline-flex items-center gap-2">
-                                <InstrumentIcon symbol={s.symbol} size="xs" />
-                                <span>{s.symbol}</span>
-                              </span>
-                              <span className="font-mono text-[11px] text-zinc-500">
-                                <b className="text-zinc-900 dark:text-white">
-                                  {s.volume.toFixed(2)}
-                                </b>{' '}
-                                lots · {tradeNum} trade{tradeNum === 1 ? '' : 's'}
-                              </span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-zinc-100 dark:bg-[#0C0C0E] overflow-hidden">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-[#9A8050] to-[#C2A773]"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Priority Queues + Quick Broadcast & System Health */}
+              {/* Urgent Priority Queues + Live Activity Feed + Quick Broadcast */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Actionable Priority Queues */}
-                <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+                <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
                   <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
-                    <h2 className="text-sm font-bold">Actionable Priority Queues</h2>
-                    <span className="text-[11px] text-zinc-500">Click to open workspace</span>
+                    <h2 className="text-sm font-bold">Urgent Priority Queues</h2>
+                    <span className="text-[11px] text-zinc-500">Click to open</span>
                   </div>
                   <div className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
                     {[
@@ -1223,7 +1104,7 @@ export default function AdminConsolePage() {
                       },
                       {
                         label: 'Live Open Positions & Risk Monitor',
-                        desc: 'Monitor mark-to-market risk, edit/close trades or liquidate',
+                        desc: 'Monitor mark-to-market risk, edit/close trades',
                         count: data.stats.openPositionsCount,
                         tone: 'text-[#4DA37E]',
                         target: 'trading' as AdminSection,
@@ -1242,9 +1123,9 @@ export default function AdminConsolePage() {
                         onClick={() => setSection(q.target)}
                         className="w-full px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors text-left"
                       >
-                        <div>
-                          <div className="text-xs font-bold">{q.label}</div>
-                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold truncate">{q.label}</div>
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
                             {q.desc}
                           </div>
                         </div>
@@ -1263,15 +1144,65 @@ export default function AdminConsolePage() {
                   </div>
                 </div>
 
-                {/* Quick Broadcast + System Health */}
-                <div className="lg:col-span-5 space-y-5">
+                {/* Live Activity Feed */}
+                <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm flex flex-col">
+                  <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
+                    <h2 className="text-sm font-bold flex items-center gap-2">
+                      <History className="w-4 h-4 text-[#C2A773]" />
+                      Live Activity Feed
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setSection('audit')}
+                      className="text-[11px] font-bold text-[#9A8050] dark:text-[#C2A773] hover:underline"
+                    >
+                      All Logs →
+                    </button>
+                  </div>
+                  <div className="divide-y divide-zinc-200 dark:divide-white/[0.06] flex-1 overflow-y-auto max-h-[340px]">
+                    {data.auditLogs.length === 0 ? (
+                      <div className="py-12 text-center text-xs text-zinc-500">
+                        No recent platform activity recorded.
+                      </div>
+                    ) : (
+                      data.auditLogs.slice(0, 8).map((log) => (
+                        <div key={log.id} className="px-4 py-2.5 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="px-2 py-0.5 rounded bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] font-mono text-[10px] font-bold truncate">
+                              {log.action}
+                            </span>
+                            <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                              {formatDateTime(log.createdAt)}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-zinc-600 dark:text-zinc-300 truncate">
+                            {log.user?.email || 'SYSTEM'} ·{' '}
+                            <span className="font-mono text-zinc-500">{log.details}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Quick Broadcast + System Snapshot */}
+                <div className="lg:col-span-3 space-y-5">
                   <form
                     onSubmit={handleQuickBroadcast}
                     className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3 shadow-sm"
                   >
-                    <div className="flex items-center gap-2">
-                      <Megaphone className="w-4 h-4 text-[#C2A773]" />
-                      <h2 className="text-sm font-bold">Quick Global Broadcast</h2>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Megaphone className="w-4 h-4 text-[#C2A773]" />
+                        <h2 className="text-sm font-bold">Quick Broadcast</h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSection('comms')}
+                        className="text-[10px] font-bold text-[#C2A773] hover:underline"
+                      >
+                        Full Suite →
+                      </button>
                     </div>
                     <input
                       type="text"
@@ -1286,7 +1217,7 @@ export default function AdminConsolePage() {
                       required
                       value={quickBcBody}
                       onChange={(e) => setQuickBcBody(e.target.value)}
-                      placeholder="Message pushed to all traders' notification bell…"
+                      placeholder="Message pushed to all traders' bell…"
                       className="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773]"
                     />
                     <button
@@ -1297,20 +1228,20 @@ export default function AdminConsolePage() {
                       <Send className="w-3.5 h-3.5" />
                       {sendingQuickBc
                         ? 'Broadcasting…'
-                        : `Broadcast to All (${data.stats.totalUsers})`}
+                        : `Send to All (${data.stats.totalUsers})`}
                     </button>
                   </form>
 
-                  <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-2.5 shadow-sm">
+                  <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-[#4DA37E]" />
-                        <h2 className="text-sm font-bold">System Health</h2>
+                        <h2 className="text-xs font-bold">Desk Switches</h2>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSection('terminal_controls')}
-                        className="text-[11px] font-bold text-[#C2A773] hover:underline"
+                        className="text-[10px] font-bold text-[#C2A773] hover:underline"
                       >
                         Controls →
                       </button>
@@ -1329,19 +1260,18 @@ export default function AdminConsolePage() {
                       <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
                         <div className="text-[10px] text-zinc-500">Instruments</div>
                         <div className="font-mono font-bold text-[#4DA37E]">
-                          {data.instruments.filter((i) => i.enabled).length} /{' '}
-                          {data.instruments.length} Active
+                          {data.instruments.filter((i) => i.enabled).length}/{data.instruments.length}
                         </div>
                       </div>
                       <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
                         <div className="text-[10px] text-zinc-500">Payment Rails</div>
                         <div className="font-mono font-bold text-[#C2A773]">
-                          {data.paymentMethods.filter((p) => p.depositEnabled).length} /{' '}
-                          {data.paymentMethods.length} Online
+                          {data.paymentMethods.filter((p) => p.depositEnabled).length}/
+                          {data.paymentMethods.length}
                         </div>
                       </div>
                       <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E]">
-                        <div className="text-[10px] text-zinc-500">Maintenance Mode</div>
+                        <div className="text-[10px] text-zinc-500">Maintenance</div>
                         <div
                           className={`font-bold ${
                             data.settings['platform.maintenanceMode']
@@ -1349,7 +1279,7 @@ export default function AdminConsolePage() {
                               : 'text-[#4DA37E]'
                           }`}
                         >
-                          {data.settings['platform.maintenanceMode'] ? 'ENABLED' : 'Normal'}
+                          {data.settings['platform.maintenanceMode'] ? 'ON' : 'Normal'}
                         </div>
                       </div>
                     </div>
@@ -1357,6 +1287,19 @@ export default function AdminConsolePage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* ================================================================
+           * 1B. ANALYTICS & DEALING DESK WORKSPACE
+           * ================================================================ */}
+          {section === 'analytics' && (
+            <AnalyticsDealingDeskWorkspace
+              analytics={analyticsPayload}
+              syncing={syncing}
+              compact={compact}
+              onRefresh={() => void load(true)}
+              onInspectUser={(uid) => setSelectedUserId(uid)}
+            />
           )}
 
           {/* ================================================================
@@ -1632,7 +1575,7 @@ export default function AdminConsolePage() {
             />
           )}
 
-          {/* 9. SUPPORT DESK & BROADCASTS */}
+          {/* 9. SUPPORT DESK */}
           {section === 'support' && (
             <SupportWorkspace
               tickets={data.tickets}
@@ -1642,18 +1585,42 @@ export default function AdminConsolePage() {
             />
           )}
 
-          {/* 10. WEBSITE & LANDING CMS */}
+          {/* 10. COMMS & LIVE POPUPS */}
+          {section === 'comms' && (
+            <CommsAndPopupsWorkspace
+              users={data.users}
+              settings={data.settings}
+              resendConfigured={
+                analyticsPayload?.systemHealth.resendConfigured ??
+                data.security?.emailDeliveryConfigured ??
+                false
+              }
+              onRefresh={() => load(true)}
+              onFlash={flash}
+            />
+          )}
+
+          {/* 11. OFFERS & PROMOS */}
+          {section === 'offers' && (
+            <OffersAndPromosWorkspace
+              settings={data.settings}
+              onRefresh={() => load(true)}
+              onFlash={flash}
+            />
+          )}
+
+          {/* 12. WEBSITE & LANDING CMS */}
           {section === 'website' && (
             <WebsiteCmsWorkspace onRefresh={() => load(true)} onFlash={flash} />
           )}
 
-          {/* 11. ACCESSIBILITY & LANGUAGES */}
+          {/* 13. ACCESSIBILITY & LANGUAGES */}
           {section === 'accessibility' && (
             <AccessibilityWorkspace onRefresh={() => load(true)} onFlash={flash} />
           )}
 
-          {/* 12. SYSTEM, SECURITY, RISK & EXPORTS */}
-          {section === 'system' && (
+          {/* 14. AUDIT LOGS, RISK THRESHOLDS, CF ACCESS & CSV EXPORTS */}
+          {section === 'audit' && (
             <SystemWorkspace
               settings={data.settings}
               auditLogs={data.auditLogs}
@@ -1663,6 +1630,18 @@ export default function AdminConsolePage() {
               closedPositions={data.closedPositions ?? []}
               recentTx={data.recentTx}
               compact={compact}
+              onRefresh={() => load(true)}
+              onFlash={flash}
+            />
+          )}
+
+          {/* 15. SYSTEM TELEMETRY, TOPOLOGY, DB INSPECTOR & EMAIL TESTER */}
+          {section === 'system' && (
+            <SystemTelemetryWorkspace
+              analytics={analyticsPayload}
+              security={data.security}
+              adminEmail={data.admin?.email}
+              syncing={syncing}
               onRefresh={() => load(true)}
               onFlash={flash}
             />
@@ -1790,6 +1769,22 @@ export default function AdminConsolePage() {
                 {
                   label: 'Post Manual Transaction / Adjustment',
                   fn: () => setManualTxModal({ open: true, userId: null }),
+                },
+                {
+                  label: 'Open Dealing Desk & B-Book Analytics',
+                  fn: () => setSection('analytics'),
+                },
+                {
+                  label: 'Send Broadcast / Resend Email Campaign',
+                  fn: () => setSection('comms'),
+                },
+                {
+                  label: 'Manage Deposit Bonus Offers & Promos',
+                  fn: () => setSection('offers'),
+                },
+                {
+                  label: 'Open System Telemetry & Resend Email Tester',
+                  fn: () => setSection('system'),
                 },
                 {
                   label: 'Open Live Website',
