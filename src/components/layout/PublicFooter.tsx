@@ -1,0 +1,452 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react';
+import { getAppUrls } from '@/lib/urls';
+import { CookieBanner } from '@/components/CookieBanner';
+
+export interface PublicFooterCms {
+  supportEmail?: string;
+  companyName?: string;
+  companyAddress?: string;
+  riskDisclaimer?: string;
+  socialTwitter?: string;
+  socialTelegram?: string;
+  socialInstagram?: string;
+}
+
+const DEFAULT_FOOTER_CMS: Required<PublicFooterCms> = {
+  supportEmail: 'support@goltree.com',
+  companyName: 'Goltree Markets Ltd',
+  companyAddress: '14 Bishopsgate, London EC2N 4BQ, United Kingdom',
+  riskDisclaimer:
+    'CFDs are complex instruments and come with a high risk of losing money rapidly due to leverage. You should consider whether you understand how CFDs work and whether you can afford to take the high risk of losing your money.',
+  socialTwitter: 'https://x.com/goltree',
+  socialTelegram: 'https://t.me/goltree',
+  socialInstagram: 'https://instagram.com/goltree',
+};
+
+function AndroidMark({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M17.523 15.3414a.668.668 0 0 1-.668-.668c0-.368.3-.668.668-.668s.668.3.668.668-.3.668-.668.668m-11.046 0a.668.668 0 0 1-.668-.668c0-.368.3-.668.668-.668s.668.3.668.668-.3.668-.668.668m11.29-6.017 1.337-2.316a.278.278 0 0 0-.102-.38.279.279 0 0 0-.38.102l-1.353 2.345a8.18 8.18 0 0 0-3.269-.678c-1.178 0-2.288.241-3.269.678L9.378 6.73a.279.279 0 0 0-.38-.102.278.278 0 0 0-.102.38l1.337 2.316C7.89 10.606 6.265 13.063 6 15.925h12c-.265-2.862-1.89-5.319-4.233-6.601Z" />
+      <path d="M4.5 15.925h15v1.3a.775.775 0 0 1-.775.775H5.275A.775.775 0 0 1 4.5 17.225v-1.3Z" opacity="0.35" />
+    </svg>
+  );
+}
+
+function AppleMark({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M16.365 12.695c-.02-2.063 1.685-3.058 1.762-3.105-.962-1.406-2.458-1.598-2.99-1.62-1.272-.129-2.482.748-3.128.748-.645 0-1.643-.729-2.701-.71-1.39.02-2.671.808-3.388 2.053-1.445 2.507-.37 6.22 1.038 8.255.688.996 1.509 2.114 2.587 2.073 1.037-.041 1.43-.67 2.683-.67 1.253 0 1.608.67 2.705.65 1.118-.02 1.826-1.016 2.51-2.015.792-1.157 1.118-2.277 1.137-2.335-.025-.012-2.195-.843-2.216-3.324ZM14.312 6.63c.572-.693.957-1.656.851-2.618-.824.033-1.822.549-2.413 1.242-.53.612-.994 1.593-.868 2.536.918.071 1.858-.467 2.43-1.16Z" />
+    </svg>
+  );
+}
+
+export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
+  const [urls, setUrls] = useState(() => getAppUrls(''));
+  const [fetchedCms, setFetchedCms] = useState<PublicFooterCms | null>(null);
+
+  const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    kind: 'success' | 'info' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setUrls(getAppUrls(window.location.host));
+  }, []);
+
+  // Fetch CMS settings automatically on public subpages when not passed via props
+  useEffect(() => {
+    if (cmsProp) return;
+    let active = true;
+    fetch('/api/cms/public', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.cms) {
+          setFetchedCms(data.cms as PublicFooterCms);
+        }
+      })
+      .catch(() => {
+        /* use defaults */
+      });
+    return () => {
+      active = false;
+    };
+  }, [cmsProp]);
+
+  const cms = {
+    ...DEFAULT_FOOTER_CMS,
+    ...(fetchedCms ?? {}),
+    ...(cmsProp ?? {}),
+  };
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = email.trim();
+    if (!clean) return;
+    setSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: clean, source: 'LANDING_FOOTER' }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        alreadySubscribed?: boolean;
+        message?: string;
+        error?: string;
+      } | null;
+
+      if (!res.ok) {
+        setFeedback({
+          kind: 'error',
+          text: data?.error || data?.message || 'Please enter a valid email address and try again.',
+        });
+      } else if (data?.alreadySubscribed) {
+        setFeedback({
+          kind: 'info',
+          text: data.message || 'You are already subscribed to Goltree market updates.',
+        });
+      } else {
+        setFeedback({
+          kind: 'success',
+          text: data?.message || 'Subscribed! You will receive Goltree market digests and platform updates.',
+        });
+        setEmail('');
+      }
+    } catch {
+      setFeedback({
+        kind: 'error',
+        text: 'Could not subscribe right now. Please try again in a moment.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <footer className="border-t border-stone-300/75 dark:border-white/[0.075] bg-[#FAF9F7] dark:bg-[#0F0F13]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 pb-10">
+          {/* 5 Clean Columns: Brand+Newsletter+Apps (2-col span) + 4 link columns */}
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-x-6 gap-y-10 pb-12">
+            {/* Column 1: Brand + Newsletter + App Download Badges */}
+            <div className="col-span-2 lg:col-span-2 space-y-5">
+              <div className="space-y-3">
+                <Link
+                  href={urls.landing}
+                  className="inline-flex items-center gap-2.5 font-bold text-base tracking-[-0.02em]"
+                >
+                  <img
+                    src="/images/goltree-logo.png"
+                    alt="Goltree"
+                    className="h-8 w-8 rounded-xl object-contain bg-[#141418] p-1 border border-[#C2A773]/25"
+                  />
+                  <span className="text-stone-900 dark:text-[#F4F3EF]">
+                    Gol<span className="text-[#947A49] dark:text-[#C2A773]">tree</span>
+                  </span>
+                </Link>
+                <p className="text-xs text-stone-600 dark:text-[#98968F] leading-relaxed max-w-[38ch]">
+                  Multi-asset trading desk for Forex, Gold, Crypto, Indices, and US Equities.{' '}
+                  <span className="text-stone-500 dark:text-[#828078]">{cms.companyAddress}</span>
+                </p>
+              </div>
+
+              {/* Prominent Android & iOS App Download Badges */}
+              <div className="space-y-2.5">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                  Mobile Apps · Trade Anywhere
+                </div>
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 max-w-md">
+                  <a
+                    href="/downloads/Goltree-v1.0.0.apk"
+                    download="Goltree-v1.0.0.apk"
+                    className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#141418] dark:bg-[#191920] text-[#F4F3EF] border border-[#C2A773]/30 hover:border-[#D4BA87]/70 hover:bg-[#1B1B22] transition-colors"
+                  >
+                    <span className="h-8 w-8 rounded-lg bg-[#9E8453]/20 text-[#D8BE88] flex items-center justify-center shrink-0">
+                      <AndroidMark className="w-5 h-5" />
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-[11.5px] font-bold truncate group-hover:text-[#E6CE97] transition-colors">
+                        Download for Android
+                      </span>
+                      <span className="block text-[10px] text-[#A4A198] truncate">
+                        Direct APK · v1.0.0
+                      </span>
+                    </span>
+                  </a>
+
+                  <Link
+                    href="/download#ios"
+                    className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#141418] dark:bg-[#191920] text-[#F4F3EF] border border-white/10 hover:border-[#D4BA87]/60 hover:bg-[#1B1B22] transition-colors"
+                  >
+                    <span className="h-8 w-8 rounded-lg bg-white/10 text-[#F4F3EF] flex items-center justify-center shrink-0">
+                      <AppleMark className="w-5 h-5" />
+                    </span>
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-[11.5px] font-bold truncate group-hover:text-[#E6CE97] transition-colors">
+                        Download for iOS
+                      </span>
+                      <span className="block text-[10px] text-[#A4A198] truncate">
+                        iPhone &amp; iPad · v1.0.0
+                      </span>
+                    </span>
+                  </Link>
+                </div>
+                <Link
+                  href="/download"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#856D41] dark:text-[#C8AD79] hover:underline"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>QR code &amp; SHA-256 verification center</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+
+              {/* Working Newsletter Form */}
+              <form onSubmit={handleSubscribe} className="space-y-2 max-w-md">
+                <label
+                  htmlFor="footer-newsletter-email"
+                  className="block text-[11px] font-semibold text-stone-700 dark:text-[#C4C1B8]"
+                >
+                  Weekly market digest &amp; platform updates
+                </label>
+                <div className="flex flex-col min-[380px]:flex-row gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Mail className="w-3.5 h-3.5 text-stone-400 dark:text-[#7E7C74] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="footer-newsletter-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full h-10 pl-8 pr-3 rounded-xl text-xs bg-[#F2F1EE] dark:bg-[#16161C] border border-stone-300/80 dark:border-white/[0.09] text-stone-900 dark:text-[#F1F0EC] placeholder:text-stone-400 dark:placeholder:text-[#74726A] focus:outline-none focus:border-[#9E8453]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="h-10 px-4 rounded-xl shrink-0 bg-stone-200/85 dark:bg-[#1E1E26] border border-stone-300/80 dark:border-white/[0.1] text-xs font-semibold text-stone-900 dark:text-[#ECEAE4] hover:border-[#9E8453]/60 hover:bg-[#9E8453]/14 transition-colors disabled:opacity-50"
+                  >
+                    {submitting ? 'Sending…' : 'Subscribe'}
+                  </button>
+                </div>
+                {feedback && (
+                  <p
+                    role="status"
+                    className={`flex items-start gap-1.5 text-[11px] leading-snug ${
+                      feedback.kind === 'success'
+                        ? 'text-[#347D5F] dark:text-[#6AB896]'
+                        : feedback.kind === 'info'
+                        ? 'text-[#856D41] dark:text-[#D4BA87]'
+                        : 'text-[#A1454D] dark:text-[#DF8990]'
+                    }`}
+                  >
+                    {feedback.kind === 'success' && (
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    )}
+                    <span>{feedback.text}</span>
+                  </p>
+                )}
+              </form>
+            </div>
+
+            {/* Column 2: Markets */}
+            <div className="space-y-3">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                Markets
+              </h3>
+              <ul className="space-y-2.5 text-xs text-stone-600 dark:text-[#A4A198]">
+                <li>
+                  <Link href="/markets?category=FOREX" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Forex
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/markets?category=METALS" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Metals
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/markets?category=CRYPTO" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Crypto
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/markets?category=INDICES" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Indices
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/markets?category=STOCKS" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Stocks
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Platform */}
+            <div className="space-y-3">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                Platform
+              </h3>
+              <ul className="space-y-2.5 text-xs text-stone-600 dark:text-[#A4A198]">
+                <li>
+                  <Link href={urls.terminal} className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Web Terminal
+                  </Link>
+                </li>
+                <li>
+                  <Link href={urls.dashboard} className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Client Portal
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/download" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Download App
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/accounts" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Account Tiers
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/platforms" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    API &amp; MT5
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 4: Company */}
+            <div className="space-y-3">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                Company
+              </h3>
+              <ul className="space-y-2.5 text-xs text-stone-600 dark:text-[#A4A198]">
+                <li>
+                  <Link href="/how-it-works" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    How it works
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/rules" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Trading Rules
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/status" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    System Status
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/faq" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    FAQ
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Contact
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 5: Compliance */}
+            <div className="space-y-3">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                Compliance
+              </h3>
+              <ul className="space-y-2.5 text-xs text-stone-600 dark:text-[#A4A198]">
+                <li>
+                  <Link href="/accessibility" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Accessibility (Alt+A)
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/legal" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Legal &amp; Terms
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/legal#risk" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Risk Disclosure
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/legal#privacy" className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors">
+                    Privacy Policy
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Risk Warning + Bottom Bar */}
+          <div className="pt-8 border-t border-stone-200/80 dark:border-white/[0.06] space-y-4">
+            <p className="text-[11px] text-stone-500 dark:text-[#828078] leading-relaxed">
+              <strong className="text-stone-700 dark:text-[#A9A69E]">Risk Warning:</strong>{' '}
+              {cms.riskDisclaimer}
+            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-stone-500 dark:text-[#828078]">
+              <span>
+                © 2024–{new Date().getFullYear()} {cms.companyName}. All rights reserved.
+              </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {cms.socialTwitter && (
+                  <a
+                    href={cms.socialTwitter}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
+                  >
+                    X / Twitter
+                  </a>
+                )}
+                {cms.socialTelegram && (
+                  <a
+                    href={cms.socialTelegram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
+                  >
+                    Telegram
+                  </a>
+                )}
+                {cms.socialInstagram && (
+                  <a
+                    href={cms.socialInstagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
+                  >
+                    Instagram
+                  </a>
+                )}
+                {cms.supportEmail && (
+                  <a
+                    href={`mailto:${cms.supportEmail}`}
+                    className="text-[#856D41] dark:text-[#C8AD79] hover:underline"
+                  >
+                    {cms.supportEmail}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+      <CookieBanner />
+    </>
+  );
+}

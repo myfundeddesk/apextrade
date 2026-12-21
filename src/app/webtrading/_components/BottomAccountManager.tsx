@@ -65,10 +65,10 @@ interface BottomAccountManagerProps {
 }
 
 function getMarginLevelTone(level: number | null | undefined): string {
-  if (level === null || level === undefined) return 'text-[#10B981]';
-  if (level >= 200) return 'text-[#10B981]';
-  if (level >= 100) return 'text-[#C2A773]';
-  return 'text-[#E11D48]';
+  if (level === null || level === undefined) return 'text-[#089981]';
+  if (level >= 200) return 'text-[#089981]';
+  if (level >= 100) return 'text-[#9A8050] dark:text-[#C2A773]';
+  return 'text-[#F23645]';
 }
 
 export const BottomAccountManager = React.memo(function BottomAccountManager({
@@ -103,13 +103,13 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
   onBulkBreakEven,
   onClearLog,
 }: BottomAccountManagerProps) {
-  const [panelHeight, setPanelHeight] = useState(248);
+  const [panelHeight, setPanelHeight] = useState(240);
   const [maximized, setMaximized] = useState(false);
   const [resizing, setResizing] = useState(false);
   const [historyFilter, setHistoryFilter] = useState<'ALL' | 'WINNERS' | 'LOSERS'>('ALL');
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
 
-  const dragStartRef = useRef<{ startY: number; startH: number }>({ startY: 0, startH: 248 });
+  const dragStartRef = useRef<{ startY: number; startH: number }>({ startY: 0, startH: 240 });
 
   const profitablePositions = useMemo(
     () => openPositions.filter((p) => p.profitCents > 0),
@@ -120,7 +120,6 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
     [openPositions]
   );
 
-  // History filter + stats
   const filteredHistory = useMemo(() => {
     if (historyFilter === 'WINNERS') return closedPositions.filter((c) => c.profitCents > 0);
     if (historyFilter === 'LOSERS') return closedPositions.filter((c) => c.profitCents < 0);
@@ -158,7 +157,6 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
     const avgWinCents = wins > 0 ? Math.round(grossWinCents / wins) : 0;
     const avgLossCents = losses > 0 ? Math.round(grossLossCents / losses) : 0;
 
-    // Build cumulative equity curve points (oldest -> newest + live floating point)
     const chrono = [...closedPositions].reverse();
     const startBalanceCents = (selectedAccount?.balanceCents ?? 0) - netRealizedCents;
     const curvePoints: number[] = [startBalanceCents / 100];
@@ -185,7 +183,6 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
     };
   }, [closedPositions, selectedAccount, equityCents]);
 
-  // Symbol Exposure breakdown
   const symbolExposure = useMemo(() => {
     const grouped = new Map<
       string,
@@ -210,7 +207,6 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
     );
   }, [openPositions]);
 
-  // Drag-resize handlers
   const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!open || maximized) return;
     e.preventDefault();
@@ -222,8 +218,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
   const handleResizePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!resizing) return;
     const delta = dragStartRef.current.startY - e.clientY;
-    const nextH = Math.max(180, Math.min(520, dragStartRef.current.startH + delta));
-    setPanelHeight(nextH);
+    setPanelHeight(Math.max(160, Math.min(520, dragStartRef.current.startH + delta)));
   };
 
   const handleResizePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -247,7 +242,17 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
   };
 
   const exportHistoryCsv = () => {
-    const header = ['Ticket', 'Symbol', 'Side', 'Lots', 'OpenPrice', 'ClosePrice', 'Reason', 'ClosedAt', 'ProfitUSD'];
+    const header = [
+      'Ticket',
+      'Symbol',
+      'Side',
+      'Lots',
+      'OpenPrice',
+      'ClosePrice',
+      'Reason',
+      'ClosedAt',
+      'ProfitUSD',
+    ];
     const rows = filteredHistory.map((c) => [
       String(c.ticket),
       c.symbol,
@@ -259,7 +264,9 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
       c.closedAt || '',
       (c.profitCents / 100).toFixed(2),
     ]);
-    const csv = [header, ...rows].map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = [header, ...rows]
+      .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -269,9 +276,8 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
     URL.revokeObjectURL(url);
   };
 
-  const desktopHeightVal = !open ? '40px' : maximized ? '64vh' : `${panelHeight}px`;
+  const desktopHeightVal = !open ? '34px' : maximized ? '64vh' : `${panelHeight}px`;
 
-  // Helper to compute pips gained for a position
   const getPipsGained = (p: OpenPositionItem): number | null => {
     if (p.currentPrice === null) return null;
     const q = quoteMap.get(p.symbol);
@@ -285,35 +291,33 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
   return (
     <section
       style={{ '--gt-am-h': desktopHeightVal } as React.CSSProperties}
+      aria-label="Account manager"
       className={`${
-        visibleOnMobile ? 'flex flex-1 min-h-0' : 'hidden'
-      } md:flex md:flex-none md:h-[var(--gt-am-h)] flex-col bg-[#FAF9F7] dark:bg-[#141418] border-t border-stone-300/70 dark:border-white/[0.065] overflow-hidden ${
+        visibleOnMobile
+          ? 'flex fixed left-0 right-0 top-[46px] bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-[710]'
+          : 'hidden'
+      } md:relative md:inset-auto md:z-auto md:flex md:flex-none md:h-[var(--gt-am-h)] flex-col min-h-0 bg-[#FAF9F7] dark:bg-[#0C0C0E] overflow-hidden ${
         resizing ? '' : 'transition-[height] duration-150'
       }`}
-      aria-label="Account Manager"
     >
-      {/* Top Drag-Resize Handle (Desktop/Tablet when expanded) */}
+      {/* Top Drag-Resize Strip (MFD .acct-resize) */}
       {open && !maximized && (
         <div
           onPointerDown={handleResizePointerDown}
           onPointerMove={handleResizePointerMove}
           onPointerUp={handleResizePointerUp}
           onPointerCancel={handleResizePointerUp}
-          className={`hidden md:flex h-1.5 w-full cursor-ns-resize items-center justify-center group shrink-0 transition-colors ${
-            resizing
-              ? 'bg-[#9A8050]/45 dark:bg-[#C2A773]/50'
-              : 'hover:bg-[#9A8050]/25 dark:hover:bg-[#C2A773]/25'
+          className={`hidden md:block absolute -top-[4px] left-0 right-0 h-[6px] cursor-ns-resize z-20 ${
+            resizing ? 'bg-[#9A8050]/60 dark:bg-[#C2A773]/60' : 'hover:bg-[#9A8050]/35 dark:hover:bg-[#C2A773]/35'
           }`}
-          title="Drag vertically to resize Account Manager"
-        >
-          <span className="w-10 h-0.5 rounded-full bg-stone-300 dark:bg-white/[0.15] group-hover:bg-[#9A8050] dark:group-hover:bg-[#C2A773]" />
-        </div>
+          title="Drag to resize Account Manager"
+          aria-hidden="true"
+        />
       )}
 
-      {/* Header Tab Bar + Inline Live Summary Metrics + Controls */}
-      <div className="h-10 px-2.5 border-b border-stone-200/80 dark:border-white/[0.065] flex items-center justify-between gap-2 shrink-0 overflow-x-auto no-scrollbar">
-        {/* 5 Full Tabs */}
-        <div className="flex items-center gap-1 shrink-0">
+      {/* Slim 34px Tab & Live Metrics Bar (44px on phone) */}
+      <div className="h-[44px] md:h-[34px] px-1.5 flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar border-b border-[#E5E3DC] dark:border-[#23232A]">
+        <div className="flex items-center gap-0.5 shrink-0">
           {(
             [
               { id: 'OPEN' as const, label: 'Positions', count: openPositions.length },
@@ -332,19 +336,19 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                   onTabChange(t.id);
                   if (!open) onToggleOpen();
                 }}
-                className={`h-7 px-2 rounded-md text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-[30px] md:h-[26px] px-2.5 rounded-[4px] text-[12px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shrink-0 ${
                   active
-                    ? 'bg-[#9A8050]/15 text-[#856D41] dark:bg-[#C2A773]/18 dark:text-[#C2A773]'
-                    : 'text-stone-500 dark:text-[#98968F] hover:bg-stone-200/60 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
+                    ? 'bg-[#ECEAE4] dark:bg-[#1C1C22] text-[#181715] dark:text-[#F1F0EC] font-semibold'
+                    : 'text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4]/70 dark:hover:bg-[#1C1C22]/70 hover:text-[#181715] dark:hover:text-[#E5E3DC]'
                 }`}
               >
                 <span>{t.label}</span>
                 {t.count !== null && (
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold tabular-nums ${
+                    className={`text-[10px] font-mono tabular-nums ${
                       active
-                        ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                        : 'bg-stone-200 dark:bg-white/[0.1] text-stone-600 dark:text-[#D5D2CA]'
+                        ? 'text-[#9A8050] dark:text-[#C2A773] font-bold'
+                        : 'text-[#8C8A83]'
                     }`}
                   >
                     {t.count}
@@ -355,68 +359,60 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
           })}
         </div>
 
-        {/* Inline Live Summary Metrics Strip (Desktop) */}
-        <div className="hidden xl:flex items-center gap-3 text-[11px] font-mono tabular-nums ml-auto shrink-0">
-          {selectedAccount && (
-            <>
-              <span className="text-stone-500 dark:text-[#8E8C85]">
-                Bal:{' '}
-                <strong className="text-stone-900 dark:text-[#F1F0EC]">
-                  {formatUsdCents(selectedAccount.balanceCents, { hide: hideBalance })}
-                </strong>
-              </span>
-              <span className="text-stone-500 dark:text-[#8E8C85]">
-                Eq:{' '}
-                <strong className="text-stone-900 dark:text-[#F1F0EC]">
-                  {formatUsdCents(equityCents, { hide: hideBalance })}
-                </strong>
-              </span>
-              <span className="text-stone-500 dark:text-[#8E8C85]">
-                P/L:{' '}
-                <strong
-                  className={
-                    floatingCents >= 0
-                      ? 'text-[#059669] dark:text-[#2BD391]'
-                      : 'text-[#E11D48]'
-                  }
-                >
-                  {formatUsdCents(floatingCents, { sign: true, hide: hideBalance })}
-                </strong>
-              </span>
-              <span className="text-stone-500 dark:text-[#8E8C85]">
-                Mgn:{' '}
-                <strong className="text-stone-900 dark:text-[#F1F0EC]">
-                  {formatUsdCents(usedMarginCents, { hide: hideBalance })}
-                </strong>
-              </span>
-              <span className="text-stone-500 dark:text-[#8E8C85]">
-                Free:{' '}
-                <strong className="text-stone-900 dark:text-[#F1F0EC]">
-                  {formatUsdCents(freeMarginCents, { hide: hideBalance })}
-                </strong>
-              </span>
-              <span className="text-stone-500 dark:text-[#8E8C85]">
-                Lvl:{' '}
-                <strong className={getMarginLevelTone(marginLevel)}>
-                  {marginLevel !== null ? `${marginLevel.toFixed(0)}%` : '∞'}
-                </strong>
-              </span>
-            </>
-          )}
-        </div>
+        {/* Inline Live Metrics Strip (MFD .acct-metrics) */}
+        {selectedAccount && (
+          <div className="hidden xl:flex items-center gap-3.5 ml-auto pl-3 text-[11.5px] font-mono tabular-nums whitespace-nowrap shrink-0">
+            <span className="text-[#625F58] dark:text-[#8C8A83]">
+              Balance{' '}
+              <b className="text-[#181715] dark:text-[#E5E3DC] font-semibold">
+                {formatUsdCents(selectedAccount.balanceCents, { hide: hideBalance })}
+              </b>
+            </span>
+            <span className="text-[#625F58] dark:text-[#8C8A83]">
+              Equity{' '}
+              <b className="text-[#181715] dark:text-[#E5E3DC] font-semibold">
+                {formatUsdCents(equityCents, { hide: hideBalance })}
+              </b>
+            </span>
+            <span className="text-[#625F58] dark:text-[#8C8A83]">
+              P&amp;L{' '}
+              <b className={floatingCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'}>
+                {formatUsdCents(floatingCents, { sign: true, hide: hideBalance })}
+              </b>
+            </span>
+            <span className="text-[#625F58] dark:text-[#8C8A83]">
+              Margin{' '}
+              <b className="text-[#181715] dark:text-[#E5E3DC] font-semibold">
+                {formatUsdCents(usedMarginCents, { hide: hideBalance })}
+              </b>
+            </span>
+            <span className="text-[#625F58] dark:text-[#8C8A83]">
+              Free{' '}
+              <b className="text-[#181715] dark:text-[#E5E3DC] font-semibold">
+                {formatUsdCents(freeMarginCents, { hide: hideBalance })}
+              </b>
+            </span>
+            <span className="text-[#625F58] dark:text-[#8C8A83]">
+              Level{' '}
+              <b className={getMarginLevelTone(marginLevel)}>
+                {marginLevel !== null ? `${marginLevel.toFixed(0)}%` : '∞'}
+              </b>
+            </span>
+          </div>
+        )}
 
-        {/* Right Bulk Actions + Maximize / Collapse Controls */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right Controls & Bulk Close */}
+        <div className="flex items-center gap-1 ml-auto xl:ml-2 shrink-0">
           {activeTab === 'OPEN' && profitablePositions.length > 0 && (
             <button
               type="button"
               disabled={closingBulk !== null}
               onClick={() => void onBulkBreakEven()}
-              className="hidden sm:inline-flex h-7 px-2 rounded-md bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050] hover:text-white dark:hover:bg-[#C2A773] dark:hover:text-[#0C0C0E] text-[10px] font-bold items-center gap-1 transition-colors disabled:opacity-45 whitespace-nowrap"
-              title="Move Stop Loss of all profitable positions to Break-Even"
+              className="hidden sm:inline-flex h-[24px] px-2 rounded-[4px] bg-[#9A8050]/14 dark:bg-[#C2A773]/16 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050] hover:text-white dark:hover:bg-[#C2A773] dark:hover:text-[#0C0C0E] text-[10px] font-bold items-center gap-1 transition-colors disabled:opacity-45 whitespace-nowrap"
+              title="Move Stop Loss of winning trades to Break-Even"
             >
               <Shield className="w-3 h-3" />
-              {closingBulk === 'BE' ? 'Moving…' : `All Winners BE (${profitablePositions.length})`}
+              {closingBulk === 'BE' ? 'Moving…' : `BE (${profitablePositions.length})`}
             </button>
           )}
           {activeTab === 'OPEN' && openPositions.length > 1 && profitablePositions.length > 0 && (
@@ -424,9 +420,9 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
               type="button"
               disabled={closingBulk !== null}
               onClick={() => void onBulkClose('PROFIT')}
-              className="h-7 px-2 rounded-md bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391] hover:bg-[#10B981] hover:text-white text-[10px] font-bold transition-colors disabled:opacity-45 whitespace-nowrap"
+              className="h-[24px] px-2 rounded-[4px] bg-[#089981]/14 text-[#089981] hover:bg-[#089981] hover:text-white text-[10px] font-bold transition-colors disabled:opacity-45 whitespace-nowrap"
             >
-              {closingBulk === 'PROFIT' ? 'Closing…' : `Close Prof (${profitablePositions.length})`}
+              {closingBulk === 'PROFIT' ? '…' : `Close + (${profitablePositions.length})`}
             </button>
           )}
           {activeTab === 'OPEN' && openPositions.length > 1 && losingPositions.length > 0 && (
@@ -434,9 +430,9 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
               type="button"
               disabled={closingBulk !== null}
               onClick={() => void onBulkClose('LOSS')}
-              className="hidden sm:inline-flex h-7 px-2 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-[10px] font-bold items-center transition-colors disabled:opacity-45 whitespace-nowrap"
+              className="hidden sm:inline-flex h-[24px] px-2 rounded-[4px] bg-amber-500/14 text-amber-700 dark:text-amber-400 hover:bg-amber-500 hover:text-white text-[10px] font-bold items-center transition-colors disabled:opacity-45 whitespace-nowrap"
             >
-              {closingBulk === 'LOSS' ? 'Closing…' : `Close Loss (${losingPositions.length})`}
+              {closingBulk === 'LOSS' ? '…' : `Close − (${losingPositions.length})`}
             </button>
           )}
           {activeTab === 'OPEN' && openPositions.length > 0 && (
@@ -444,7 +440,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
               type="button"
               disabled={closingBulk !== null}
               onClick={() => void onBulkClose('ALL')}
-              className="h-7 px-2 rounded-md bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48] hover:text-white text-[10px] font-bold transition-colors disabled:opacity-45 whitespace-nowrap"
+              className="h-[24px] px-2 rounded-[4px] bg-[#F23645]/14 text-[#F23645] hover:bg-[#F23645] hover:text-white text-[10px] font-bold transition-colors disabled:opacity-45 whitespace-nowrap"
             >
               {closingBulk === 'ALL' ? 'Closing…' : 'Close All'}
             </button>
@@ -456,9 +452,9 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
               if (!open) onToggleOpen();
               setMaximized((m) => !m);
             }}
-            className="hidden md:flex w-7 h-7 rounded-md hover:bg-stone-200/70 dark:hover:bg-white/[0.08] items-center justify-center text-stone-500 dark:text-[#98968F]"
-            title={maximized ? 'Restore height' : 'Maximize Account Manager'}
-            aria-label={maximized ? 'Restore height' : 'Maximize Account Manager'}
+            className="hidden md:grid w-[26px] h-[26px] rounded-[4px] place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+            title={maximized ? 'Restore panel' : 'Maximize panel'}
+            aria-label={maximized ? 'Restore panel' : 'Maximize panel'}
           >
             {maximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -469,71 +465,75 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
               setMaximized(false);
               onToggleOpen();
             }}
-            className="hidden md:flex w-7 h-7 rounded-md hover:bg-stone-200/70 dark:hover:bg-white/[0.08] items-center justify-center text-stone-500 dark:text-[#98968F]"
-            title={open ? 'Collapse Account Manager' : 'Expand Account Manager'}
-            aria-label={open ? 'Collapse Account Manager' : 'Expand Account Manager'}
+            className="hidden md:grid w-[26px] h-[26px] rounded-[4px] place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+            title={open ? 'Collapse panel' : 'Expand panel'}
+            aria-label={open ? 'Collapse panel' : 'Expand panel'}
           >
             {open ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Compact Metrics Strip for < xl */}
+      {/* Mobile / Compact Metrics Grid (< xl when open or mobile sheet) — matches MFD .m-metrics */}
       {selectedAccount && (open || visibleOnMobile) && (
-        <div className="xl:hidden grid grid-cols-3 sm:grid-cols-6 gap-2 px-3 py-1.5 bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border-b border-stone-200 dark:border-white/[0.06] text-[10px] font-mono tabular-nums shrink-0">
-          <div>
-            <div className="text-[9px] font-sans text-stone-400">Balance</div>
-            <div className="font-bold truncate">
+        <div className="xl:hidden grid grid-cols-3 sm:grid-cols-6 gap-[1px] bg-[#E5E3DC] dark:bg-[#23232A] border-b border-[#E5E3DC] dark:border-[#23232A] shrink-0">
+          <div className="bg-[#FAF9F7] dark:bg-[#0C0C0E] px-2.5 py-1.5">
+            <div className="text-[10px] text-[#625F58] dark:text-[#8C8A83]">Balance</div>
+            <div className="text-[12px] font-mono font-semibold tabular-nums truncate">
               {formatUsdCents(selectedAccount.balanceCents, { hide: hideBalance })}
             </div>
           </div>
-          <div>
-            <div className="text-[9px] font-sans text-stone-400">Equity</div>
-            <div className="font-bold truncate">
+          <div className="bg-[#FAF9F7] dark:bg-[#0C0C0E] px-2.5 py-1.5">
+            <div className="text-[10px] text-[#625F58] dark:text-[#8C8A83]">Equity</div>
+            <div className="text-[12px] font-mono font-semibold tabular-nums truncate">
               {formatUsdCents(equityCents, { hide: hideBalance })}
             </div>
           </div>
-          <div>
-            <div className="text-[9px] font-sans text-stone-400">Floating P/L</div>
+          <div className="bg-[#FAF9F7] dark:bg-[#0C0C0E] px-2.5 py-1.5">
+            <div className="text-[10px] text-[#625F58] dark:text-[#8C8A83]">P&amp;L</div>
             <div
-              className={`font-bold truncate ${
-                floatingCents >= 0 ? 'text-[#059669] dark:text-[#2BD391]' : 'text-[#E11D48]'
+              className={`text-[12px] font-mono font-semibold tabular-nums truncate ${
+                floatingCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
               }`}
             >
               {formatUsdCents(floatingCents, { sign: true, hide: hideBalance })}
             </div>
           </div>
-          <div className="hidden sm:block">
-            <div className="text-[9px] font-sans text-stone-400">Used Mgn</div>
-            <div className="font-bold truncate">
+          <div className="hidden sm:block bg-[#FAF9F7] dark:bg-[#0C0C0E] px-2.5 py-1.5">
+            <div className="text-[10px] text-[#625F58] dark:text-[#8C8A83]">Margin</div>
+            <div className="text-[12px] font-mono font-semibold tabular-nums truncate">
               {formatUsdCents(usedMarginCents, { hide: hideBalance })}
             </div>
           </div>
-          <div className="hidden sm:block">
-            <div className="text-[9px] font-sans text-stone-400">Free Mgn</div>
-            <div className="font-bold truncate">
+          <div className="hidden sm:block bg-[#FAF9F7] dark:bg-[#0C0C0E] px-2.5 py-1.5">
+            <div className="text-[10px] text-[#625F58] dark:text-[#8C8A83]">Free</div>
+            <div className="text-[12px] font-mono font-semibold tabular-nums truncate">
               {formatUsdCents(freeMarginCents, { hide: hideBalance })}
             </div>
           </div>
-          <div className="hidden sm:block text-right">
-            <div className="text-[9px] font-sans text-stone-400">Margin Lvl</div>
-            <div className={`font-bold ${getMarginLevelTone(marginLevel)}`}>
+          <div className="hidden sm:block bg-[#FAF9F7] dark:bg-[#0C0C0E] px-2.5 py-1.5 text-right">
+            <div className="text-[10px] text-[#625F58] dark:text-[#8C8A83]">Level</div>
+            <div
+              className={`text-[12px] font-mono font-semibold tabular-nums ${getMarginLevelTone(
+                marginLevel
+              )}`}
+            >
               {marginLevel !== null ? `${marginLevel.toFixed(0)}%` : '∞'}
             </div>
           </div>
         </div>
       )}
 
-      {/* Body Content */}
+      {/* Body */}
       {(open || visibleOnMobile) && (
-        <div className="flex-1 min-h-0 overflow-auto bg-[#FAF9F7] dark:bg-[#141418]">
-          {/* TAB 1: OPEN POSITIONS */}
+        <div className="flex-1 min-h-0 overflow-auto bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+          {/* TAB 1: POSITIONS */}
           {activeTab === 'OPEN' && (
             <>
-              {/* Mobile Cards (< sm) */}
-              <div className="sm:hidden divide-y divide-stone-200/80 dark:divide-white/[0.06]">
+              {/* Phone cards (< sm) */}
+              <div className="sm:hidden divide-y divide-[#E5E3DC] dark:divide-[#23232A]">
                 {openPositions.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-stone-500 dark:text-[#98968F]">
+                  <div className="py-10 px-4 text-center text-[13px] text-[#625F58] dark:text-[#8C8A83]">
                     No open positions on this account.
                   </div>
                 ) : (
@@ -557,56 +557,53 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                             <InstrumentIcon symbol={p.symbol} category={q?.category} size="sm" />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold">{p.symbol}</span>
+                                <span className="text-[13px] font-semibold">{p.symbol}</span>
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                  className={`px-1.5 py-0.5 rounded-[3px] text-[10px] font-bold ${
                                     p.side === 'BUY'
-                                      ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                                      : 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                                      ? 'bg-[#089981]/14 text-[#089981]'
+                                      : 'bg-[#F23645]/14 text-[#F23645]'
                                   }`}
                                 >
                                   {p.side === 'BUY' ? 'Buy' : 'Sell'} {p.volume.toFixed(2)}
                                 </span>
                               </div>
-                              <div className="text-[10px] font-mono tabular-nums text-stone-500">
+                              <div className="text-[11px] font-mono tabular-nums text-[#625F58] dark:text-[#8C8A83]">
                                 {p.openPrice.toFixed(p.digits)} →{' '}
                                 {p.currentPrice !== null ? p.currentPrice.toFixed(p.digits) : '—'}
                                 {pips !== null && (
                                   <span
-                                    className={`ml-1.5 font-bold ${
-                                      pips >= 0 ? 'text-[#10B981]' : 'text-[#E11D48]'
+                                    className={`ml-1.5 font-semibold ${
+                                      pips >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                                     }`}
                                   >
-                                    ({pips >= 0 ? '+' : ''}
-                                    {pips.toFixed(1)}p)
+                                    {pips >= 0 ? '+' : ''}
+                                    {pips.toFixed(1)}p
                                   </span>
                                 )}
                               </div>
                             </div>
                           </button>
-
                           <div className="text-right font-mono tabular-nums shrink-0">
                             <div
-                              className={`text-sm font-bold ${
-                                p.profitCents >= 0
-                                  ? 'text-[#059669] dark:text-[#2BD391]'
-                                  : 'text-[#E11D48]'
+                              className={`text-[14px] font-bold ${
+                                p.profitCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                               }`}
                             >
                               {formatUsdCents(p.profitCents, { sign: true })}
                             </div>
-                            <div className="text-[10px] text-stone-400">
+                            <div className="text-[10px] text-[#8C8A83]">
                               {pnlPct >= 0 ? '+' : ''}
-                              {pnlPct.toFixed(1)}% ROI
+                              {pnlPct.toFixed(1)}%
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center flex-wrap gap-1.5 pt-1">
+                        <div className="flex items-center flex-wrap gap-1.5">
                           <button
                             type="button"
                             onClick={() => onEditPosition(p)}
-                            className="h-8 px-2.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] text-[10px] font-mono text-stone-600 dark:text-[#98968F] inline-flex items-center gap-1"
+                            className="h-[30px] px-2.5 rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] text-[11px] font-semibold inline-flex items-center gap-1"
                           >
                             <Pencil className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
                             SL/TP
@@ -616,7 +613,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                               type="button"
                               disabled={rowBusyId === p.id}
                               onClick={() => void runRowAction(p.id, () => onBreakEvenPosition(p))}
-                              className="h-8 px-2.5 rounded-lg bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] text-[10px] font-bold"
+                              className="h-[30px] px-2.5 rounded-[4px] bg-[#9A8050]/14 dark:bg-[#C2A773]/16 text-[#856D41] dark:text-[#C2A773] text-[11px] font-bold"
                             >
                               BE
                             </button>
@@ -628,7 +625,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                               onClick={() =>
                                 void runRowAction(p.id, () => onPartialClosePosition(p))
                               }
-                              className="h-8 px-2.5 rounded-lg bg-stone-200/80 dark:bg-white/[0.08] text-stone-700 dark:text-[#D5D2CA] text-[10px] font-bold"
+                              className="h-[30px] px-2.5 rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] text-[11px] font-bold"
                             >
                               50%
                             </button>
@@ -638,7 +635,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                               type="button"
                               disabled={rowBusyId === p.id}
                               onClick={() => void runRowAction(p.id, () => onReversePosition(p))}
-                              className="h-8 px-2.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold"
+                              className="h-[30px] px-2.5 rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] text-[11px] font-bold"
                             >
                               Rev
                             </button>
@@ -647,7 +644,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                             type="button"
                             disabled={rowBusyId === p.id}
                             onClick={() => void runRowAction(p.id, () => onClosePosition(p.id))}
-                            className="ml-auto h-8 px-3.5 rounded-lg bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48] hover:text-white text-[11px] font-bold"
+                            className="ml-auto h-[30px] px-3 rounded-[4px] bg-[#F23645]/14 text-[#F23645] text-[11px] font-bold"
                           >
                             Close
                           </button>
@@ -658,26 +655,26 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                 )}
               </div>
 
-              {/* Desktop & Tablet Table (>= sm) */}
-              <table className="hidden sm:table w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 z-10 bg-[#FAF9F7] dark:bg-[#141418]">
-                  <tr className="border-b border-stone-200/80 dark:border-white/[0.07] text-[10px] uppercase tracking-wider text-stone-400 dark:text-[#7D7B74]">
-                    <th className="py-2 px-3 font-semibold">Symbol</th>
-                    <th className="py-2 px-2 font-semibold">Side</th>
-                    <th className="py-2 px-2 font-semibold text-right">Lots</th>
-                    <th className="py-2 px-2 font-semibold text-right">Entry → Live</th>
-                    <th className="py-2 px-2 font-semibold text-right">Pips</th>
-                    <th className="py-2 px-2 font-semibold text-right">TP / SL</th>
-                    <th className="py-2 px-2 font-semibold text-right">P/L (ROI)</th>
-                    <th className="py-2 px-3 font-semibold text-right">Quick Actions</th>
+              {/* Desktop / Tablet crisp hairline table (matches MFD .tbl) */}
+              <table className="hidden sm:table w-full border-collapse text-[12px]">
+                <thead className="sticky top-0 z-10 bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+                  <tr className="h-[28px] border-b border-[#E5E3DC] dark:border-[#23232A] text-[11px] font-medium text-[#625F58] dark:text-[#8C8A83]">
+                    <th className="px-2.5 text-left font-medium">Symbol</th>
+                    <th className="px-2.5 text-left font-medium">Side</th>
+                    <th className="px-2.5 text-right font-medium">Lots</th>
+                    <th className="px-2.5 text-right font-medium">Entry → Last</th>
+                    <th className="px-2.5 text-right font-medium">Pips</th>
+                    <th className="px-2.5 text-right font-medium">TP / SL</th>
+                    <th className="px-2.5 text-right font-medium">P&amp;L</th>
+                    <th className="px-2.5 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-200/60 dark:divide-white/[0.045]">
+                <tbody>
                   {openPositions.length === 0 ? (
                     <tr>
                       <td
                         colSpan={8}
-                        className="py-8 text-center text-stone-500 dark:text-[#98968F]"
+                        className="py-8 text-center text-[13px] text-[#625F58] dark:text-[#8C8A83]"
                       >
                         No open positions on this account.
                       </td>
@@ -686,8 +683,6 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                     openPositions.map((p) => {
                       const q = quoteMap.get(p.symbol);
                       const pips = getPipsGained(p);
-                      const pnlPct =
-                        p.marginCents > 0 ? (p.profitCents / p.marginCents) * 100 : 0;
                       const canBe =
                         p.profitCents > 0 &&
                         (p.stopLoss === null ||
@@ -696,79 +691,73 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                       return (
                         <tr
                           key={p.id}
-                          className="hover:bg-stone-200/40 dark:hover:bg-white/[0.03] transition-colors"
+                          className="h-[32px] border-b border-[#E5E3DC] dark:border-[#23232A] hover:bg-[#ECEAE4]/60 dark:hover:bg-[#16161B] transition-colors"
                         >
-                          <td className="py-1.5 px-3 whitespace-nowrap">
+                          <td className="px-2.5 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => onSelectSymbol(p.symbol)}
-                              className="inline-flex items-center gap-2 font-bold hover:text-[#9A8050] dark:hover:text-[#C2A773] transition-colors"
+                              className="inline-flex items-center gap-2 font-semibold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
                             >
                               <InstrumentIcon symbol={p.symbol} category={q?.category} size="xs" />
                               <span>{p.symbol}</span>
-                              <span className="text-[10px] font-mono text-stone-400">
+                              <span className="text-[10px] font-mono text-[#8C8A83]">
                                 #{p.ticket}
                               </span>
                             </button>
                           </td>
-                          <td className="py-1.5 px-2 whitespace-nowrap">
+                          <td className="px-2.5 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                              className={`inline-block px-1.5 py-0.5 rounded-[3px] text-[10.5px] font-bold ${
                                 p.side === 'BUY'
-                                  ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                                  : 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                                  ? 'bg-[#089981]/14 text-[#089981]'
+                                  : 'bg-[#F23645]/14 text-[#F23645]'
                               }`}
                             >
                               {p.side === 'BUY' ? 'Buy' : 'Sell'}
                             </span>
                           </td>
-                          <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                          <td className="px-2.5 text-right font-mono tabular-nums whitespace-nowrap">
                             {p.volume.toFixed(2)}
                           </td>
-                          <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
-                            <span className="text-stone-500">{p.openPrice.toFixed(p.digits)}</span>
-                            <span className="mx-1 text-stone-400">→</span>
+                          <td className="px-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                            <span className="text-[#625F58] dark:text-[#8C8A83]">
+                              {p.openPrice.toFixed(p.digits)}
+                            </span>
+                            <span className="mx-1 text-[#8C8A83]">→</span>
                             <span className="font-semibold">
                               {p.currentPrice !== null ? p.currentPrice.toFixed(p.digits) : '—'}
                             </span>
                           </td>
                           <td
-                            className={`py-1.5 px-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
-                              pips !== null && pips >= 0
-                                ? 'text-[#059669] dark:text-[#2BD391]'
-                                : 'text-[#E11D48]'
+                            className={`px-2.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
+                              pips !== null && pips >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                             }`}
                           >
-                            {pips !== null ? `${pips >= 0 ? '+' : ''}${pips.toFixed(1)}p` : '—'}
+                            {pips !== null ? `${pips >= 0 ? '+' : ''}${pips.toFixed(1)}` : '—'}
                           </td>
-                          <td className="py-1.5 px-2 text-right font-mono tabular-nums text-[11px] whitespace-nowrap">
+                          <td className="px-2.5 text-right font-mono tabular-nums text-[11px] whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => onEditPosition(p)}
-                              className="inline-flex items-center gap-1 text-stone-500 dark:text-[#98968F] hover:text-[#9A8050] dark:hover:text-[#C2A773]"
-                              title="Modify TP / SL"
+                              className="inline-flex items-center gap-1 text-[#625F58] dark:text-[#8C8A83] hover:text-[#9A8050] dark:hover:text-[#C2A773]"
+                              title="Edit TP / SL"
                             >
                               <span>
                                 {p.takeProfit ? p.takeProfit.toFixed(p.digits) : '—'} /{' '}
                                 {p.stopLoss ? p.stopLoss.toFixed(p.digits) : '—'}
                               </span>
-                              <Pencil className="w-3 h-3" />
+                              <Pencil className="w-2.5 h-2.5" />
                             </button>
                           </td>
                           <td
-                            className={`py-1.5 px-2 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-                              p.profitCents >= 0
-                                ? 'text-[#059669] dark:text-[#2BD391]'
-                                : 'text-[#E11D48]'
+                            className={`px-2.5 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+                              p.profitCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                             }`}
                           >
-                            <span>{formatUsdCents(p.profitCents, { sign: true })}</span>
-                            <span className="ml-1 text-[10px] font-medium opacity-75">
-                              ({pnlPct >= 0 ? '+' : ''}
-                              {pnlPct.toFixed(1)}%)
-                            </span>
+                            {formatUsdCents(p.profitCents, { sign: true })}
                           </td>
-                          <td className="py-1.5 px-3 text-right whitespace-nowrap">
+                          <td className="px-2.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
                               {canBe && (
                                 <button
@@ -777,8 +766,8 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                                   onClick={() =>
                                     void runRowAction(p.id, () => onBreakEvenPosition(p))
                                   }
-                                  className="px-1.5 py-1 rounded bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050] hover:text-white dark:hover:bg-[#C2A773] dark:hover:text-[#0C0C0E] text-[10px] font-bold transition-colors disabled:opacity-45"
-                                  title="Move Stop Loss to Break-Even"
+                                  className="h-[22px] px-1.5 rounded-[3px] border border-[#9A8050]/40 dark:border-[#C2A773]/40 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050] hover:text-white dark:hover:bg-[#C2A773] dark:hover:text-[#0C0C0E] text-[10.5px] font-bold disabled:opacity-45"
+                                  title="Break-Even"
                                 >
                                   BE
                                 </button>
@@ -790,8 +779,8 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                                   onClick={() =>
                                     void runRowAction(p.id, () => onPartialClosePosition(p))
                                   }
-                                  className="px-1.5 py-1 rounded bg-stone-200/80 dark:bg-white/[0.08] text-stone-700 dark:text-[#D5D2CA] hover:bg-stone-300 dark:hover:bg-white/[0.15] text-[10px] font-bold inline-flex items-center gap-0.5 transition-colors disabled:opacity-45"
-                                  title="Close 50% of position volume"
+                                  className="h-[22px] px-1.5 rounded-[3px] border border-[#D4D1C9] dark:border-[#34343F] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] text-[10.5px] font-semibold inline-flex items-center gap-0.5 disabled:opacity-45"
+                                  title="Close 50%"
                                 >
                                   <Split className="w-2.5 h-2.5" />
                                   50%
@@ -804,8 +793,8 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                                   onClick={() =>
                                     void runRowAction(p.id, () => onReversePosition(p))
                                   }
-                                  className="px-1.5 py-1 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500 hover:text-white text-[10px] font-bold inline-flex items-center transition-colors disabled:opacity-45"
-                                  title="Reverse position"
+                                  className="h-[22px] px-1.5 rounded-[3px] border border-[#D4D1C9] dark:border-[#34343F] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] inline-flex items-center disabled:opacity-45"
+                                  title="Reverse"
                                 >
                                   <ArrowLeftRight className="w-3 h-3" />
                                 </button>
@@ -816,7 +805,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                                 onClick={() =>
                                   void runRowAction(p.id, () => onClosePosition(p.id))
                                 }
-                                className="px-2 py-1 rounded bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48] hover:text-white text-[10px] font-bold transition-colors disabled:opacity-45"
+                                className="h-[22px] px-2 rounded-[3px] border border-[#F23645]/35 text-[#F23645] hover:bg-[#F23645] hover:text-white text-[10.5px] font-bold transition-colors disabled:opacity-45"
                               >
                                 {busy ? '…' : 'Close'}
                               </button>
@@ -833,28 +822,26 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
 
           {/* TAB 2: PENDING ORDERS */}
           {activeTab === 'PENDING' && (
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="sticky top-0 z-10 bg-[#FAF9F7] dark:bg-[#141418]">
-                <tr className="border-b border-stone-200/80 dark:border-white/[0.07] text-[10px] uppercase tracking-wider text-stone-400 dark:text-[#7D7B74]">
-                  <th className="py-2 px-3 font-semibold">Symbol</th>
-                  <th className="py-2 px-2 font-semibold">Type</th>
-                  <th className="py-2 px-2 font-semibold text-right">Lots</th>
-                  <th className="py-2 px-2 font-semibold text-right">Trigger</th>
-                  <th className="py-2 px-2 font-semibold text-right">Live</th>
-                  <th className="py-2 px-2 font-semibold text-right hidden sm:table-cell">
-                    TP / SL
-                  </th>
-                  <th className="py-2 px-3 font-semibold text-right">Action</th>
+            <table className="w-full border-collapse text-[12px]">
+              <thead className="sticky top-0 z-10 bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+                <tr className="h-[28px] border-b border-[#E5E3DC] dark:border-[#23232A] text-[11px] font-medium text-[#625F58] dark:text-[#8C8A83]">
+                  <th className="px-2.5 text-left font-medium">Symbol</th>
+                  <th className="px-2.5 text-left font-medium">Type</th>
+                  <th className="px-2.5 text-right font-medium">Lots</th>
+                  <th className="px-2.5 text-right font-medium">Trigger</th>
+                  <th className="px-2.5 text-right font-medium">Last</th>
+                  <th className="px-2.5 text-right font-medium hidden sm:table-cell">TP / SL</th>
+                  <th className="px-2.5 text-right font-medium">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200/60 dark:divide-white/[0.045]">
+              <tbody>
                 {pendingOrders.length === 0 ? (
                   <tr>
                     <td
                       colSpan={7}
-                      className="py-8 text-center text-stone-500 dark:text-[#98968F]"
+                      className="py-8 text-center text-[13px] text-[#625F58] dark:text-[#8C8A83]"
                     >
-                      No pending limit or stop orders.
+                      No working orders. Market orders fill immediately at the live bid/ask.
                     </td>
                   </tr>
                 ) : (
@@ -864,58 +851,58 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                     return (
                       <tr
                         key={o.id}
-                        className="hover:bg-stone-200/40 dark:hover:bg-white/[0.03] transition-colors"
+                        className="h-[32px] border-b border-[#E5E3DC] dark:border-[#23232A] hover:bg-[#ECEAE4]/60 dark:hover:bg-[#16161B]"
                       >
-                        <td className="py-2 px-3 whitespace-nowrap">
+                        <td className="px-2.5 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => onSelectSymbol(o.symbol)}
-                            className="inline-flex items-center gap-2 font-bold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
+                            className="inline-flex items-center gap-2 font-semibold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
                           >
                             <InstrumentIcon symbol={o.symbol} category={liveQ?.category} size="xs" />
                             <span>{o.symbol}</span>
                           </button>
                         </td>
-                        <td className="py-2 px-2 whitespace-nowrap">
+                        <td className="px-2.5 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                            className={`inline-block px-1.5 py-0.5 rounded-[3px] text-[10.5px] font-bold ${
                               o.side === 'BUY'
-                                ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                                : 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                                ? 'bg-[#089981]/14 text-[#089981]'
+                                : 'bg-[#F23645]/14 text-[#F23645]'
                             }`}
                           >
                             {o.side === 'BUY' ? 'Buy' : 'Sell'}{' '}
                             {o.orderType === 'LIMIT' ? 'Limit' : 'Stop'}
                           </span>
                         </td>
-                        <td className="py-2 px-2 text-right font-mono tabular-nums">
+                        <td className="px-2.5 text-right font-mono tabular-nums">
                           {o.volume.toFixed(2)}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono font-semibold tabular-nums">
+                        <td className="px-2.5 text-right font-mono font-semibold tabular-nums">
                           {o.price}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono tabular-nums text-stone-500">
+                        <td className="px-2.5 text-right font-mono tabular-nums text-[#625F58] dark:text-[#8C8A83]">
                           {currentP !== null && liveQ ? currentP.toFixed(liveQ.digits) : '—'}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono tabular-nums text-[11px] text-stone-500 hidden sm:table-cell">
+                        <td className="px-2.5 text-right font-mono tabular-nums text-[11px] text-[#625F58] dark:text-[#8C8A83] hidden sm:table-cell">
                           {o.takeProfit ?? '—'} / {o.stopLoss ?? '—'}
                         </td>
-                        <td className="py-2 px-3 text-right whitespace-nowrap">
+                        <td className="px-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
                             {terminalControls.pendingOrdersEnabled && (
                               <button
                                 type="button"
                                 onClick={() => onEditPending(o)}
-                                className="px-2 py-1 rounded bg-[#ECEAE4] dark:bg-white/[0.08] text-stone-700 dark:text-[#D5D2CA] hover:text-[#9A8050] dark:hover:text-[#C2A773] text-[10px] font-bold inline-flex items-center gap-1"
+                                className="h-[22px] px-2 rounded-[3px] border border-[#D4D1C9] dark:border-[#34343F] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] text-[10.5px] font-semibold inline-flex items-center gap-1"
                               >
                                 <Pencil className="w-2.5 h-2.5" />
-                                Modify
+                                Edit
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => void onCancelPending(o.id)}
-                              className="px-2 py-1 rounded bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48] hover:text-white text-[10px] font-bold transition-colors"
+                              className="h-[22px] px-2 rounded-[3px] border border-[#F23645]/35 text-[#F23645] hover:bg-[#F23645] hover:text-white text-[10.5px] font-bold"
                             >
                               Cancel
                             </button>
@@ -929,20 +916,20 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
             </table>
           )}
 
-          {/* TAB 3: TRADE HISTORY + FILTER + EXPORT CSV */}
+          {/* TAB 3: HISTORY */}
           {activeTab === 'HISTORY' && (
             <div className="flex flex-col h-full">
-              <div className="px-3 py-1.5 border-b border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 flex-wrap bg-[#ECEAE4]/40 dark:bg-[#0C0C0E]/50">
+              <div className="px-2.5 py-1.5 border-b border-[#E5E3DC] dark:border-[#23232A] flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1">
                   {(['ALL', 'WINNERS', 'LOSERS'] as const).map((flt) => (
                     <button
                       key={flt}
                       type="button"
                       onClick={() => setHistoryFilter(flt)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                      className={`h-[22px] px-2 rounded-[3px] text-[10.5px] font-semibold transition-colors ${
                         historyFilter === flt
                           ? 'bg-[#9A8050] text-white dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                          : 'bg-[#ECEAE4] dark:bg-[#141418] text-stone-500'
+                          : 'text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22]'
                       }`}
                     >
                       {flt === 'ALL' ? 'All' : flt === 'WINNERS' ? 'Winners' : 'Losers'}
@@ -950,27 +937,25 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2 text-[10px] font-mono tabular-nums">
-                  <span className="px-2 py-0.5 rounded bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/60 dark:border-white/[0.07]">
-                    Net:{' '}
-                    <strong
+                <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums">
+                  <span className="text-[#625F58] dark:text-[#8C8A83]">
+                    Net{' '}
+                    <b
                       className={
-                        analytics.netRealizedCents >= 0
-                          ? 'text-[#059669] dark:text-[#2BD391]'
-                          : 'text-[#E11D48]'
+                        analytics.netRealizedCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                       }
                     >
                       {formatUsdCents(analytics.netRealizedCents, { sign: true })}
-                    </strong>
+                    </b>
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/60 dark:border-white/[0.07]">
-                    Win Rate: <strong>{analytics.winRate.toFixed(1)}%</strong>
+                  <span className="text-[#625F58] dark:text-[#8C8A83]">
+                    Win <b className="text-[#181715] dark:text-[#E5E3DC]">{analytics.winRate.toFixed(1)}%</b>
                   </span>
                   <button
                     type="button"
                     disabled={filteredHistory.length === 0}
                     onClick={exportHistoryCsv}
-                    className="h-6 px-2 rounded bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050] hover:text-white dark:hover:bg-[#C2A773] dark:hover:text-[#0C0C0E] font-sans font-bold inline-flex items-center gap-1 disabled:opacity-40 transition-colors"
+                    className="h-[22px] px-2 rounded-[3px] border border-[#D4D1C9] dark:border-[#34343F] hover:border-[#9A8050] dark:hover:border-[#C2A773] text-[10.5px] font-sans font-semibold inline-flex items-center gap-1 disabled:opacity-40"
                   >
                     <Download className="w-3 h-3" />
                     CSV
@@ -978,72 +963,68 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                 </div>
               </div>
 
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 z-10 bg-[#FAF9F7] dark:bg-[#141418]">
-                  <tr className="border-b border-stone-200/80 dark:border-white/[0.07] text-[10px] uppercase tracking-wider text-stone-400 dark:text-[#7D7B74]">
-                    <th className="py-2 px-3 font-semibold">Symbol</th>
-                    <th className="py-2 px-2 font-semibold">Side</th>
-                    <th className="py-2 px-2 font-semibold text-right">Lots</th>
-                    <th className="py-2 px-2 font-semibold text-right">Open → Close</th>
-                    <th className="py-2 px-2 font-semibold text-right hidden sm:table-cell">
-                      Reason
-                    </th>
-                    <th className="py-2 px-3 font-semibold text-right">Realized P/L</th>
+              <table className="w-full border-collapse text-[12px]">
+                <thead className="sticky top-0 z-10 bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+                  <tr className="h-[28px] border-b border-[#E5E3DC] dark:border-[#23232A] text-[11px] font-medium text-[#625F58] dark:text-[#8C8A83]">
+                    <th className="px-2.5 text-left font-medium">Symbol</th>
+                    <th className="px-2.5 text-left font-medium">Side</th>
+                    <th className="px-2.5 text-right font-medium">Lots</th>
+                    <th className="px-2.5 text-right font-medium">Open → Close</th>
+                    <th className="px-2.5 text-right font-medium hidden sm:table-cell">Reason</th>
+                    <th className="px-2.5 text-right font-medium">Realized</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-200/60 dark:divide-white/[0.045]">
+                <tbody>
                   {filteredHistory.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className="py-8 text-center text-stone-500 dark:text-[#98968F]"
+                        className="py-8 text-center text-[13px] text-[#625F58] dark:text-[#8C8A83]"
                       >
                         No closed trades match this filter.
                       </td>
                     </tr>
                   ) : (
-                    filteredHistory.slice(0, 60).map((c) => {
+                    filteredHistory.slice(0, 80).map((c) => {
                       const q = quoteMap.get(c.symbol);
                       return (
                         <tr
                           key={c.id}
-                          className="hover:bg-stone-200/40 dark:hover:bg-white/[0.03]"
+                          className="h-[32px] border-b border-[#E5E3DC] dark:border-[#23232A] hover:bg-[#ECEAE4]/60 dark:hover:bg-[#16161B]"
                         >
-                          <td className="py-1.5 px-3 whitespace-nowrap">
+                          <td className="px-2.5 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => onSelectSymbol(c.symbol)}
-                              className="inline-flex items-center gap-2 font-bold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
+                              className="inline-flex items-center gap-2 font-semibold hover:text-[#9A8050] dark:hover:text-[#C2A773]"
                             >
                               <InstrumentIcon symbol={c.symbol} category={q?.category} size="xs" />
                               <span>{c.symbol}</span>
                             </button>
                           </td>
-                          <td className="py-1.5 px-2 whitespace-nowrap">
+                          <td className="px-2.5 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${
+                              className={`inline-block px-1.5 py-0.5 rounded-[3px] text-[10.5px] font-bold ${
                                 c.side === 'BUY'
-                                  ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                                  : 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                                  ? 'bg-[#089981]/14 text-[#089981]'
+                                  : 'bg-[#F23645]/14 text-[#F23645]'
                               }`}
                             >
                               {c.side === 'BUY' ? 'Buy' : 'Sell'}
                             </span>
                           </td>
-                          <td className="py-1.5 px-2 text-right font-mono tabular-nums">
+                          <td className="px-2.5 text-right font-mono tabular-nums">
                             {c.volume.toFixed(2)}
                           </td>
-                          <td className="py-1.5 px-2 text-right font-mono tabular-nums text-stone-500 whitespace-nowrap">
+                          <td className="px-2.5 text-right font-mono tabular-nums text-[#625F58] dark:text-[#8C8A83] whitespace-nowrap">
                             {c.openPrice} → {c.closePrice ?? '—'}
                           </td>
-                          <td className="py-1.5 px-2 text-right text-[10px] font-semibold uppercase text-stone-400 hidden sm:table-cell">
+                          <td className="px-2.5 text-right text-[10px] font-semibold uppercase text-[#8C8A83] hidden sm:table-cell">
                             {c.closeReason || 'MANUAL'}
                           </td>
                           <td
-                            className={`py-1.5 px-3 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-                              c.profitCents >= 0
-                                ? 'text-[#059669] dark:text-[#2BD391]'
-                                : 'text-[#E11D48]'
+                            className={`px-2.5 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+                              c.profitCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                             }`}
                           >
                             {formatUsdCents(c.profitCents, { sign: true })}
@@ -1057,20 +1038,19 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
             </div>
           )}
 
-          {/* TAB 4: ACCOUNT SUMMARY & SESSION ANALYTICS */}
+          {/* TAB 4: SUMMARY */}
           {activeTab === 'SUMMARY' && (
             <div className="p-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
-              {/* Live Inline SVG Equity Curve */}
-              <div className="p-3 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold text-stone-900 dark:text-[#F1F0EC]">
-                    Session Equity Curve
+              <div className="p-3 rounded-[6px] bg-[#ECEAE4]/60 dark:bg-[#141418] border border-[#E5E3DC] dark:border-[#23232A] flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[11px] font-semibold text-[#625F58] dark:text-[#8C8A83] uppercase tracking-wider">
+                    Equity Curve
                   </span>
                   <span
                     className={`text-[11px] font-mono font-bold ${
                       analytics.netRealizedCents + floatingCents >= 0
-                        ? 'text-[#059669] dark:text-[#2BD391]'
-                        : 'text-[#E11D48]'
+                        ? 'text-[#089981]'
+                        : 'text-[#F23645]'
                     }`}
                   >
                     {formatUsdCents(analytics.netRealizedCents + floatingCents, {
@@ -1084,34 +1064,31 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                   const minV = Math.min(...pts);
                   const maxV = Math.max(...pts);
                   const span = Math.max(maxV - minV, 1);
-                  const coords = pts.map((v, idx) => {
-                    const x = pts.length > 1 ? (idx / (pts.length - 1)) * 280 : 140;
-                    const y = 76 - ((v - minV) / span) * 62;
-                    return { x, y };
-                  });
+                  const coords = pts.map((v, idx) => ({
+                    x: pts.length > 1 ? (idx / (pts.length - 1)) * 280 : 140,
+                    y: 74 - ((v - minV) / span) * 60,
+                  }));
                   const lineD = coords
                     .map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
                     .join(' ');
-                  const areaD = `${lineD} L 280 86 L 0 86 Z`;
-                  const positive = pts[pts.length - 1] >= pts[0];
-                  const strokeCol = positive ? '#10B981' : '#E11D48';
-
+                  const areaD = `${lineD} L 280 84 L 0 84 Z`;
+                  const strokeCol = pts[pts.length - 1] >= pts[0] ? '#089981' : '#F23645';
                   return (
-                    <svg viewBox="0 0 280 88" className="w-full h-24 overflow-visible">
+                    <svg viewBox="0 0 280 86" className="w-full h-[88px] overflow-visible">
                       <defs>
                         <linearGradient id="gtEqGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={strokeCol} stopOpacity="0.28" />
+                          <stop offset="0%" stopColor={strokeCol} stopOpacity="0.25" />
                           <stop offset="100%" stopColor={strokeCol} stopOpacity="0.01" />
                         </linearGradient>
                       </defs>
                       <line
                         x1="0"
-                        y1="44"
+                        y1="43"
                         x2="280"
-                        y2="44"
+                        y2="43"
                         stroke="currentColor"
                         strokeDasharray="3 3"
-                        className="text-stone-300 dark:text-white/[0.08]"
+                        className="text-[#D4D1C9] dark:text-[#2E2E38]"
                       />
                       <path d={areaD} fill="url(#gtEqGrad)" />
                       <path
@@ -1126,7 +1103,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                         <circle
                           cx={coords[coords.length - 1].x}
                           cy={coords[coords.length - 1].y}
-                          r="3.5"
+                          r="3.2"
                           fill={strokeCol}
                         />
                       )}
@@ -1135,57 +1112,54 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                 })()}
               </div>
 
-              {/* KPIs + Margin Health Gauge */}
-              <div className="p-3 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] space-y-2.5">
+              <div className="p-3 rounded-[6px] bg-[#ECEAE4]/60 dark:bg-[#141418] border border-[#E5E3DC] dark:border-[#23232A] space-y-2.5">
                 <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
                   <div>
-                    <div className="text-[10px] font-sans text-stone-500">Win Rate</div>
-                    <div className="text-sm font-extrabold text-stone-900 dark:text-[#F1F0EC]">
-                      {analytics.winRate.toFixed(1)}%
+                    <div className="text-[10px] font-sans text-[#625F58] dark:text-[#8C8A83]">
+                      Win Rate
                     </div>
+                    <div className="text-[14px] font-bold">{analytics.winRate.toFixed(1)}%</div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-sans text-stone-500">Profit Factor</div>
-                    <div className="text-sm font-extrabold text-[#9A8050] dark:text-[#C2A773]">
+                    <div className="text-[10px] font-sans text-[#625F58] dark:text-[#8C8A83]">
+                      Profit Factor
+                    </div>
+                    <div className="text-[14px] font-bold text-[#9A8050] dark:text-[#C2A773]">
                       {analytics.profitFactor.toFixed(2)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-sans text-stone-500">Volume Traded</div>
-                    <div className="font-bold text-stone-900 dark:text-[#F1F0EC]">
-                      {analytics.totalLots.toFixed(2)} lots
+                    <div className="text-[10px] font-sans text-[#625F58] dark:text-[#8C8A83]">
+                      Volume
                     </div>
+                    <div className="font-semibold">{analytics.totalLots.toFixed(2)} lots</div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-sans text-stone-500">Avg W / Avg L</div>
-                    <div className="font-bold">
-                      <span className="text-[#059669] dark:text-[#2BD391]">
-                        {formatUsdCents(analytics.avgWinCents)}
-                      </span>{' '}
-                      /{' '}
-                      <span className="text-[#E11D48]">
-                        {formatUsdCents(analytics.avgLossCents)}
-                      </span>
+                    <div className="text-[10px] font-sans text-[#625F58] dark:text-[#8C8A83]">
+                      Avg W / L
+                    </div>
+                    <div className="font-semibold">
+                      <span className="text-[#089981]">{formatUsdCents(analytics.avgWinCents)}</span>
+                      {' / '}
+                      <span className="text-[#F23645]">{formatUsdCents(analytics.avgLossCents)}</span>
                     </div>
                   </div>
                 </div>
-
-                {/* Margin Health Bar */}
-                <div className="pt-2 border-t border-stone-300/60 dark:border-white/[0.07] space-y-1">
+                <div className="pt-2 border-t border-[#E5E3DC] dark:border-[#23232A] space-y-1">
                   <div className="flex items-center justify-between text-[10px] font-mono">
-                    <span className="font-sans font-semibold text-stone-500">Margin Health</span>
+                    <span className="font-sans text-[#625F58] dark:text-[#8C8A83]">Margin Health</span>
                     <span className={`font-bold ${getMarginLevelTone(marginLevel)}`}>
                       {marginLevel !== null ? `${marginLevel.toFixed(0)}%` : 'Optimal (∞)'}
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full overflow-hidden bg-stone-300/60 dark:bg-white/[0.08]">
+                  <div className="h-[5px] w-full rounded-full overflow-hidden bg-[#D8D5CD] dark:bg-[#23232A]">
                     <div
-                      className={`h-full transition-all duration-500 ${
+                      className={`h-full transition-all duration-300 ${
                         marginLevel === null || marginLevel >= 200
-                          ? 'bg-[#10B981]'
+                          ? 'bg-[#089981]'
                           : marginLevel >= 100
                             ? 'bg-[#C2A773]'
-                            : 'bg-[#E11D48]'
+                            : 'bg-[#F23645]'
                       }`}
                       style={{
                         width: `${
@@ -1196,27 +1170,28 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                       }}
                     />
                   </div>
-                  <div className="flex justify-between text-[9px] font-mono text-stone-400">
+                  <div className="flex justify-between text-[9px] font-mono text-[#8C8A83]">
                     <span>Used {marginUtilPct.toFixed(1)}%</span>
                     <span>MC 60% · SO 20%</span>
                   </div>
                 </div>
               </div>
 
-              {/* Symbol Exposure Breakdown Bars */}
-              <div className="p-3 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold">
-                  <span>Symbol Exposure</span>
-                  <span className="text-[10px] font-mono text-stone-400">
+              <div className="p-3 rounded-[6px] bg-[#ECEAE4]/60 dark:bg-[#141418] border border-[#E5E3DC] dark:border-[#23232A] space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold uppercase tracking-wider text-[#625F58] dark:text-[#8C8A83]">
+                    Exposure
+                  </span>
+                  <span className="font-mono text-[10px] text-[#8C8A83]">
                     {openPositions.length} Open
                   </span>
                 </div>
                 {symbolExposure.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-stone-500">
+                  <div className="py-5 text-center text-[12px] text-[#625F58] dark:text-[#8C8A83]">
                     No active symbol exposure.
                   </div>
                 ) : (
-                  <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+                  <div className="space-y-1.5 max-h-[118px] overflow-y-auto pr-1">
                     {symbolExposure.map((item) => {
                       const sharePct =
                         usedMarginCents > 0
@@ -1227,32 +1202,28 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                           key={item.symbol}
                           type="button"
                           onClick={() => onSelectSymbol(item.symbol)}
-                          className="w-full text-left space-y-0.5 hover:opacity-90"
+                          className="w-full text-left space-y-0.5 hover:opacity-85"
                         >
-                          <div className="flex items-center justify-between text-[10px] font-mono">
-                            <span className="font-sans font-bold text-stone-900 dark:text-[#F1F0EC]">
+                          <div className="flex items-center justify-between text-[10.5px] font-mono">
+                            <span className="font-sans font-semibold">
                               {item.symbol}{' '}
-                              <span className="font-mono font-normal text-stone-400">
-                                ({item.buyLots > 0 ? `B ${item.buyLots.toFixed(2)}` : ''}
-                                {item.buyLots > 0 && item.sellLots > 0 ? ' · ' : ''}
-                                {item.sellLots > 0 ? `S ${item.sellLots.toFixed(2)}` : ''})
+                              <span className="font-mono text-[#8C8A83] font-normal">
+                                {item.buyLots > 0 ? `B${item.buyLots.toFixed(2)}` : ''}
+                                {item.buyLots > 0 && item.sellLots > 0 ? '·' : ''}
+                                {item.sellLots > 0 ? `S${item.sellLots.toFixed(2)}` : ''}
                               </span>
                             </span>
                             <span
                               className={`font-bold ${
-                                item.pnlCents >= 0
-                                  ? 'text-[#059669] dark:text-[#2BD391]'
-                                  : 'text-[#E11D48]'
+                                item.pnlCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                               }`}
                             >
                               {formatUsdCents(item.pnlCents, { sign: true })}
                             </span>
                           </div>
-                          <div className="h-1.5 w-full rounded-full overflow-hidden bg-stone-300/60 dark:bg-white/[0.08]">
+                          <div className="h-[4px] w-full rounded-full overflow-hidden bg-[#D8D5CD] dark:bg-[#23232A]">
                             <div
-                              className={`h-full ${
-                                item.pnlCents >= 0 ? 'bg-[#10B981]' : 'bg-[#E11D48]'
-                              }`}
+                              className={item.pnlCents >= 0 ? 'h-full bg-[#089981]' : 'h-full bg-[#F23645]'}
                               style={{ width: `${Math.max(6, sharePct)}%` }}
                             />
                           </div>
@@ -1265,19 +1236,19 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
             </div>
           )}
 
-          {/* TAB 5: LIVE ACTIVITY LOG */}
+          {/* TAB 5: ACTIVITY LOG */}
           {activeTab === 'LOG' && (
             <div className="flex flex-col h-full">
-              <div className="px-3 py-1.5 border-b border-stone-200/70 dark:border-white/[0.06] flex items-center justify-between bg-[#ECEAE4]/40 dark:bg-[#0C0C0E]/50">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+              <div className="px-2.5 py-1.5 border-b border-[#E5E3DC] dark:border-[#23232A] flex items-center justify-between">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#625F58] dark:text-[#8C8A83] inline-flex items-center gap-1.5">
                   <Activity className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
-                  Live Execution &amp; Alert Journal
+                  Activity Journal
                 </span>
                 {activityLog.length > 0 && (
                   <button
                     type="button"
                     onClick={onClearLog}
-                    className="text-[10px] font-semibold text-stone-400 hover:text-[#E11D48] inline-flex items-center gap-1"
+                    className="text-[10.5px] font-semibold text-[#8C8A83] hover:text-[#F23645] inline-flex items-center gap-1"
                   >
                     <Trash2 className="w-3 h-3" />
                     Clear
@@ -1285,42 +1256,40 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
                 )}
               </div>
 
-              <div className="divide-y divide-stone-200/60 dark:divide-white/[0.045] font-mono text-[11px]">
+              <div className="divide-y divide-[#E5E3DC] dark:divide-[#23232A] font-mono text-[11px]">
                 {activityLog.length === 0 ? (
-                  <div className="py-8 text-center font-sans text-xs text-stone-500">
-                    Terminal ready. Orders, modifications, alerts, and workspace events will appear here.
+                  <div className="py-8 text-center font-sans text-[13px] text-[#625F58] dark:text-[#8C8A83]">
+                    Terminal ready. Orders, modifications, alerts, and workspace events appear here.
                   </div>
                 ) : (
                   activityLog.map((entry) => {
                     const badgeClass =
                       entry.kind === 'ALERT'
-                        ? 'bg-[#9A8050]/18 text-[#856D41] dark:bg-[#C2A773]/20 dark:text-[#C2A773]'
+                        ? 'bg-[#9A8050]/16 text-[#856D41] dark:bg-[#C2A773]/18 dark:text-[#C2A773]'
                         : entry.level === 'err'
-                          ? 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                          ? 'bg-[#F23645]/14 text-[#F23645]'
                           : entry.level === 'ok'
-                            ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                            : 'bg-stone-200 dark:bg-white/[0.08] text-stone-600 dark:text-[#98968F]';
+                            ? 'bg-[#089981]/14 text-[#089981]'
+                            : 'bg-[#ECEAE4] dark:bg-[#1C1C22] text-[#625F58] dark:text-[#8C8A83]';
                     return (
                       <div
                         key={entry.id}
-                        className="px-3 py-1.5 flex items-center gap-2.5 hover:bg-stone-200/35 dark:hover:bg-white/[0.025]"
+                        className="px-2.5 py-1.5 flex items-center gap-2 hover:bg-[#ECEAE4]/50 dark:hover:bg-[#16161B]"
                       >
-                        <span className="text-[10px] text-stone-400 shrink-0 tabular-nums">
+                        <span className="text-[10px] text-[#8C8A83] shrink-0 tabular-nums">
                           {new Date(entry.time).toTimeString().slice(0, 8)}
                         </span>
                         <span
-                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase shrink-0 ${badgeClass}`}
+                          className={`px-1.5 py-0.2 rounded-[3px] text-[9px] font-bold uppercase shrink-0 ${badgeClass}`}
                         >
                           {entry.kind}
                         </span>
-                        <span className="font-sans text-xs text-stone-800 dark:text-[#F1F0EC] truncate flex-1">
-                          {entry.message}
-                        </span>
+                        <span className="font-sans text-[12px] truncate flex-1">{entry.message}</span>
                         {entry.level === 'ok' && (
-                          <TrendingUp className="w-3 h-3 text-[#10B981] shrink-0" />
+                          <TrendingUp className="w-3 h-3 text-[#089981] shrink-0" />
                         )}
                         {entry.level === 'err' && (
-                          <TrendingDown className="w-3 h-3 text-[#E11D48] shrink-0" />
+                          <TrendingDown className="w-3 h-3 text-[#F23645] shrink-0" />
                         )}
                       </div>
                     );

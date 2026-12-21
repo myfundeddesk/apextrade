@@ -6,14 +6,19 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
+  Bell,
+  Camera,
   Check,
-  Clock,
+  ChevronDown,
   Cpu,
+  Download,
+  Fingerprint,
   Globe,
   Layers,
   Lock,
   Search,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -21,9 +26,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 import { InstrumentIcon } from '@/components/InstrumentIcon';
 import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
 import { getAppUrls } from '@/lib/urls';
+import { ACCOUNT_TYPES, type AccountType } from '@/lib/types';
 
 interface LandingCmsClient {
   announceEnabled: boolean;
@@ -68,7 +75,17 @@ interface LiveQuote {
   mid: number;
   spread: number;
   changePct: number;
+  high?: number | null;
+  low?: number | null;
   marketOpen: boolean;
+}
+
+interface CandlePoint {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
 }
 
 const DEFAULT_CMS: LandingCmsClient = {
@@ -82,7 +99,7 @@ const DEFAULT_CMS: LandingCmsClient = {
   heroSubtitle:
     'Access Forex, Gold, Crypto, Indices, and US Equities on Goltree. Powered by ultra-low latency liquidity, TradingView Advanced Charts, instant withdrawals, and segregated client custody.',
   heroPrimaryCta: 'Start Trading',
-  heroSecondaryCta: 'Launch Web Terminal',
+  heroSecondaryCta: 'Launch Terminal',
   stat1Value: '$4.8T+',
   stat1Label: 'Monthly Liquidity Depth',
   stat2Value: '0.0 pips',
@@ -106,6 +123,14 @@ const DEFAULT_CMS: LandingCmsClient = {
   socialInstagram: 'https://instagram.com/goltree',
 };
 
+const SPOTLIGHT_SYMBOLS = [
+  { symbol: 'XAUUSD', short: 'Gold', category: 'METALS', digits: 2 },
+  { symbol: 'BTCUSD', short: 'BTC', category: 'CRYPTO', digits: 2 },
+  { symbol: 'EURUSD', short: 'EURUSD', category: 'FOREX', digits: 5 },
+  { symbol: 'US500', short: 'S&P 500', category: 'INDICES', digits: 2 },
+  { symbol: 'USTEC', short: 'Nasdaq', category: 'INDICES', digits: 2 },
+] as const;
+
 const TICKER_SYMBOLS = ['XAUUSD', 'BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'US500', 'USTEC', 'NVDA'] as const;
 
 const MARKET_CATEGORIES = [
@@ -120,8 +145,9 @@ const MARKET_CATEGORIES = [
 
 const ACCOUNT_TIERS = [
   {
-    id: 'STANDARD',
+    id: 'STANDARD' as AccountType,
     name: 'Standard',
+    group: 'Standard' as const,
     tag: 'All-in-One',
     minDeposit: '$10',
     spread: 'From 0.2 pips',
@@ -133,8 +159,9 @@ const ACCOUNT_TIERS = [
     perks: ['Zero trading commission', 'All 32 global instruments', 'Swap-free option available', 'Instant demo & live switching'],
   },
   {
-    id: 'RAW_SPREAD',
+    id: 'RAW_SPREAD' as AccountType,
     name: 'Raw Spread',
+    group: 'Professional' as const,
     tag: 'Most Popular',
     minDeposit: '$200',
     spread: 'From 0.0 pips',
@@ -143,11 +170,12 @@ const ACCOUNT_TIERS = [
     featured: true,
     icon: Zap,
     tone: 'amber' as const,
-    perks: ['Ultra-tight institutional raw feed', 'Fixed transparent $3.50/lot fee', 'Engineered for scalping & EAs', 'Sub-18ms Equinix execution'],
+    perks: ['Ultra-tight institutional raw feed', 'Fixed transparent $3.50/lot fee', 'Engineered for scalping & EAs', 'Sub-18ms matching execution'],
   },
   {
-    id: 'ZERO',
+    id: 'ZERO' as AccountType,
     name: 'Zero',
+    group: 'Professional' as const,
     tag: 'Precision',
     minDeposit: '$200',
     spread: '0.0 pips*',
@@ -156,11 +184,12 @@ const ACCOUNT_TIERS = [
     featured: false,
     icon: Activity,
     tone: 'emerald' as const,
-    perks: ['0.0 spread on top 30 instruments', 'Zero spread markup on majors', 'Ideal for high-frequency entries', 'Deep multi-bank order book'],
+    perks: ['0.0 spread multiplier on feed', 'Zero spread markup on majors', 'Ideal for high-frequency entries', 'Deep multi-bank order book'],
   },
   {
-    id: 'PRO',
+    id: 'PRO' as AccountType,
     name: 'Pro',
+    group: 'Professional' as const,
     tag: 'Zero Fee',
     minDeposit: '$200',
     spread: 'From 0.1 pips',
@@ -169,7 +198,25 @@ const ACCOUNT_TIERS = [
     featured: false,
     icon: Sparkles,
     tone: 'violet' as const,
-    perks: ['Instant market execution', 'Tight spreads, zero commission', 'Priority 24/7 account desk', 'Negative balance protection'],
+    perks: ['Instant market execution', '0.6x tight spreads, $0 commission', 'Priority 24/7 account desk', 'Negative balance protection'],
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    num: '01',
+    title: 'Open your account',
+    desc: 'Register in under 60 seconds and launch a live wallet or $10,000 practice demo with customizable leverage.',
+  },
+  {
+    num: '02',
+    title: 'Fund instantly',
+    desc: 'Deposit via bank card, USDT (TRC20/ERC20), Bitcoin, bank transfer, or UPI with automated wallet crediting.',
+  },
+  {
+    num: '03',
+    title: 'Trade & withdraw 24/7',
+    desc: 'Execute across 32 live markets from the TradingView web terminal or mobile app, and request fast payouts anytime.',
   },
 ];
 
@@ -182,7 +229,7 @@ const INSTITUTIONAL_FEATURES = [
   },
   {
     title: 'Deep Multi-Tier Liquidity',
-    desc: 'Aggregated institutional pricing on Forex, Spot Gold, Crypto, Indices, and US Equities for tight spreads during peak volatility.',
+    desc: 'Live bid/ask order-book feeds on Forex, Spot Gold, Crypto, Indices, and US Equities for tight spreads during peak volatility.',
     icon: Globe,
     tone: 'blue' as const,
   },
@@ -200,20 +247,62 @@ const INSTITUTIONAL_FEATURES = [
   },
   {
     title: 'Segregated Client Custody',
-    desc: 'Client funds are held in segregated tier-1 accounts protected by negative balance guardrails and hardware-grade 2FA.',
+    desc: 'Client funds are held separately with 60% margin call alerts, 20% automated stop-out, and negative balance protection.',
     icon: ShieldCheck,
     tone: 'cyan' as const,
   },
   {
     title: 'Precision Risk Architecture',
-    desc: 'Configure stop-loss, take-profit, margin alerts, and account leverage per strategy across unlimited live and demo accounts.',
+    desc: 'Configure stop-loss, take-profit, pending limits/stops, and account leverage per strategy across unlimited accounts.',
     icon: Lock,
     tone: 'rose' as const,
   },
 ];
 
-function formatPrice(value: number, digits: number): string {
-  if (!Number.isFinite(value)) return '—';
+const LANDING_FAQS = [
+  {
+    q: 'How fast can I start trading on Goltree?',
+    a: 'Account creation takes under 60 seconds. You can immediately practice on a $10,000 demo account or fund a live Standard account starting from $10.',
+  },
+  {
+    q: 'What deposit and withdrawal methods are supported?',
+    a: 'Goltree supports Bank Cards (Stripe), USDT (TRC20 & ERC20), Bitcoin, Bank Transfer, and UPI. Internal transfers between your wallet and trading accounts settle instantly.',
+  },
+  {
+    q: 'What are the margin call and stop-out levels?',
+    a: 'Margin call alerts trigger at 60% margin level and automated stop-out triggers at 20%, closing the largest losing position first. Negative Balance Protection ensures accounts never fall below zero.',
+  },
+  {
+    q: 'Can I trade from Android and iPhone?',
+    a: 'Yes. Download the signed Android APK directly from goltree.com/download (1.5 MB, SHA-256 verified), follow the iOS .ipa guide for iPhone & iPad, or launch the responsive web terminal from any mobile browser.',
+  },
+  {
+    q: 'Where can I inspect full leverage caps and contract specifications?',
+    a: 'Every account multiplier, asset-class leverage cap, contract size, lot step, and worked margin example is published transparently in the Trading Rules.',
+    href: '/rules',
+    hrefLabel: 'Open Trading Rules',
+  },
+];
+
+function AndroidSvg({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M17.523 15.3414a.668.668 0 0 1-.668-.668c0-.368.3-.668.668-.668s.668.3.668.668-.3.668-.668.668m-11.046 0a.668.668 0 0 1-.668-.668c0-.368.3-.668.668-.668s.668.3.668.668-.3.668-.668.668m11.29-6.017 1.337-2.316a.278.278 0 0 0-.102-.38.279.279 0 0 0-.38.102l-1.353 2.345a8.18 8.18 0 0 0-3.269-.678c-1.178 0-2.288.241-3.269.678L9.378 6.73a.279.279 0 0 0-.38-.102.278.278 0 0 0-.102.38l1.337 2.316C7.89 10.606 6.265 13.063 6 15.925h12c-.265-2.862-1.89-5.319-4.233-6.601Z" />
+      <path d="M4.5 15.925h15v1.3a.775.775 0 0 1-.775.775H5.275A.775.775 0 0 1 4.5 17.225v-1.3Z" opacity="0.35" />
+    </svg>
+  );
+}
+
+function AppleSvg({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M16.365 12.695c-.02-2.063 1.685-3.058 1.762-3.105-.962-1.406-2.458-1.598-2.99-1.62-1.272-.129-2.482.748-3.128.748-.645 0-1.643-.729-2.701-.71-1.39.02-2.671.808-3.388 2.053-1.445 2.507-.37 6.22 1.038 8.255.688.996 1.509 2.114 2.587 2.073 1.037-.041 1.43-.67 2.683-.67 1.253 0 1.608.67 2.705.65 1.118-.02 1.826-1.016 2.51-2.015.792-1.157 1.118-2.277 1.137-2.335-.025-.012-2.195-.843-2.216-3.324ZM14.312 6.63c.572-.693.957-1.656.851-2.618-.824.033-1.822.549-2.413 1.242-.53.612-.994 1.593-.868 2.536.918.071 1.858-.467 2.43-1.16Z" />
+    </svg>
+  );
+}
+
+function formatPrice(value: number | null | undefined, digits: number): string {
+  if (value == null || !Number.isFinite(value) || value <= 0) return '—';
   const d = Math.max(0, Math.min(digits, 5));
   if (Math.abs(value) >= 1000) {
     return value.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -223,13 +312,16 @@ function formatPrice(value: number, digits: number): string {
 
 function formatSpread(spread: number, digits: number): string {
   if (!Number.isFinite(spread)) return '—';
-  if (digits >= 4) {
-    return `${(spread * 10000).toFixed(1)} pips`;
-  }
-  if (digits === 3) {
-    return `${(spread * 100).toFixed(1)} pips`;
-  }
+  if (digits >= 4) return `${(spread * 10000).toFixed(1)} pips`;
+  if (digits === 3) return `${(spread * 100).toFixed(1)} pips`;
   return spread.toFixed(Math.min(digits, 2));
+}
+
+function rangePercent(low: number | null | undefined, high: number | null | undefined, price: number): number {
+  if (low == null || high == null || !Number.isFinite(low) || !Number.isFinite(high) || high <= low) {
+    return 50;
+  }
+  return Math.max(4, Math.min(96, ((price - low) / (high - low)) * 100));
 }
 
 export default function HomePage() {
@@ -238,6 +330,12 @@ export default function HomePage() {
   const [quotes, setQuotes] = useState<LiveQuote[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [tierFilter, setTierFilter] = useState<'ALL' | 'Standard' | 'Professional'>('ALL');
+
+  // Interactive Hero Spotlight State
+  const [spotlightSymbol, setSpotlightSymbol] = useState<string>('XAUUSD');
+  const [candlesBySymbol, setCandlesBySymbol] = useState<Record<string, CandlePoint[]>>({});
+  const [candleLoading, setCandleLoading] = useState(false);
 
   useEffect(() => {
     setUrls(getAppUrls(window.location.host));
@@ -284,10 +382,110 @@ export default function HomePage() {
     };
   }, []);
 
+  // Fetch real intraday candles for active spotlight tab
+  useEffect(() => {
+    let active = true;
+    const fetchCandles = async () => {
+      setCandleLoading(true);
+      try {
+        const res = await fetch(
+          `/api/market/candles?symbol=${encodeURIComponent(spotlightSymbol)}&tf=15m`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as { candles?: CandlePoint[] };
+        if (active && Array.isArray(data?.candles) && data.candles.length > 1) {
+          setCandlesBySymbol((prev) => ({ ...prev, [spotlightSymbol]: data.candles!.slice(-72) }));
+        }
+      } catch {
+        /* keep previous state */
+      } finally {
+        if (active) setCandleLoading(false);
+      }
+    };
+    void fetchCandles();
+    return () => {
+      active = false;
+    };
+  }, [spotlightSymbol]);
+
+  const quoteBySymbol = useMemo(() => new Map(quotes.map((q) => [q.symbol, q])), [quotes]);
+
+  const spotlightMeta = useMemo(
+    () => SPOTLIGHT_SYMBOLS.find((s) => s.symbol === spotlightSymbol) ?? SPOTLIGHT_SYMBOLS[0],
+    [spotlightSymbol]
+  );
+
+  const spotlightQuote = quoteBySymbol.get(spotlightSymbol);
+  const spotlightCandles = candlesBySymbol[spotlightSymbol] ?? [];
+
+  // Derive SVG path & intraday Open/High/Low from real candles + quote
+  const spotlightStats = useMemo(() => {
+    const firstOpen = spotlightCandles.length > 0 ? spotlightCandles[0].open : null;
+    const lastClose = spotlightCandles.length > 0 ? spotlightCandles[spotlightCandles.length - 1].close : null;
+    const candleHigh = spotlightCandles.length > 0 ? Math.max(...spotlightCandles.map((c) => c.high)) : null;
+    const candleLow = spotlightCandles.length > 0 ? Math.min(...spotlightCandles.map((c) => c.low)) : null;
+
+    const currentPx = spotlightQuote?.mid || spotlightQuote?.bid || lastClose || 0;
+    const highPx = spotlightQuote?.high ?? candleHigh;
+    const lowPx = spotlightQuote?.low ?? candleLow;
+    const openPx = firstOpen;
+    const chgPct =
+      spotlightQuote && Number.isFinite(spotlightQuote.changePct)
+        ? spotlightQuote.changePct
+        : firstOpen && lastClose && firstOpen > 0
+        ? ((lastClose - firstOpen) / firstOpen) * 100
+        : 0;
+
+    const isPositive = chgPct >= 0;
+
+    // Build smooth SVG polyline & area
+    let linePath = '';
+    let areaPath = '';
+    let endX = 392;
+    let endY = 80;
+
+    if (spotlightCandles.length > 1) {
+      const closes = spotlightCandles.map((c) => c.close);
+      const minVal = Math.min(...closes);
+      const maxVal = Math.max(...closes);
+      const pad = (maxVal - minVal) * 0.14 || minVal * 0.002 || 1;
+      const yMin = minVal - pad;
+      const yMax = maxVal + pad;
+      const w = 400;
+      const h = 150;
+      const pts = closes.map((val, i) => {
+        const x = (i / (closes.length - 1)) * w;
+        const y = h - ((val - yMin) / (yMax - yMin)) * h;
+        return { x, y };
+      });
+      linePath = pts
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+        .join(' ');
+      areaPath = `${linePath} L ${w} ${h} L 0 ${h} Z`;
+      const last = pts[pts.length - 1];
+      endX = last.x;
+      endY = last.y;
+    }
+
+    return {
+      currentPx,
+      openPx,
+      highPx,
+      lowPx,
+      chgPct,
+      isPositive,
+      linePath,
+      areaPath,
+      endX,
+      endY,
+      rangePos: rangePercent(lowPx, highPx, currentPx),
+    };
+  }, [spotlightCandles, spotlightQuote]);
+
   const tickerQuotes = useMemo(() => {
-    const bySymbol = new Map(quotes.map((q) => [q.symbol, q]));
     return TICKER_SYMBOLS.map((sym) => {
-      const found = bySymbol.get(sym);
+      const found = quoteBySymbol.get(sym);
       if (found) return found;
       return {
         symbol: sym,
@@ -299,10 +497,12 @@ export default function HomePage() {
         mid: 0,
         spread: 0,
         changePct: 0,
+        high: null,
+        low: null,
         marketOpen: true,
       };
     });
-  }, [quotes]);
+  }, [quoteBySymbol]);
 
   const filteredQuotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -314,6 +514,40 @@ export default function HomePage() {
       return true;
     });
   }, [quotes, activeCategory, searchQuery]);
+
+  // MyFundedDesk-style Market Mood / Breadth computation
+  const breadth = useMemo(() => {
+    const total = quotes.length;
+    if (total === 0) {
+      return { up: 0, down: 0, flat: 0, openCount: 0, upPct: 50, downPct: 50, avgMove: 0, mood: 'Connecting' };
+    }
+    let up = 0;
+    let down = 0;
+    let flat = 0;
+    let openCount = 0;
+    let moveSum = 0;
+    for (const q of quotes) {
+      if (q.marketOpen) openCount++;
+      moveSum += q.changePct;
+      if (q.changePct > 0.01) up++;
+      else if (q.changePct < -0.01) down++;
+      else flat++;
+    }
+    const activeTotal = up + down || 1;
+    const upPct = Math.round((up / activeTotal) * 100);
+    const downPct = 100 - upPct;
+    const avgMove = moveSum / total;
+    const mood =
+      up > down * 1.25 ? 'Risk-On / Bullish' : down > up * 1.25 ? 'Defensive / Bearish' : 'Balanced';
+    return { up, down, flat, openCount, upPct, downPct, avgMove, mood };
+  }, [quotes]);
+
+  const visibleTiers = useMemo(() => {
+    if (tierFilter === 'ALL') return ACCOUNT_TIERS;
+    return ACCOUNT_TIERS.filter((t) => t.group === tierFilter);
+  }, [tierFilter]);
+
+  const allAccountSpecs = useMemo(() => (Object.keys(ACCOUNT_TYPES) as AccountType[]).map((k) => ACCOUNT_TYPES[k]), []);
 
   const resolveAnnounceHref = (href: string) => {
     if (href === '/register') return urls.register;
@@ -329,11 +563,13 @@ export default function HomePage() {
     { value: cms.stat4Value, label: cms.stat4Label },
   ];
 
+  const feedLive = quotes.length > 0;
+
   return (
     <div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E] text-stone-900 dark:text-[#F1F0EC] overflow-x-clip hero-mesh">
       {/* 1. Optional CMS Announcement Bar */}
       {cms.announceEnabled && cms.announceText && (
-        <div className="bg-[#9A8050]/15 dark:bg-[#9E8453]/14 border-b border-[#9E8453]/28 px-4 py-2 text-center">
+        <div className="bg-[#9A8050]/14 dark:bg-[#9E8453]/14 border-b border-[#9E8453]/28 px-4 py-2 text-center">
           <div className="mx-auto max-w-6xl flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
             <span className="inline-flex items-center gap-1.5 text-stone-800 dark:text-[#EAE7DF] font-medium">
               <span className="h-1.5 w-1.5 rounded-full bg-[#9E8453] dark:bg-[#D4BA87]" />
@@ -352,85 +588,274 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* 2. Floating Apple-Minimal Header */}
+      {/* 2. Floating Pill Header */}
       <PublicHeader />
 
-      <main>
-        {/* 3. Apple-Minimal Matte Luxury Hero */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 sm:pt-20 pb-14 sm:pb-20">
-          <div className="max-w-4xl mx-auto text-center space-y-6">
-            {cms.heroBadge && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF9F7]/90 dark:bg-[#141418]/90 border border-stone-300/80 dark:border-[#C2A773]/25 text-[11px] sm:text-xs font-semibold text-stone-700 dark:text-[#D8BE88] shadow-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse shrink-0" />
-                <span>{cms.heroBadge}</span>
-              </div>
-            )}
+      <main id="main">
+        {/* 3. Hero Split Grid (MyFundedDesk Parity + Matte Luxury) */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-16 pb-12 sm:pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr] gap-8 lg:gap-10 items-center">
+            {/* Left Copy */}
+            <div className="space-y-6">
+              {cms.heroBadge && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF9F7]/90 dark:bg-[#141418]/90 border border-stone-300/80 dark:border-[#C2A773]/25 text-[11px] sm:text-xs font-semibold text-stone-700 dark:text-[#D8BE88] shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse shrink-0" />
+                  <span>{cms.heroBadge}</span>
+                </div>
+              )}
 
-            <h1 className="text-4xl min-[400px]:text-5xl sm:text-6xl lg:text-[68px] font-bold tracking-[-0.035em] leading-[1.06] text-stone-900 dark:text-[#F5F4F0]">
-              {cms.heroTitle}{' '}
-              <span className="text-[#947A49] dark:text-[#C8AD79]">{cms.heroHighlight}</span>
-            </h1>
+              <h1 className="text-[36px] min-[400px]:text-[44px] sm:text-5xl lg:text-[56px] font-extrabold tracking-[-0.035em] leading-[1.06] text-stone-900 dark:text-[#F5F4F0]">
+                {cms.heroTitle}{' '}
+                <span className="text-[#947A49] dark:text-[#C8AD79]">{cms.heroHighlight}</span>
+              </h1>
 
-            <p className="mx-auto max-w-2xl text-sm sm:text-base lg:text-lg text-stone-600 dark:text-[#A4A198] leading-relaxed">
-              {cms.heroSubtitle}
-            </p>
+              <p className="max-w-xl text-sm sm:text-base text-stone-600 dark:text-[#A4A198] leading-relaxed">
+                {cms.heroSubtitle}
+              </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-              <Link href={urls.register} className="w-full sm:w-auto">
-                <Button variant="gold" size="lg" className="w-full sm:w-auto rounded-full px-7 py-3 text-sm">
-                  <span>{cms.heroPrimaryCta}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Link href={urls.terminal} className="w-full sm:w-auto">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="w-full sm:w-auto rounded-full px-7 py-3 text-sm"
+              {/* CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link href={urls.register} className="w-full min-[420px]:w-auto">
+                  <Button variant="gold" size="lg" className="w-full min-[420px]:w-auto rounded-full px-6 text-sm">
+                    <span>{cms.heroPrimaryCta}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+                <Link href={urls.terminal} className="w-full min-[420px]:w-auto">
+                  <Button variant="secondary" size="lg" className="w-full min-[420px]:w-auto rounded-full px-6 text-sm">
+                    <Activity className="w-4 h-4 text-[#947A49] dark:text-[#C2A773]" />
+                    <span>{cms.heroSecondaryCta}</span>
+                  </Button>
+                </Link>
+                <Link
+                  href="/download"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-stone-700 dark:text-[#C4C1B8] hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
                 >
-                  <Activity className="w-4 h-4 text-[#947A49] dark:text-[#C2A773]" />
-                  <span>{cms.heroSecondaryCta}</span>
+                  <Smartphone className="w-3.5 h-3.5 text-[#947A49] dark:text-[#C2A773]" />
+                  <span>Get Mobile App</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-70" />
+                </Link>
+              </div>
+
+              {/* 4 Compact Hero Facts Strip */}
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-stone-300/70 dark:border-white/[0.08]">
+                <div>
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                    Spreads
+                  </dt>
+                  <dd className="text-sm font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC] mt-0.5">
+                    From 0.0 pips
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                    Max leverage
+                  </dt>
+                  <dd className="text-sm font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC] mt-0.5">
+                    Up to 1:2000
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                    Min deposit
+                  </dt>
+                  <dd className="text-sm font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC] mt-0.5">
+                    From $10
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                    Instruments
+                  </dt>
+                  <dd className="text-sm font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC] mt-0.5">
+                    {quotes.length > 0 ? `${quotes.length} live` : '32 live'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Right: Interactive Live Market Spotlight Card (mkt-panel) */}
+            <aside
+              aria-labelledby="spotlight-heading"
+              className="rounded-3xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.085] shadow-[0_24px_60px_-28px_rgba(24,23,21,0.22)] dark:shadow-[0_28px_70px_-26px_rgba(0,0,0,0.85)] p-5 sm:p-6 space-y-4"
+            >
+              {/* Head */}
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="spotlight-heading" className="text-sm font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+                  Live market
+                </h2>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-600 dark:text-[#98968F]">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      feedLive ? 'bg-[#4DA37E] animate-pulse' : 'bg-[#C2A773] animate-pulse'
+                    }`}
+                  />
+                  <span>{feedLive ? 'Live' : 'Connecting'}</span>
+                </span>
+              </div>
+
+              {/* Instrument Tabs */}
+              <div
+                role="group"
+                aria-label="Spotlight instrument"
+                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+              >
+                {SPOTLIGHT_SYMBOLS.map((tab) => {
+                  const active = spotlightSymbol === tab.symbol;
+                  return (
+                    <button
+                      key={tab.symbol}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSpotlightSymbol(tab.symbol)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors border ${
+                        active
+                          ? 'goltree-gold-btn'
+                          : 'bg-stone-200/70 dark:bg-[#1B1B22] border-stone-300/70 dark:border-white/[0.07] text-stone-600 dark:text-[#A4A198] hover:border-[#9E8453]/50 hover:text-stone-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {tab.symbol}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Quote Header */}
+              <div className="flex items-end justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <InstrumentIcon
+                    symbol={spotlightMeta.symbol}
+                    category={spotlightMeta.category}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold text-stone-500 dark:text-[#8E8C84] truncate">
+                      {spotlightQuote?.name || spotlightMeta.short} · {spotlightMeta.category}
+                    </div>
+                    <div className="text-2xl sm:text-[28px] font-extrabold font-mono tabular-nums tracking-tight leading-tight text-stone-900 dark:text-[#F5F4F0]">
+                      {formatPrice(spotlightStats.currentPx, spotlightQuote?.digits ?? spotlightMeta.digits)}
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-mono font-bold tabular-nums ${
+                    spotlightStats.isPositive
+                      ? 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896]'
+                      : 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289]'
+                  }`}
+                >
+                  {spotlightStats.isPositive ? '+' : ''}
+                  {spotlightStats.chgPct.toFixed(2)}%
+                </span>
+              </div>
+
+              {/* SVG Intraday Area Sparkline (Real /api/market/candles data) */}
+              <div className="relative h-[156px] w-full rounded-2xl bg-[#F2F1EE]/80 dark:bg-[#0E0E12] border border-stone-200/80 dark:border-white/[0.06] overflow-hidden">
+                {spotlightStats.linePath ? (
+                  <svg
+                    viewBox="0 0 400 150"
+                    preserveAspectRatio="none"
+                    role="img"
+                    aria-label={`${spotlightSymbol} 15-minute intraday price chart`}
+                    className="w-full h-full block"
+                  >
+                    <defs>
+                      <linearGradient id={`spot-grad-${spotlightSymbol}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop
+                          offset="0%"
+                          stopColor={spotlightStats.isPositive ? '#4DA37E' : '#C9626A'}
+                          stopOpacity="0.28"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={spotlightStats.isPositive ? '#4DA37E' : '#C9626A'}
+                          stopOpacity="0.01"
+                        />
+                      </linearGradient>
+                    </defs>
+                    {/* Subtle reference grid lines */}
+                    <line x1="0" y1="37.5" x2="400" y2="37.5" stroke="currentColor" className="text-stone-400/15 dark:text-white/[0.04]" strokeDasharray="3 4" />
+                    <line x1="0" y1="75" x2="400" y2="75" stroke="currentColor" className="text-stone-400/15 dark:text-white/[0.04]" strokeDasharray="3 4" />
+                    <line x1="0" y1="112.5" x2="400" y2="112.5" stroke="currentColor" className="text-stone-400/15 dark:text-white/[0.04]" strokeDasharray="3 4" />
+                    <path d={spotlightStats.areaPath} fill={`url(#spot-grad-${spotlightSymbol})`} />
+                    <path
+                      d={spotlightStats.linePath}
+                      fill="none"
+                      stroke={spotlightStats.isPositive ? '#4DA37E' : '#C9626A'}
+                      strokeWidth="2.2"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <circle
+                      cx={spotlightStats.endX}
+                      cy={spotlightStats.endY}
+                      r="3.5"
+                      fill={spotlightStats.isPositive ? '#4DA37E' : '#C9626A'}
+                    />
+                  </svg>
+                ) : (
+                  <div className="h-full w-full flex flex-col items-center justify-center gap-1.5 text-xs text-stone-500 dark:text-[#8E8C84]">
+                    <Activity className="w-4 h-4 text-[#9E8453] animate-pulse" />
+                    <span>{candleLoading ? `Loading ${spotlightSymbol} candles…` : 'Awaiting live candles…'}</span>
+                  </div>
+                )}
+                <span className="absolute top-2.5 left-3 px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/[0.05] text-[10px] font-mono font-semibold text-stone-500 dark:text-[#8E8C84]">
+                  15m · Live Feed
+                </span>
+              </div>
+
+              {/* Open / Day High / Day Low + Range Indicator */}
+              <div className="space-y-2.5">
+                <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] relative overflow-visible">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#947A49]/45 to-[#C2A773]"
+                    style={{ width: `${spotlightStats.rangePos}%` }}
+                  />
+                  <span
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3 w-3 rounded-full bg-[#FAF9F7] dark:bg-[#E6CE97] border-2 border-[#947A49] shadow"
+                    style={{ left: `${spotlightStats.rangePos}%` }}
+                  />
+                </div>
+                <dl className="grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <dt className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Open</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-stone-800 dark:text-[#E5E3DD]">
+                      {formatPrice(spotlightStats.openPx, spotlightQuote?.digits ?? spotlightMeta.digits)}
+                    </dd>
+                  </div>
+                  <div className="text-center">
+                    <dt className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Day low</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-stone-800 dark:text-[#E5E3DD]">
+                      {formatPrice(spotlightStats.lowPx, spotlightQuote?.digits ?? spotlightMeta.digits)}
+                    </dd>
+                  </div>
+                  <div className="text-right">
+                    <dt className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Day high</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-stone-800 dark:text-[#E5E3DD]">
+                      {formatPrice(spotlightStats.highPx, spotlightQuote?.digits ?? spotlightMeta.digits)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* 1-Click Trade Action */}
+              <Link href={urls.terminalWith({ symbol: spotlightSymbol })} className="block pt-1">
+                <Button variant="gold" size="md" className="w-full rounded-xl justify-between px-4">
+                  <span>Trade {spotlightSymbol}</span>
+                  <ArrowUpRight className="w-4 h-4" />
                 </Button>
               </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 text-[11px] sm:text-xs text-stone-500 dark:text-[#8E8C84]">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#9E8453] dark:text-[#C2A773]" />
-                Segregated Client Custody
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#9E8453] dark:text-[#C2A773]" />
-                24/7 Automated Payouts
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-[#9E8453] dark:text-[#C2A773]" />
-                Negative Balance Protection
-              </span>
-            </div>
-          </div>
-
-          {/* 4 Minimalist Metric Cards */}
-          <div className="mt-12 sm:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {heroStats.map((st, idx) => (
-              <div
-                key={`${st.label}-${idx}`}
-                className="p-4 sm:p-6 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.07] flex flex-col justify-between"
-              >
-                <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-stone-900 dark:text-[#F5F4F0]">
-                  {st.value}
-                </div>
-                <div className="text-[11px] sm:text-xs font-medium text-stone-500 dark:text-[#98968F] mt-1.5">
-                  {st.label}
-                </div>
-              </div>
-            ))}
+            </aside>
           </div>
         </section>
 
-        {/* 4. Live Market Ticker Strip */}
+        {/* 4. Live Scrolling Ticker Strip */}
         {cms.showTicker && (
-          <section aria-label="Live market quotes" className="border-y border-stone-300/70 dark:border-white/[0.07] bg-[#FAF9F7]/75 dark:bg-[#111115]/85">
+          <section
+            aria-label="Live market quotes"
+            className="border-y border-stone-300/70 dark:border-white/[0.07] bg-[#FAF9F7]/75 dark:bg-[#111115]/85"
+          >
             <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4">
               <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-0.5">
                 {tickerQuotes.map((q) => {
@@ -439,7 +864,7 @@ export default function HomePage() {
                     <Link
                       key={q.symbol}
                       href={urls.terminalWith({ symbol: q.symbol })}
-                      className="group shrink-0 min-w-[176px] sm:min-w-[188px] px-3.5 py-2.5 rounded-2xl bg-[#F2F1EE] dark:bg-[#16161B] border border-stone-300/70 dark:border-white/[0.07] hover:border-[#9E8453]/60 transition-colors flex items-center justify-between gap-3"
+                      className="group shrink-0 min-w-[178px] sm:min-w-[192px] px-3.5 py-2.5 rounded-2xl bg-[#F2F1EE] dark:bg-[#16161B] border border-stone-300/70 dark:border-white/[0.07] hover:border-[#9E8453]/60 transition-colors flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <InstrumentIcon symbol={q.symbol} category={q.category} size="sm" />
@@ -470,89 +895,29 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* 5. Framed Terminal Showcase */}
-        {cms.showTerminalShowcase && (
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
-              <div className="max-w-2xl space-y-3">
-                <Badge tone="amber">Goltree Web Terminal</Badge>
-                <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
-                  Institutional charting,{' '}
-                  <span className="text-[#947A49] dark:text-[#C8AD79]">engineered for zero friction.</span>
-                </h2>
-                <p className="text-sm sm:text-base text-stone-600 dark:text-[#98968F]">
-                  Execute directly from TradingView Advanced Charts with depth-aware bid/ask controls, live margin telemetry, and instant multi-account switching.
-                </p>
-              </div>
-              <Link href={urls.terminal} className="shrink-0">
-                <Button variant="gold" size="md" className="rounded-full px-5">
-                  <span>Launch Web Terminal</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* Matte Obsidian Window Frame */}
-            <div className="rounded-3xl bg-[#111115] border border-stone-300/80 dark:border-white/[0.09] shadow-[0_32px_70px_-30px_rgba(0,0,0,0.75)] overflow-hidden">
-              {/* macOS-style minimal obsidian chrome */}
-              <div className="px-4 sm:px-5 h-11 border-b border-white/[0.07] bg-[#16161C] flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+        {/* 5. 4-Tile Institutional Metrics Band */}
+        <section aria-label="Platform metrics" className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 sm:pt-14 pb-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {heroStats.map((st, idx) => (
+              <div
+                key={`${st.label}-${idx}`}
+                className="p-4 sm:p-6 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.07] flex flex-col justify-between"
+              >
+                <div className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-stone-900 dark:text-[#F5F4F0]">
+                  {st.value}
                 </div>
-                <div className="px-3 py-1 rounded-full bg-[#0E0E12] border border-white/[0.06] text-[11px] font-mono text-[#A8A59D] truncate max-w-[65%]">
-                  tv.goltree.com · Live Execution Terminal
-                </div>
-                <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#6AB896]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse" />
-                  <span>Connected</span>
+                <div className="text-[11px] sm:text-xs font-medium text-stone-500 dark:text-[#98968F] mt-1.5">
+                  {st.label}
                 </div>
               </div>
+            ))}
+          </div>
+        </section>
 
-              {/* Preview Image */}
-              <div className="relative bg-[#0C0C0E]">
-                <img
-                  src="/images/terminal-preview.png"
-                  alt="Goltree Web Trading Terminal with live TradingView charts and one-click order ticket"
-                  className="w-full h-auto block object-cover"
-                />
-              </div>
-
-              {/* Matte Gold Callout Chips Strip */}
-              <div className="px-4 sm:px-6 py-4 bg-[#141418] border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {[
-                    'TradingView Advanced Charts',
-                    '1-Click Buy / Sell Ticket',
-                    '< 18ms Execution',
-                    '32 Global Instruments',
-                  ].map((chip) => (
-                    <span
-                      key={chip}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9E8453]/14 border border-[#C2A773]/25 text-[11px] font-semibold text-[#D8BE88]"
-                    >
-                      <Check className="w-3 h-3" />
-                      <span>{chip}</span>
-                    </span>
-                  ))}
-                </div>
-                <Link
-                  href={urls.terminal}
-                  className="text-xs font-semibold text-[#D8BE88] hover:text-white inline-flex items-center gap-1 transition-colors"
-                >
-                  <span>Open live workspace</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 6. Four Account Tiers */}
+        {/* 6. Account Tiers Picker + Expandable Full Comparison Table */}
         {cms.showAccountTiers && (
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+          <section id="accounts" className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
               <div className="max-w-xl space-y-2.5">
                 <Badge tone="neutral">Account Architecture</Badge>
                 <h2 className="text-2xl sm:text-4xl font-bold tracking-tight">
@@ -563,17 +928,37 @@ export default function HomePage() {
                   Select raw spreads, zero-commission execution, or professional pricing — switch or open additional accounts in seconds.
                 </p>
               </div>
-              <Link
-                href="/accounts"
-                className="text-xs sm:text-sm font-semibold text-[#947A49] dark:text-[#C8AD79] hover:underline inline-flex items-center gap-1"
-              >
-                <span>Compare full specifications</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              <div className="flex items-center gap-1 p-1 rounded-full bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.08] self-start md:self-auto">
+                {(['ALL', 'Standard', 'Professional'] as const).map((group) => {
+                  const active = tierFilter === group;
+                  return (
+                    <button
+                      key={group}
+                      type="button"
+                      onClick={() => setTierFilter(group)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                        active
+                          ? 'goltree-gold-btn'
+                          : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {group === 'ALL' ? 'All Tiers' : group}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {ACCOUNT_TIERS.map((tier) => {
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                visibleTiers.length === 1
+                  ? 'sm:max-w-sm'
+                  : visibleTiers.length === 3
+                  ? 'sm:grid-cols-2 lg:grid-cols-3'
+                  : 'sm:grid-cols-2 lg:grid-cols-4'
+              }`}
+            >
+              {visibleTiers.map((tier) => {
                 const Icon = tier.icon;
                 return (
                   <div
@@ -639,12 +1024,60 @@ export default function HomePage() {
                 );
               })}
             </div>
+
+            {/* Expandable Full Comparison Table (MyFundedDesk plans-all parity) */}
+            <details className="mt-6 group rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/75 dark:border-white/[0.075] overflow-hidden">
+              <summary className="cursor-pointer list-none px-5 py-4 flex items-center justify-between gap-3 text-sm font-semibold text-stone-900 dark:text-[#F1F0EC] hover:bg-stone-200/45 dark:hover:bg-white/[0.03] transition-colors">
+                <span>Compare all 5 account specifications side-by-side</span>
+                <ChevronDown className="w-4 h-4 text-[#947A49] dark:text-[#C2A773] transition-transform duration-200 group-open:rotate-180 shrink-0" />
+              </summary>
+              <div className="border-t border-stone-200/80 dark:border-white/[0.06] overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <thead>
+                    <tr className="bg-stone-100/80 dark:bg-[#1A1A20]/80 border-b border-stone-200/80 dark:border-white/[0.06] text-[10.5px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
+                      <th className="py-3 px-5">Account</th>
+                      <th className="py-3 px-4">Group</th>
+                      <th className="py-3 px-4">Min Deposit</th>
+                      <th className="py-3 px-4">Spread Multiplier</th>
+                      <th className="py-3 px-4">Commission / Side</th>
+                      <th className="py-3 px-4">Max Leverage</th>
+                      <th className="py-3 px-5 text-right">Unit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
+                    {allAccountSpecs.map((spec) => (
+                      <tr key={spec.id} className="hover:bg-stone-200/35 dark:hover:bg-white/[0.025]">
+                        <td className="py-3 px-5 font-bold text-stone-900 dark:text-[#F1F0EC]">{spec.name}</td>
+                        <td className="py-3 px-4 text-stone-600 dark:text-[#A4A198]">{spec.group}</td>
+                        <td className="py-3 px-4 font-mono tabular-nums">${(spec.minDepositCents / 100).toFixed(0)}</td>
+                        <td className="py-3 px-4 font-mono tabular-nums text-[#347D5F] dark:text-[#6AB896] font-semibold">
+                          {spec.spreadMultiplier === 0 ? '0.0 (Raw)' : `${spec.spreadMultiplier}x`}
+                        </td>
+                        <td className="py-3 px-4 font-mono tabular-nums">
+                          {spec.commissionPerLotCents === 0 ? '$0' : `$${(spec.commissionPerLotCents / 100).toFixed(2)} / lot`}
+                        </td>
+                        <td className="py-3 px-4 font-mono tabular-nums text-[#856D41] dark:text-[#C8AD79] font-semibold">
+                          1:{spec.maxLeverage}
+                        </td>
+                        <td className="py-3 px-5 text-right font-mono text-stone-500 dark:text-[#98968F]">{spec.displayUnit}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="px-5 py-3 border-t border-stone-200/70 dark:border-white/[0.05] text-xs text-stone-500 dark:text-[#8E8C84] flex flex-wrap items-center justify-between gap-2">
+                <span>Margin call 60% · Automated stop-out 20% · Negative balance protection enabled.</span>
+                <Link href="/rules" className="font-semibold text-[#856D41] dark:text-[#C8AD79] hover:underline">
+                  Full Trading Rules →
+                </Link>
+              </div>
+            </details>
           </section>
         )}
 
-        {/* 7. Interactive Live Markets Table */}
+        {/* 7. Live Markets Table + Market Mood / Breadth Card */}
         {cms.showLiveMarkets && (
-          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
+          <section id="markets" className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6">
               <div className="space-y-2">
                 <Badge tone="green">Live Market Feed</Badge>
@@ -688,109 +1121,250 @@ export default function HomePage() {
               })}
             </div>
 
-            {/* Table Card */}
-            <Card className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-stone-200/80 dark:border-white/[0.07] text-[10.5px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
-                      <th className="py-3.5 px-4 sm:px-5">Instrument</th>
-                      <th className="py-3.5 px-3 sm:px-4 text-right">Bid</th>
-                      <th className="py-3.5 px-3 sm:px-4 text-right hidden min-[460px]:table-cell">Ask</th>
-                      <th className="py-3.5 px-3 sm:px-4 text-right hidden md:table-cell">Spread</th>
-                      <th className="py-3.5 px-3 sm:px-4 text-right">24h</th>
-                      <th className="py-3.5 px-4 sm:px-5 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05] text-xs sm:text-sm">
-                    {filteredQuotes.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-10 text-center text-stone-500 dark:text-[#98968F]">
-                          {quotes.length === 0
-                            ? 'Connecting to Goltree live liquidity feed...'
-                            : 'No matching instruments found.'}
-                        </td>
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
+              {/* Left: Table Card */}
+              <Card className="overflow-hidden min-w-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-stone-200/80 dark:border-white/[0.07] text-[10.5px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                        <th className="py-3.5 px-4 sm:px-5">Instrument</th>
+                        <th className="py-3.5 px-3 text-right">Bid</th>
+                        <th className="py-3.5 px-3 text-right hidden min-[480px]:table-cell">Ask</th>
+                        <th className="py-3.5 px-3 text-right hidden md:table-cell">Spread</th>
+                        <th className="py-3.5 px-3 text-center hidden xl:table-cell">Day Range</th>
+                        <th className="py-3.5 px-3 text-right">24h</th>
+                        <th className="py-3.5 px-4 sm:px-5 text-right">Action</th>
                       </tr>
-                    ) : (
-                      filteredQuotes.slice(0, 12).map((q) => {
-                        const positive = q.changePct >= 0;
-                        return (
-                          <tr
-                            key={q.symbol}
-                            className="hover:bg-stone-200/45 dark:hover:bg-white/[0.025] transition-colors"
-                          >
-                            <td className="py-3.5 px-4 sm:px-5">
-                              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                                <InstrumentIcon symbol={q.symbol} category={q.category} size="sm" />
-                                <div className="min-w-0">
-                                  <div className="font-bold text-stone-900 dark:text-[#F1F0EC] leading-tight">
-                                    {q.symbol}
-                                  </div>
-                                  <div className="text-[11px] text-stone-500 dark:text-[#98968F] truncate max-w-[120px] sm:max-w-[220px]">
-                                    {q.name}
+                    </thead>
+                    <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05] text-xs sm:text-sm">
+                      {filteredQuotes.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-stone-500 dark:text-[#98968F]">
+                            {quotes.length === 0
+                              ? 'Connecting to Goltree live liquidity feed...'
+                              : 'No matching instruments found.'}
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredQuotes.slice(0, 12).map((q) => {
+                          const positive = q.changePct >= 0;
+                          const posPct = rangePercent(q.low, q.high, q.mid || q.bid);
+                          return (
+                            <tr
+                              key={q.symbol}
+                              className="hover:bg-stone-200/45 dark:hover:bg-white/[0.025] transition-colors"
+                            >
+                              <td className="py-3.5 px-4 sm:px-5">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <InstrumentIcon symbol={q.symbol} category={q.category} size="sm" />
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-stone-900 dark:text-[#F1F0EC] leading-tight">
+                                      {q.symbol}
+                                    </div>
+                                    <div className="text-[11px] text-stone-500 dark:text-[#98968F] truncate max-w-[115px] sm:max-w-[180px]">
+                                      {q.name}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono font-semibold tabular-nums text-stone-900 dark:text-[#F1F0EC]">
-                              {formatPrice(q.bid, q.digits)}
-                            </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono font-semibold tabular-nums text-stone-700 dark:text-[#C4C1B8] hidden min-[460px]:table-cell">
-                              {formatPrice(q.ask, q.digits)}
-                            </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono text-xs tabular-nums text-stone-500 dark:text-[#98968F] hidden md:table-cell">
-                              {formatSpread(q.spread, q.digits)}
-                            </td>
-                            <td className="py-3.5 px-3 sm:px-4 text-right font-mono text-xs font-semibold tabular-nums">
-                              <span
-                                className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full ${
-                                  positive
-                                    ? 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896]'
-                                    : 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289]'
-                                }`}
-                              >
-                                {positive ? (
-                                  <TrendingUp className="w-3 h-3 hidden sm:inline" />
+                              </td>
+                              <td className="py-3.5 px-3 text-right font-mono font-semibold tabular-nums text-stone-900 dark:text-[#F1F0EC]">
+                                {formatPrice(q.bid, q.digits)}
+                              </td>
+                              <td className="py-3.5 px-3 text-right font-mono font-semibold tabular-nums text-stone-700 dark:text-[#C4C1B8] hidden min-[480px]:table-cell">
+                                {formatPrice(q.ask, q.digits)}
+                              </td>
+                              <td className="py-3.5 px-3 text-right font-mono text-xs tabular-nums text-stone-500 dark:text-[#98968F] hidden md:table-cell">
+                                {formatSpread(q.spread, q.digits)}
+                              </td>
+                              <td className="py-3.5 px-3 hidden xl:table-cell">
+                                {q.low != null && q.high != null && q.high > q.low ? (
+                                  <div className="w-24 mx-auto space-y-1">
+                                    <div className="h-1 w-full rounded-full bg-stone-200 dark:bg-white/[0.1] relative">
+                                      <span
+                                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2 w-2 rounded-full bg-[#947A49] dark:bg-[#D4BA87]"
+                                        style={{ left: `${posPct}%` }}
+                                      />
+                                    </div>
+                                    <div className="flex justify-between text-[9.5px] font-mono text-stone-400 dark:text-[#7E7C74] tabular-nums">
+                                      <span>{formatPrice(q.low, q.digits)}</span>
+                                      <span>{formatPrice(q.high, q.digits)}</span>
+                                    </div>
+                                  </div>
                                 ) : (
-                                  <TrendingDown className="w-3 h-3 hidden sm:inline" />
+                                  <span className="block text-center text-xs text-stone-400">—</span>
                                 )}
-                                {positive ? '+' : ''}
-                                {q.changePct.toFixed(2)}%
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 sm:px-5 text-right">
-                              <Link href={urls.terminalWith({ symbol: q.symbol })}>
-                                <Button variant="outline" size="sm" className="rounded-full px-3">
-                                  Trade
-                                </Button>
-                              </Link>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              {filteredQuotes.length > 12 && (
-                <div className="px-5 py-3 border-t border-stone-200/80 dark:border-white/[0.06] bg-stone-100/60 dark:bg-[#111115] flex items-center justify-between text-xs">
-                  <span className="text-stone-500 dark:text-[#98968F]">
-                    Showing 12 of {filteredQuotes.length} live instruments
-                  </span>
-                  <Link
-                    href="/markets"
-                    className="font-semibold text-[#947A49] dark:text-[#C8AD79] hover:underline inline-flex items-center gap-1"
+                              </td>
+                              <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold tabular-nums">
+                                <span
+                                  className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full ${
+                                    positive
+                                      ? 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896]'
+                                      : 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289]'
+                                  }`}
+                                >
+                                  {positive ? (
+                                    <TrendingUp className="w-3 h-3 hidden sm:inline" />
+                                  ) : (
+                                    <TrendingDown className="w-3 h-3 hidden sm:inline" />
+                                  )}
+                                  {positive ? '+' : ''}
+                                  {q.changePct.toFixed(2)}%
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 sm:px-5 text-right">
+                                <Link href={urls.terminalWith({ symbol: q.symbol })}>
+                                  <Button variant="outline" size="sm" className="rounded-full px-3 min-h-[34px]">
+                                    Trade
+                                  </Button>
+                                </Link>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                {filteredQuotes.length > 12 && (
+                  <div className="px-5 py-3 border-t border-stone-200/80 dark:border-white/[0.06] bg-stone-100/60 dark:bg-[#111115] flex items-center justify-between text-xs">
+                    <span className="text-stone-500 dark:text-[#98968F]">
+                      Showing 12 of {filteredQuotes.length} live instruments
+                    </span>
+                    <Link
+                      href="/markets"
+                      className="font-semibold text-[#947A49] dark:text-[#C8AD79] hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>View all markets</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                )}
+              </Card>
+
+              {/* Right: Market Mood / Breadth Card (MyFundedDesk breadth parity) */}
+              <Card className="p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+                    Market mood
+                  </h3>
+                  <Badge
+                    tone={
+                      breadth.mood.includes('Bullish')
+                        ? 'green'
+                        : breadth.mood.includes('Bearish')
+                        ? 'red'
+                        : 'amber'
+                    }
                   >
-                    <span>View all markets</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    {breadth.mood}
+                  </Badge>
+                </div>
+
+                {/* Dual Progress Bar */}
+                <div className="space-y-2.5">
+                  <div
+                    aria-hidden="true"
+                    className="h-2.5 w-full rounded-full overflow-hidden flex bg-stone-200 dark:bg-white/[0.08]"
+                  >
+                    <span
+                      className="h-full bg-[#4DA37E] transition-all duration-500"
+                      style={{ width: `${breadth.upPct}%` }}
+                    />
+                    <span
+                      className="h-full bg-[#C9626A] transition-all duration-500"
+                      style={{ width: `${breadth.downPct}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-stone-600 dark:text-[#A4A198]">
+                      <strong className="font-mono text-[#347D5F] dark:text-[#6AB896]">{breadth.up}</strong>{' '}
+                      rising ({breadth.upPct}%)
+                    </span>
+                    <span className="text-stone-600 dark:text-[#A4A198]">
+                      <strong className="font-mono text-[#A1454D] dark:text-[#D98289]">{breadth.down}</strong>{' '}
+                      falling ({breadth.downPct}%)
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-xs text-stone-600 dark:text-[#98968F] leading-relaxed">
+                  Across {quotes.length || 32} global Forex, Gold, Crypto, Index, Energy, and US Equity feeds. Average 24h move{' '}
+                  <strong className="font-mono text-stone-900 dark:text-[#F1F0EC] tabular-nums">
+                    {quotes.length > 0 ? `${breadth.avgMove >= 0 ? '+' : ''}${breadth.avgMove.toFixed(2)}%` : '—'}
+                  </strong>
+                  .
+                </p>
+
+                <div className="pt-4 border-t border-stone-200/80 dark:border-white/[0.06] grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-stone-100/80 dark:bg-[#191920] border border-stone-200/70 dark:border-white/[0.06]">
+                    <div className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Open now</div>
+                    <div className="text-lg font-extrabold font-mono tabular-nums text-stone-900 dark:text-[#F1F0EC] mt-0.5">
+                      {quotes.length > 0 ? breadth.openCount : '—'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-stone-100/80 dark:bg-[#191920] border border-stone-200/70 dark:border-white/[0.06]">
+                    <div className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Feed status</div>
+                    <div className="text-sm font-bold text-[#347D5F] dark:text-[#6AB896] mt-1 inline-flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse" />
+                      {feedLive ? 'Healthy' : 'Syncing'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-1 flex items-center justify-between text-xs">
+                  <Link href="/status" className="font-semibold text-stone-600 dark:text-[#A4A198] hover:text-[#947A49] dark:hover:text-[#D4BA87]">
+                    System status
+                  </Link>
+                  <Link href="/markets" className="font-semibold text-[#856D41] dark:text-[#C8AD79] hover:underline">
+                    All markets →
                   </Link>
                 </div>
-              )}
-            </Card>
+              </Card>
+            </div>
           </section>
         )}
 
-        {/* 8. Six Institutional Features Grid */}
+        {/* 8. 3-Step How It Works */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="space-y-2.5 max-w-xl">
+              <Badge tone="neutral">How It Works</Badge>
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight">
+                From sign-up to your{' '}
+                <span className="text-[#947A49] dark:text-[#C8AD79]">first live trade.</span>
+              </h2>
+            </div>
+            <Link
+              href="/how-it-works"
+              className="text-xs sm:text-sm font-semibold text-[#947A49] dark:text-[#C8AD79] hover:underline inline-flex items-center gap-1"
+            >
+              <span>Explore full 4-step walkthrough</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {HOW_IT_WORKS_STEPS.map((step) => (
+              <li
+                key={step.num}
+                className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/75 dark:border-white/[0.075] p-6 space-y-3"
+              >
+                <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-[#9E8453]/14 border border-[#9E8453]/28 text-xs font-mono font-bold text-[#856D41] dark:text-[#D8BE88]">
+                  {step.num}
+                </span>
+                <h3 className="text-lg font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+                  {step.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-600 dark:text-[#98968F] leading-relaxed">
+                  {step.desc}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* 9. Six Institutional Features Grid */}
         {cms.showFeatures && (
           <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
             <div className="max-w-2xl space-y-2.5 mb-8 sm:mb-10">
@@ -820,8 +1394,241 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* 9. Pre-Footer Matte Luxury CTA */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-8 pb-20">
+        {/* 10. Framed Web Terminal Showcase */}
+        {cms.showTerminalShowcase && (
+          <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
+              <div className="max-w-2xl space-y-3">
+                <Badge tone="amber">Goltree Web Terminal</Badge>
+                <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+                  Institutional charting,{' '}
+                  <span className="text-[#947A49] dark:text-[#C8AD79]">engineered for zero friction.</span>
+                </h2>
+                <p className="text-sm sm:text-base text-stone-600 dark:text-[#98968F]">
+                  Execute directly from TradingView Advanced Charts with depth-aware bid/ask controls, live margin telemetry, and instant multi-account switching.
+                </p>
+              </div>
+              <Link href={urls.terminal} className="shrink-0">
+                <Button variant="gold" size="md" className="rounded-full px-5">
+                  <span>Launch Web Terminal</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
+
+            <div className="rounded-3xl bg-[#111115] border border-stone-300/80 dark:border-white/[0.09] shadow-[0_32px_70px_-30px_rgba(0,0,0,0.75)] overflow-hidden">
+              <div className="px-4 sm:px-5 h-11 border-b border-white/[0.07] bg-[#16161C] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+                </div>
+                <div className="px-3 py-1 rounded-full bg-[#0E0E12] border border-white/[0.06] text-[11px] font-mono text-[#A8A59D] truncate max-w-[65%]">
+                  tv.goltree.com · Live Execution Terminal
+                </div>
+                <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#6AB896]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse" />
+                  <span>Connected</span>
+                </div>
+              </div>
+
+              <div className="relative bg-[#0C0C0E]">
+                <img
+                  src="/images/terminal-preview.png"
+                  alt="Goltree Web Trading Terminal with live TradingView charts and one-click order ticket"
+                  className="w-full h-auto block object-cover"
+                />
+              </div>
+
+              <div className="px-4 sm:px-6 py-4 bg-[#141418] border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    'TradingView Advanced Charts',
+                    '1-Click Buy / Sell Ticket',
+                    '< 18ms Execution',
+                    '32 Global Instruments',
+                  ].map((chip) => (
+                    <span
+                      key={chip}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9E8453]/14 border border-[#C2A773]/25 text-[11px] font-semibold text-[#D8BE88]"
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>{chip}</span>
+                    </span>
+                  ))}
+                </div>
+                <Link
+                  href={urls.terminal}
+                  className="text-xs font-semibold text-[#D8BE88] hover:text-white inline-flex items-center gap-1 transition-colors"
+                >
+                  <span>Open live workspace</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 11. Dedicated Mobile App Download Band */}
+        <section id="mobile-app" className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
+          <div className="rounded-3xl bg-[#121216] text-[#F4F3EF] border border-[#C2A773]/28 p-6 sm:p-10 lg:p-12 shadow-[0_28px_70px_-28px_rgba(0,0,0,0.75)] grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center">
+            <div className="space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#9E8453]/18 border border-[#C2A773]/30 text-[11px] font-semibold text-[#E6CE97]">
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Goltree Mobile · v1.0.0 Native Release</span>
+              </div>
+
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+                Carry the entire trading desk in{' '}
+                <span className="text-[#D4BA87]">your pocket.</span>
+              </h2>
+
+              <p className="text-sm sm:text-base text-[#A8A59D] leading-relaxed max-w-xl">
+                Monitor live quotes, execute trades on TradingView mobile charts, upload KYC documents from your camera, and receive instant push alerts for fills, deposits, and margin calls.
+              </p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                {[
+                  { icon: Fingerprint, label: 'Biometric & Face ID' },
+                  { icon: Bell, label: 'Push Trade Alerts' },
+                  { icon: Camera, label: 'Camera KYC Upload' },
+                  { icon: Activity, label: 'Live TV Charts' },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.label}
+                      className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.08] space-y-1.5"
+                    >
+                      <Icon className="w-4 h-4 text-[#D4BA87]" />
+                      <div className="text-[11px] font-semibold text-[#EAE7DF] leading-snug">
+                        {item.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <a
+                  href="/downloads/Goltree-v1.0.0.apk"
+                  download="Goltree-v1.0.0.apk"
+                  className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl goltree-gold-btn font-semibold text-sm transition-colors"
+                >
+                  <AndroidSvg className="w-5 h-5" />
+                  <span className="text-left leading-tight">
+                    <span className="block text-[10px] uppercase tracking-wider opacity-85">Direct APK · 1.5 MB</span>
+                    <span className="block text-sm font-bold">Download Android</span>
+                  </span>
+                </a>
+
+                <Link
+                  href="/download#ios"
+                  className="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/15 text-[#F4F3EF] transition-colors"
+                >
+                  <AppleSvg className="w-5 h-5" />
+                  <span className="text-left leading-tight">
+                    <span className="block text-[10px] uppercase tracking-wider text-[#B5B2AA]">iPhone &amp; iPad</span>
+                    <span className="block text-sm font-bold">iOS Install Guide</span>
+                  </span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: QR & Checksum Preview Card */}
+            <div className="rounded-2xl bg-[#18181E] border border-white/[0.08] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-[#F4F3EF]">Verified Distribution</div>
+                  <div className="text-[11px] text-[#98968F]">Signed release · com.goltree.app</div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-[#4DA37E]/18 border border-[#4DA37E]/30 text-[10.5px] font-semibold text-[#6AB896]">
+                  SHA-256 OK
+                </span>
+              </div>
+
+              <div className="space-y-2.5 text-xs border-y border-white/[0.07] py-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[#98968F]">Android package</span>
+                  <span className="font-mono text-[#E6CE97]">Goltree-v1.0.0.apk</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[#98968F]">File size</span>
+                  <span className="font-mono text-[#EAE7DF]">1.5 MB (signed)</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[#98968F]">iOS build</span>
+                  <span className="font-mono text-[#EAE7DF]">v1.0.0 (.ipa / CI)</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[#98968F]">Theme sync</span>
+                  <span className="text-[#6AB896] font-semibold">Obsidian &amp; Ivory</span>
+                </div>
+              </div>
+
+              <Link href="/download" className="block">
+                <button
+                  type="button"
+                  className="w-full h-11 rounded-xl bg-white/[0.08] hover:bg-[#9E8453]/22 border border-[#C2A773]/30 text-xs font-semibold text-[#E6CE97] inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Open Download Center &amp; QR Code</span>
+                </button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 12. Split FAQ Accordion (Before you start) */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.15fr] gap-8 lg:gap-12 items-start">
+            <div className="space-y-3 lg:sticky lg:top-24">
+              <Badge tone="neutral">Questions</Badge>
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight">
+                Before you{' '}
+                <span className="text-[#947A49] dark:text-[#C8AD79]">start.</span>
+              </h2>
+              <p className="text-sm text-stone-600 dark:text-[#98968F] leading-relaxed">
+                Straight answers on spreads, leverage, deposits, mobile apps, and risk guardrails.
+              </p>
+              <div className="pt-2">
+                <Link
+                  href="/faq"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#856D41] dark:text-[#D4BA87] hover:underline"
+                >
+                  <span>Browse all FAQs</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="divide-y divide-stone-300/75 dark:divide-white/[0.08] rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/75 dark:border-white/[0.075] overflow-hidden">
+              {LANDING_FAQS.map((item) => (
+                <details key={item.q} className="group">
+                  <summary className="cursor-pointer list-none px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-sm font-semibold text-stone-900 dark:text-[#F1F0EC] hover:bg-stone-200/40 dark:hover:bg-white/[0.025] transition-colors">
+                    <span>{item.q}</span>
+                    <ChevronDown className="w-4 h-4 text-[#947A49] dark:text-[#C2A773] transition-transform duration-200 group-open:rotate-180 shrink-0" />
+                  </summary>
+                  <div className="px-5 sm:px-6 pb-5 text-xs sm:text-sm text-stone-600 dark:text-[#A4A198] leading-relaxed">
+                    <p>{item.a}</p>
+                    {item.href && (
+                      <Link
+                        href={item.href}
+                        className="inline-flex items-center gap-1 mt-2 font-semibold text-[#856D41] dark:text-[#D4BA87] hover:underline"
+                      >
+                        <span>{item.hrefLabel}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 13. Pre-Footer Matte Luxury CTA */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-20">
           <div className="rounded-3xl goltree-gold-card p-8 sm:p-12 text-[#FAF9F6] flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="max-w-2xl space-y-3">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 border border-white/15 text-[11px] font-semibold text-[#F1E2BE]">
@@ -829,7 +1636,7 @@ export default function HomePage() {
                 <span>Ready in under 60 seconds</span>
               </div>
               <h2 className="text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
-                Step onto a calmer, faster trading desk.
+                Ready when you are.
               </h2>
               <p className="text-sm sm:text-base text-[#FAF9F6]/85 leading-relaxed">
                 Open a live or $10,000 demo account on Goltree and experience matte luxury execution across Forex, Gold, Crypto, and US Equities.
@@ -845,12 +1652,12 @@ export default function HomePage() {
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </Link>
-              <Link href={urls.terminal} className="w-full sm:w-auto">
+              <Link href="/rules" className="w-full sm:w-auto">
                 <button
                   type="button"
                   className="w-full sm:w-auto px-6 py-3 rounded-full bg-white/15 hover:bg-white/22 text-white border border-white/20 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>{cms.heroSecondaryCta}</span>
+                  <span>Trading Rules</span>
                 </button>
               </Link>
             </div>
@@ -858,212 +1665,8 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* 10. CMS-Driven 5-Column Footer */}
-      <footer className="border-t border-stone-300/70 dark:border-white/[0.07] bg-[#FAF9F7] dark:bg-[#0F0F13]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 pb-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-8 pb-12">
-            {/* Column 1: Brand & Address (spans 2 cols on lg) */}
-            <div className="lg:col-span-2 space-y-4">
-              <Link href={urls.landing} className="inline-flex items-center gap-2.5 font-bold text-base">
-                <img
-                  src="/images/goltree-logo.png"
-                  alt="Goltree"
-                  className="h-8 w-8 rounded-xl object-contain bg-[#141418] p-1 border border-[#C2A773]/25"
-                />
-                <span className="text-stone-900 dark:text-[#F4F3EF]">
-                  Gol<span className="text-[#947A49] dark:text-[#C2A773]">tree</span>
-                </span>
-              </Link>
-              <div className="text-xs text-stone-600 dark:text-[#98968F] space-y-1 leading-relaxed">
-                <div className="font-semibold text-stone-800 dark:text-[#D5D2CA]">{cms.companyName}</div>
-                <div>{cms.companyAddress}</div>
-                <div>
-                  <a
-                    href={`mailto:${cms.supportEmail}`}
-                    className="text-[#947A49] dark:text-[#C8AD79] hover:underline"
-                  >
-                    {cms.supportEmail}
-                  </a>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {cms.socialTwitter && (
-                  <a
-                    href={cms.socialTwitter}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1 rounded-full text-[11px] font-semibold bg-stone-200/75 dark:bg-white/[0.06] text-stone-700 dark:text-[#C4C1B8] hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
-                  >
-                    X / Twitter
-                  </a>
-                )}
-                {cms.socialTelegram && (
-                  <a
-                    href={cms.socialTelegram}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1 rounded-full text-[11px] font-semibold bg-stone-200/75 dark:bg-white/[0.06] text-stone-700 dark:text-[#C4C1B8] hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
-                  >
-                    Telegram
-                  </a>
-                )}
-                {cms.socialInstagram && (
-                  <a
-                    href={cms.socialInstagram}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1 rounded-full text-[11px] font-semibold bg-stone-200/75 dark:bg-white/[0.06] text-stone-700 dark:text-[#C4C1B8] hover:text-[#947A49] dark:hover:text-[#D4BA87] transition-colors"
-                  >
-                    Instagram
-                  </a>
-                )}
-              </div>
-            </div>
-
-            {/* Column 2: Markets */}
-            <div className="space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#8E8C84]">
-                Markets
-              </div>
-              <ul className="space-y-2 text-xs text-stone-600 dark:text-[#A4A198]">
-                <li>
-                  <Link href="/markets?category=FOREX" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Forex Majors
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/markets?category=METALS" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Gold &amp; Silver
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/markets?category=CRYPTO" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Crypto CFDs
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/markets?category=INDICES" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Global Indices
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/markets?category=STOCKS" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    US Equities
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 3: Platform */}
-            <div className="space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#8E8C84]">
-                Platform
-              </div>
-              <ul className="space-y-2 text-xs text-stone-600 dark:text-[#A4A198]">
-                <li>
-                  <Link href={urls.terminal} className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Web Terminal
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/accounts" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Account Tiers
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/platforms" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    MT4, MT5 &amp; API
-                  </Link>
-                </li>
-                <li>
-                  <Link href={urls.dashboard} className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Client Portal
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 4: Account */}
-            <div className="space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#8E8C84]">
-                Client Access
-              </div>
-              <ul className="space-y-2 text-xs text-stone-600 dark:text-[#A4A198]">
-                <li>
-                  <Link href={urls.register} className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Open Account
-                  </Link>
-                </li>
-                <li>
-                  <Link href={urls.login} className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Sign In
-                  </Link>
-                </li>
-                <li>
-                  <Link href={urls.deposit} className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Instant Deposit
-                  </Link>
-                </li>
-                <li>
-                  <Link href={urls.withdrawal} className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Withdrawals
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 5: Legal & Accessibility */}
-            <div className="space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-[#8E8C84]">
-                Compliance
-              </div>
-              <ul className="space-y-2 text-xs text-stone-600 dark:text-[#A4A198]">
-                <li>
-                  <Link href="/accessibility" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Accessibility Statement
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/legal" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Legal &amp; Terms
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/legal#risk" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Risk Disclosure
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/legal#privacy" className="hover:text-[#947A49] dark:hover:text-[#D4BA87]">
-                    Privacy Policy
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Risk Disclaimer & Copyright */}
-          <div className="pt-8 border-t border-stone-200/80 dark:border-white/[0.06] space-y-4">
-            <p className="text-[11px] text-stone-500 dark:text-[#828078] leading-relaxed">
-              <strong className="text-stone-700 dark:text-[#A9A69E]">Risk Warning:</strong>{' '}
-              {cms.riskDisclaimer}
-            </p>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-[#828078]">
-              <span>
-                © {new Date().getFullYear()} {cms.companyName}. All rights reserved.
-              </span>
-              <div className="flex items-center gap-4">
-                <Link href="/accessibility" className="hover:text-[#947A49] dark:hover:text-[#C8AD79]">
-                  Accessibility (Alt+A)
-                </Link>
-                <Link href="/legal" className="hover:text-[#947A49] dark:hover:text-[#C8AD79]">
-                  Legal
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* 14. Reusable Footer with App Downloads + Newsletter + Cookie Banner */}
+      <PublicFooter cms={cms} />
     </div>
   );
 }

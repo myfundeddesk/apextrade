@@ -6,15 +6,16 @@ import { useSearchParams } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
+  BarChart2,
   Bell,
   Briefcase,
   Calculator,
+  Camera,
   CandlestickChart,
   Check,
   ChevronDown,
   ChevronUp,
   Columns2,
-  Crosshair,
   Eye,
   EyeOff,
   Gauge,
@@ -25,15 +26,15 @@ import {
   List,
   Lock,
   Maximize2,
-  Menu,
   Minimize2,
   Minus,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
+  MoreHorizontal,
   Plus,
+  Redo2,
   Rows2,
   Search,
+  Settings,
   ShieldCheck,
   SlidersHorizontal,
   Square,
@@ -41,6 +42,7 @@ import {
   Sun,
   TrendingDown,
   TrendingUp,
+  Undo2,
   Volume2,
   VolumeX,
   Wallet,
@@ -52,7 +54,7 @@ import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { getAppUrls } from '@/lib/urls';
 import { Button, Modal } from '@/components/ui/AppleUI';
 import { InstrumentIcon } from '@/components/InstrumentIcon';
-import { TradingViewChart } from '@/components/TradingViewChart';
+import { TradingViewChart, type TradingViewChartApi } from '@/components/TradingViewChart';
 import {
   ACCOUNT_TYPES,
   type AccountType,
@@ -67,14 +69,13 @@ import {
   TechnicalSignalsCalendarPanel,
   convertToUsdClient,
   fallbackContractSize,
+  getPipSize,
   getPriceStep,
   inferQuoteCurrency,
   type AccountItem,
   type ActivityLogItem,
   type CalendarEventItem,
-  type ChartInterval,
   type ChartLayoutMode,
-  type ChartPane,
   type ClosedPositionItem,
   type InstrumentSpec,
   type NewsArticleItem,
@@ -91,6 +92,96 @@ import {
   type AccountManagerTab,
 } from './_components/BottomAccountManager';
 
+type TerminalInterval =
+  | '1'
+  | '3'
+  | '5'
+  | '15'
+  | '30'
+  | '60'
+  | '120'
+  | '240'
+  | '1D'
+  | '1W'
+  | '1M';
+
+interface TerminalPane {
+  id: string;
+  symbol: string;
+  interval: TerminalInterval;
+  chartType: number;
+}
+
+type SideViewId = 'watchlist' | 'order' | 'dom' | 'calc' | 'signals' | 'alerts';
+type PhoneTabId = 'chart' | 'watchlist' | 'order' | 'positions' | 'more';
+type HeaderMenuId =
+  | 'interval'
+  | 'chartType'
+  | 'layout'
+  | 'account'
+  | 'more'
+  | null;
+
+const VALID_INTERVALS = new Set<string>([
+  '1',
+  '3',
+  '5',
+  '15',
+  '30',
+  '60',
+  '120',
+  '240',
+  '1D',
+  '1W',
+  '1M',
+]);
+
+const INTERVAL_GROUPS: { label: string; items: { value: TerminalInterval; short: string; name: string }[] }[] = [
+  {
+    label: 'Minutes',
+    items: [
+      { value: '1', short: '1m', name: '1 minute' },
+      { value: '3', short: '3m', name: '3 minutes' },
+      { value: '5', short: '5m', name: '5 minutes' },
+      { value: '15', short: '15m', name: '15 minutes' },
+      { value: '30', short: '30m', name: '30 minutes' },
+    ],
+  },
+  {
+    label: 'Hours',
+    items: [
+      { value: '60', short: '1h', name: '1 hour' },
+      { value: '120', short: '2h', name: '2 hours' },
+      { value: '240', short: '4h', name: '4 hours' },
+    ],
+  },
+  {
+    label: 'Higher',
+    items: [
+      { value: '1D', short: 'D', name: '1 day' },
+      { value: '1W', short: 'W', name: '1 week' },
+      { value: '1M', short: 'M', name: '1 month' },
+    ],
+  },
+];
+
+const ALL_INTERVALS = INTERVAL_GROUPS.flatMap((g) => g.items);
+
+function getIntervalShort(val: string): string {
+  const norm = val === 'D' ? '1D' : val === 'W' ? '1W' : val === 'M' ? '1M' : val;
+  return ALL_INTERVALS.find((i) => i.value === norm)?.short ?? norm;
+}
+
+const CHART_TYPES: { id: number; label: string; short: string }[] = [
+  { id: 1, label: 'Candles', short: 'Candles' },
+  { id: 0, label: 'Bars', short: 'Bars' },
+  { id: 9, label: 'Hollow candles', short: 'Hollow' },
+  { id: 8, label: 'Heikin Ashi', short: 'HA' },
+  { id: 2, label: 'Line', short: 'Line' },
+  { id: 3, label: 'Area', short: 'Area' },
+  { id: 10, label: 'Baseline', short: 'Base' },
+];
+
 const DEFAULT_TERMINAL_CONTROLS: TerminalControls = {
   ordersEnabled: true,
   ordersOffMessage: '',
@@ -100,13 +191,12 @@ const DEFAULT_TERMINAL_CONTROLS: TerminalControls = {
   maxLotsPerOrder: null,
 };
 
-const DEFAULT_TABS = ['XAUUSD', 'BTCUSD', 'EURUSD', 'US500'] as const;
 const DEFAULT_FAVORITES = ['XAUUSD', 'BTCUSD', 'EURUSD', 'GBPUSD', 'ETHUSD', 'US500'] as const;
-const DEFAULT_PANES: ChartPane[] = [
-  { id: 'pane-0', symbol: 'XAUUSD', interval: '15' },
-  { id: 'pane-1', symbol: 'BTCUSD', interval: '15' },
-  { id: 'pane-2', symbol: 'EURUSD', interval: '60' },
-  { id: 'pane-3', symbol: 'US500', interval: '15' },
+const DEFAULT_PANES: TerminalPane[] = [
+  { id: 'pane-0', symbol: 'XAUUSD', interval: '15', chartType: 1 },
+  { id: 'pane-1', symbol: 'BTCUSD', interval: '15', chartType: 1 },
+  { id: 'pane-2', symbol: 'EURUSD', interval: '60', chartType: 1 },
+  { id: 'pane-3', symbol: 'US500', interval: '15', chartType: 1 },
 ];
 
 const POPULAR_SYMBOLS = new Set([
@@ -122,131 +212,40 @@ const POPULAR_SYMBOLS = new Set([
   'NVDA',
 ]);
 
-const INSTRUMENT_CATEGORIES = [
-  { id: 'FAVORITES', label: 'Favorites' },
+const WATCHLIST_CATEGORIES = [
   { id: 'POPULAR', label: 'Popular' },
-  { id: 'FOREX', label: 'Forex' },
-  { id: 'METALS', label: 'Metals' },
-  { id: 'CRYPTO', label: 'Crypto' },
-  { id: 'INDICES', label: 'Indices' },
-  { id: 'STOCKS', label: 'Stocks' },
-  { id: 'ENERGIES', label: 'Energies' },
-] as const;
-
-const MODAL_CATEGORIES = [
   { id: 'ALL', label: 'All' },
-  { id: 'FAVORITES', label: 'Favorites' },
+  { id: 'FAVORITES', label: 'Fav' },
   { id: 'FOREX', label: 'Forex' },
   { id: 'METALS', label: 'Metals' },
   { id: 'CRYPTO', label: 'Crypto' },
   { id: 'INDICES', label: 'Indices' },
   { id: 'STOCKS', label: 'Stocks' },
-  { id: 'ENERGIES', label: 'Energies' },
+  { id: 'ENERGIES', label: 'Oil' },
 ] as const;
 
-const CHART_TIMEFRAMES: { label: string; value: ChartInterval }[] = [
-  { label: '1m', value: '1' },
-  { label: '5m', value: '5' },
-  { label: '15m', value: '15' },
-  { label: '1H', value: '60' },
-  { label: '4H', value: '240' },
-  { label: '1D', value: '1D' },
-];
+type WatchlistCatId = (typeof WATCHLIST_CATEGORIES)[number]['id'];
 
 const LOT_PRESETS = ['0.01', '0.05', '0.10', '0.50', '1.00'] as const;
 
-const TABS_STORAGE_KEY = 'goltree-webtrading-tabs';
 const FAVORITES_STORAGE_KEY = 'goltree-webtrading-favorites';
 const SOUND_STORAGE_KEY = 'goltree-webtrading-sound';
-const LAYOUT_STORAGE_KEY = 'goltree_tv_layout_v2';
+const LAYOUT_STORAGE_KEY = 'goltree_tv_layout_v3';
 const ALERTS_STORAGE_KEY = 'goltree_tv_alerts_v1';
 
-type InstrumentCatId = (typeof INSTRUMENT_CATEGORIES)[number]['id'];
-type ModalCatId = (typeof MODAL_CATEGORIES)[number]['id'];
-type MobileTab = 'instruments' | 'chart' | 'trade' | 'portfolio';
-type RightPanelMode = 'ticket' | 'dom' | 'signals' | 'alerts' | 'calc';
+const SIDE_TITLES: Record<SideViewId, string> = {
+  watchlist: 'Watchlist',
+  order: 'Order',
+  dom: 'Depth & Tape',
+  calc: 'Risk Calculator',
+  signals: 'Signals & News',
+  alerts: 'Price Alerts',
+};
 
-function getCategoryStyle(category: string): {
-  bg: string;
-  badgeBg: string;
-  text: string;
-  label: string;
-} {
-  switch (category.toUpperCase()) {
-    case 'CRYPTO':
-      return {
-        bg: 'bg-[#8B78B5]',
-        badgeBg: 'bg-[#8B78B5]/15 text-[#7B66A8] dark:text-[#B4A3DB]',
-        text: 'text-[#8B78B5]',
-        label: 'Crypto',
-      };
-    case 'FOREX':
-      return {
-        bg: 'bg-[#4E6E9A]',
-        badgeBg: 'bg-[#4E6E9A]/15 text-[#425E85] dark:text-[#8AA6CF]',
-        text: 'text-[#4E6E9A]',
-        label: 'Forex',
-      };
-    case 'METALS':
-      return {
-        bg: 'bg-[#9A8050]',
-        badgeBg: 'bg-[#9A8050]/18 text-[#856D41] dark:text-[#C2A773]',
-        text: 'text-[#9A8050]',
-        label: 'Metals',
-      };
-    case 'INDICES':
-      return {
-        bg: 'bg-[#4A7D8C]',
-        badgeBg: 'bg-[#4A7D8C]/15 text-[#3E6B78] dark:text-[#86B5C2]',
-        text: 'text-[#4A7D8C]',
-        label: 'Indices',
-      };
-    case 'STOCKS':
-      return {
-        bg: 'bg-[#10B981]',
-        badgeBg: 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]',
-        text: 'text-[#10B981]',
-        label: 'Stocks',
-      };
-    case 'ENERGIES':
-      return {
-        bg: 'bg-[#C9626A]',
-        badgeBg: 'bg-[#C9626A]/15 text-[#B8545C] dark:text-[#DF828A]',
-        text: 'text-[#C9626A]',
-        label: 'Energies',
-      };
-    default:
-      return {
-        bg: 'bg-[#9A8050]',
-        badgeBg: 'bg-[#9A8050]/15 text-[#9A8050] dark:text-[#C2A773]',
-        text: 'text-[#9A8050]',
-        label: 'Market',
-      };
-  }
-}
-
-function formatSignedUsd(dollars: number): string {
-  const abs = Math.abs(dollars).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${dollars >= 0 ? '+' : '-'}$${abs}`;
-}
-
-function computeSentiment(quote: QuoteItem | null): { buyers: number; sellers: number } {
-  if (!quote) return { buyers: 54, sellers: 46 };
-  let score = 50 + quote.changePct * 7.5;
-  if (
-    quote.high !== null &&
-    quote.low !== null &&
-    quote.high > quote.low &&
-    Number.isFinite(quote.bid)
-  ) {
-    const posInRange = (quote.bid - quote.low) / (quote.high - quote.low);
-    score = score * 0.65 + (25 + posInRange * 50) * 0.35;
-  }
-  const buyers = Math.round(Math.min(84, Math.max(16, score)));
-  return { buyers, sellers: 100 - buyers };
+function ChartTypeIcon({ typeId, className = 'w-4 h-4' }: { typeId: number; className?: string }) {
+  if (typeId === 0) return <BarChart2 className={className} />;
+  if (typeId === 2 || typeId === 3 || typeId === 10) return <Activity className={className} />;
+  return <CandlestickChart className={className} />;
 }
 
 function parseTerminalControls(raw: unknown): TerminalControls {
@@ -373,6 +372,9 @@ function WebTradingInner() {
     urls.isMultiSubdomain ? urls.terminal : '/webtrading'
   )}`;
 
+  // Viewport detection
+  const [isMobile, setIsMobile] = useState(false);
+
   // Auth & Accounts
   const [user, setUser] = useState<PublicUser | null>(null);
   const [accounts, setAccounts] = useState<AccountItem[]>([]);
@@ -386,99 +388,116 @@ function WebTradingInner() {
     DEFAULT_TERMINAL_CONTROLS
   );
 
-  // Market Quotes, Instrument Specs & Time & Sales Tape
+  // Market Quotes, Specs, Tape
   const [quotes, setQuotes] = useState<QuoteItem[]>([]);
   const [instruments, setInstruments] = useState<InstrumentSpec[]>([]);
   const [tickFlashes, setTickFlashes] = useState<Record<string, 'up' | 'down'>>({});
   const [tapePrints, setTapePrints] = useState<TapePrint[]>([]);
-  const [openTabs, setOpenTabs] = useState<string[]>([...DEFAULT_TABS]);
   const [favorites, setFavorites] = useState<string[]>([...DEFAULT_FAVORITES]);
   const [storageHydrated, setStorageHydrated] = useState(false);
 
-  // True Multi-Chart Workspace Layout State
+  // Multi-Chart Workspace Layout State
   const [layoutMode, setLayoutMode] = useState<ChartLayoutMode>('1');
-  const [panes, setPanes] = useState<ChartPane[]>(() =>
+  const [panes, setPanes] = useState<TerminalPane[]>(() =>
     urlSymbol
-      ? [{ id: 'pane-0', symbol: urlSymbol, interval: '15' }, ...DEFAULT_PANES.slice(1)]
+      ? [{ ...DEFAULT_PANES[0], symbol: urlSymbol }, ...DEFAULT_PANES.slice(1)]
       : DEFAULT_PANES
   );
   const [activePaneIndex, setActivePaneIndex] = useState(0);
+  const activePaneIndexRef = useRef(activePaneIndex);
+  activePaneIndexRef.current = activePaneIndex;
+  const undoRedoByPaneRef = useRef<Record<number, { enableUndo: boolean; enableRedo: boolean }>>({});
   const [symbolPickerPaneIdx, setSymbolPickerPaneIdx] = useState<number | null>(null);
+  const [undoRedoState, setUndoRedoState] = useState<{ enableUndo: boolean; enableRedo: boolean }>({
+    enableUndo: false,
+    enableRedo: false,
+  });
+
+  useEffect(() => {
+    setUndoRedoState(
+      undoRedoByPaneRef.current[activePaneIndex] || { enableUndo: false, enableRedo: false }
+    );
+  }, [activePaneIndex]);
 
   const activePane = panes[activePaneIndex] || panes[0];
   const activeSymbol = activePane.symbol;
 
-  // Instruments Panel Filters
-  const [instrumentCat, setInstrumentCat] = useState<InstrumentCatId>('POPULAR');
-  const [searchQuery, setSearchQuery] = useState('');
+  // Imperative TradingView Chart APIs keyed by pane index
+  const chartApisRef = useRef<Record<number, TradingViewChartApi | null>>({});
+
+  // Chrome Panels (MyFundedDesk architecture)
+  const [sideView, setSideView] = useState<SideViewId | null>(null);
+  const [sideWidth, setSideWidth] = useState(320);
+  const [resizingSide, setResizingSide] = useState(false);
+  const [accountMgrOpen, setAccountMgrOpen] = useState(false);
+  const [accountManagerTab, setAccountManagerTab] = useState<AccountManagerTab>('OPEN');
+  const [phoneTab, setPhoneTab] = useState<PhoneTabId>('chart');
+  const [phoneMoreOpen, setPhoneMoreOpen] = useState(false);
+
+  // Watchlist filters
+  const [watchlistCat, setWatchlistCat] = useState<WatchlistCatId>('POPULAR');
+  const [watchlistSearch, setWatchlistSearch] = useState('');
 
   // Orders & Positions
   const [openPositions, setOpenPositions] = useState<OpenPositionItem[]>([]);
   const [pendingOrders, setPendingOrders] = useState<PendingOrderItem[]>([]);
   const [closedPositions, setClosedPositions] = useState<ClosedPositionItem[]>([]);
 
-  // Workspace Panels & Tools
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const [tabletDrawerOpen, setTabletDrawerOpen] = useState(false);
-  const [portfolioOpen, setPortfolioOpen] = useState(true);
-  const [accountManagerTab, setAccountManagerTab] = useState<AccountManagerTab>('OPEN');
-  const [mobileTab, setMobileTab] = useState<MobileTab>('chart');
-  const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('ticket');
+  // Header Popover Menus (fixed-position so overflow-hidden header never clips)
+  const [openMenu, setOpenMenu] = useState<{ id: HeaderMenuId; rect: DOMRect | null }>({
+    id: null,
+    rect: null,
+  });
+
+  // Utilities & Tools
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [scalperOpen, setScalperOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [ticketCalcOpen, setTicketCalcOpen] = useState(false);
+  const [hideBalance, setHideBalance] = useState(false);
+  const [oneClick, setOneClick] = useState(false);
 
-  // Alerts & Live Activity Log
+  // Alerts & Log
   const [priceAlerts, setPriceAlerts] = useState<PriceAlertItem[]>([]);
   const [activityLog, setActivityLog] = useState<ActivityLogItem[]>([]);
 
-  // Calendar & News Data
+  // Calendar & News
   const [calendarEvents, setCalendarEvents] = useState<CalendarEventItem[]>([]);
   const [newsArticles, setNewsArticles] = useState<NewsArticleItem[]>([]);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedLoaded, setFeedLoaded] = useState(false);
 
-  // Modals & Dropdowns
+  // Symbol Search Modal
   const [symbolSearchOpen, setSymbolSearchOpen] = useState(false);
   const [modalSearchQuery, setModalSearchQuery] = useState('');
-  const [modalSearchCat, setModalSearchCat] = useState<ModalCatId>('ALL');
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [modalSearchCat, setModalSearchCat] = useState<string>('ALL');
 
-  // Trading Ticket State
-  const [oneClick, setOneClick] = useState(false);
-  const [hideBalance, setHideBalance] = useState(false);
-  const [orderMode, setOrderMode] = useState<'MARKET' | 'PENDING'>('MARKET');
-  const [pendingKind, setPendingKind] = useState<'LIMIT' | 'STOP'>('LIMIT');
+  // Order Ticket State
+  const [orderTypeTab, setOrderTypeTab] = useState<'MARKET' | 'LIMIT' | 'STOP'>('MARKET');
   const [side, setSide] = useState<Side>('BUY');
   const [volume, setVolume] = useState('0.10');
   const [triggerPrice, setTriggerPrice] = useState('');
-  const [showTpSl, setShowTpSl] = useState(true);
   const [stopLoss, setStopLoss] = useState('');
   const [takeProfit, setTakeProfit] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [closingBulk, setClosingBulk] = useState<'ALL' | 'PROFIT' | 'LOSS' | 'BE' | null>(null);
-  const [orderFeedback, setOrderFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
-    null
-  );
+  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  // Modify Open Position Modal
+  // Edit Position Modal
   const [editingPos, setEditingPos] = useState<OpenPositionItem | null>(null);
   const [editSl, setEditSl] = useState('');
   const [editTp, setEditTp] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Modify Pending Order Modal
+  // Edit Pending Order Modal
   const [editingPending, setEditingPending] = useState<PendingOrderItem | null>(null);
   const [editPendingPrice, setEditPendingPrice] = useState('');
   const [editPendingSl, setEditPendingSl] = useState('');
   const [editPendingTp, setEditPendingTp] = useState('');
   const [savingPendingEdit, setSavingPendingEdit] = useState(false);
 
-  const accountDropdownRef = useRef<HTMLDivElement | null>(null);
-  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+  const sideResizeStartRef = useRef<{ startX: number; startW: number }>({ startX: 0, startW: 320 });
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
   const alertsRef = useRef(priceAlerts);
@@ -486,6 +505,17 @@ function WebTradingInner() {
   const pendingQuotesRef = useRef<QuoteItem[] | null>(null);
   const prevBidsRef = useRef<Record<string, number>>({});
   const flashExpiryRef = useRef<Record<string, { dir: 'up' | 'down'; until: number }>>({});
+
+  // Initial responsive breakpoint defaults (open watchlist on >=1280px, collapsed on tablet/phone)
+  useEffect(() => {
+    const sync = () => setIsMobile(window.innerWidth < 768);
+    sync();
+    if (window.innerWidth >= 1280) {
+      setSideView('watchlist');
+    }
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
 
   const appendLog = useCallback(
     (
@@ -518,7 +548,7 @@ function WebTradingInner() {
       chimeKind?: 'ok' | 'err' | 'close' | 'alert',
       logKind: ActivityLogItem['kind'] = 'ORDER'
     ) => {
-      setOrderFeedback({ kind, text });
+      setToast({ kind, text });
       appendLog(logKind, kind, text);
       if (soundEnabledRef.current) {
         playTradeChime(chimeKind ?? kind);
@@ -527,33 +557,17 @@ function WebTradingInner() {
     [appendLog]
   );
 
-  // Hydrate tabs, favorites, sound, multi-chart layout, and price alerts from localStorage
+  // Hydrate persisted state from localStorage
   useEffect(() => {
     try {
-      const savedTabsRaw = localStorage.getItem(TABS_STORAGE_KEY);
-      let nextTabs: string[] = [...DEFAULT_TABS];
-      if (savedTabsRaw) {
-        const parsed = JSON.parse(savedTabsRaw);
+      const savedFavs = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      if (savedFavs) {
+        const parsed = JSON.parse(savedFavs);
         if (Array.isArray(parsed)) {
-          const cleaned = parsed
-            .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
-            .map((s) => s.trim().toUpperCase());
-          if (cleaned.length > 0) nextTabs = Array.from(new Set(cleaned));
-        }
-      }
-      if (urlSymbol && !nextTabs.includes(urlSymbol)) {
-        nextTabs = [urlSymbol, ...nextTabs];
-      }
-      setOpenTabs(nextTabs);
-
-      const savedFavsRaw = localStorage.getItem(FAVORITES_STORAGE_KEY);
-      if (savedFavsRaw) {
-        const parsedFavs = JSON.parse(savedFavsRaw);
-        if (Array.isArray(parsedFavs)) {
           setFavorites(
             Array.from(
               new Set(
-                parsedFavs
+                parsed
                   .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
                   .map((s) => s.trim().toUpperCase())
               )
@@ -565,11 +579,11 @@ function WebTradingInner() {
       const savedSound = localStorage.getItem(SOUND_STORAGE_KEY);
       if (savedSound === 'false') setSoundEnabled(false);
 
-      const savedLayoutRaw = localStorage.getItem(LAYOUT_STORAGE_KEY);
-      if (savedLayoutRaw) {
-        const parsed = JSON.parse(savedLayoutRaw) as {
+      const savedLayout = localStorage.getItem(LAYOUT_STORAGE_KEY);
+      if (savedLayout) {
+        const parsed = JSON.parse(savedLayout) as {
           layoutMode?: ChartLayoutMode;
-          panes?: ChartPane[];
+          panes?: Partial<TerminalPane>[];
           activePaneIndex?: number;
         };
         if (
@@ -581,15 +595,16 @@ function WebTradingInner() {
           setLayoutMode(parsed.layoutMode);
         }
         if (Array.isArray(parsed.panes) && parsed.panes.length === 4) {
-          const validPanes = parsed.panes.map((p, idx) => ({
+          const validPanes: TerminalPane[] = parsed.panes.map((p, idx) => ({
             id: `pane-${idx}`,
             symbol:
               typeof p?.symbol === 'string' && p.symbol.trim()
                 ? p.symbol.trim().toUpperCase()
                 : DEFAULT_PANES[idx].symbol,
-            interval: (['1', '5', '15', '60', '240', '1D'].includes(p?.interval)
-              ? p.interval
-              : DEFAULT_PANES[idx].interval) as ChartInterval,
+            interval: (VALID_INTERVALS.has(String(p?.interval))
+              ? String(p?.interval)
+              : DEFAULT_PANES[idx].interval) as TerminalInterval,
+            chartType: typeof p?.chartType === 'number' ? p.chartType : 1,
           }));
           if (urlSymbol) {
             validPanes[0] = { ...validPanes[0], symbol: urlSymbol };
@@ -607,12 +622,10 @@ function WebTradingInner() {
         setPanes((prev) => [{ ...prev[0], symbol: urlSymbol }, ...prev.slice(1)]);
       }
 
-      const savedAlertsRaw = localStorage.getItem(ALERTS_STORAGE_KEY);
-      if (savedAlertsRaw) {
-        const parsedAlerts = JSON.parse(savedAlertsRaw);
-        if (Array.isArray(parsedAlerts)) {
-          setPriceAlerts(parsedAlerts);
-        }
+      const savedAlerts = localStorage.getItem(ALERTS_STORAGE_KEY);
+      if (savedAlerts) {
+        const parsed = JSON.parse(savedAlerts);
+        if (Array.isArray(parsed)) setPriceAlerts(parsed);
       }
     } catch {
       /* ignore corrupted storage */
@@ -624,28 +637,15 @@ function WebTradingInner() {
   useEffect(() => {
     if (!storageHydrated) return;
     try {
-      localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(openTabs));
-    } catch {
-      /* ignore */
-    }
-  }, [openTabs, storageHydrated]);
-
-  useEffect(() => {
-    if (!storageHydrated) return;
-    try {
       localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }, [favorites, storageHydrated]);
 
   useEffect(() => {
     if (!storageHydrated) return;
     try {
       localStorage.setItem(SOUND_STORAGE_KEY, String(soundEnabled));
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }, [soundEnabled, storageHydrated]);
 
   useEffect(() => {
@@ -655,21 +655,17 @@ function WebTradingInner() {
         LAYOUT_STORAGE_KEY,
         JSON.stringify({ layoutMode, panes, activePaneIndex })
       );
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }, [layoutMode, panes, activePaneIndex, storageHydrated]);
 
   useEffect(() => {
     if (!storageHydrated) return;
     try {
       localStorage.setItem(ALERTS_STORAGE_KEY, JSON.stringify(priceAlerts));
-    } catch {
-      /* ignore */
-    }
+    } catch {}
   }, [priceAlerts, storageHydrated]);
 
-  // Poll Admin Terminal Controls every 8 seconds
+  // Poll Admin Terminal Controls every 8s
   useEffect(() => {
     let active = true;
     const fetchControls = async () => {
@@ -678,9 +674,7 @@ function WebTradingInner() {
         if (!res.ok) return;
         const json = await res.json();
         if (active) setTerminalControls(parseTerminalControls(json));
-      } catch {
-        /* keep current controls */
-      }
+      } catch {}
     };
     void fetchControls();
     const timer = setInterval(() => void fetchControls(), 8000);
@@ -691,12 +685,12 @@ function WebTradingInner() {
   }, []);
 
   useEffect(() => {
-    if (!terminalControls.pendingOrdersEnabled && orderMode === 'PENDING') {
-      setOrderMode('MARKET');
+    if (!terminalControls.pendingOrdersEnabled && orderTypeTab !== 'MARKET') {
+      setOrderTypeTab('MARKET');
     }
-  }, [terminalControls.pendingOrdersEnabled, orderMode]);
+  }, [terminalControls.pendingOrdersEnabled, orderTypeTab]);
 
-  // Load Economic Calendar & Market News lazily when Signals/Calendar panel opens
+  // Lazily load Calendar & News when Signals drawer opens
   const loadMarketFeeds = useCallback(async () => {
     setFeedLoading(true);
     try {
@@ -717,10 +711,10 @@ function WebTradingInner() {
   }, []);
 
   useEffect(() => {
-    if (rightPanelMode === 'signals' && !feedLoaded && !feedLoading) {
+    if (sideView === 'signals' && !feedLoaded && !feedLoading) {
       void loadMarketFeeds();
     }
-  }, [rightPanelMode, feedLoaded, feedLoading, loadMarketFeeds]);
+  }, [sideView, feedLoaded, feedLoading, loadMarketFeeds]);
 
   const quoteMap = useMemo(() => {
     const map = new Map<string, QuoteItem>();
@@ -741,7 +735,7 @@ function WebTradingInner() {
 
   const accountType: AccountType = selectedAccount?.type || 'STANDARD';
 
-  // Live client-side Mark-to-Market P&L on every 300ms quote flush
+  // Live client-side Mark-to-Market P&L
   const liveOpenPositions = useMemo(() => {
     if (!openPositions.length) return openPositions;
     return openPositions.map((pos) => {
@@ -758,11 +752,7 @@ function WebTradingInner() {
       const plQuote = diff * pos.volume * effContractSize;
       const plUsd = convertToUsdClient(plQuote, quoteCurrency, quoteMap);
       const profitCents = plUsd !== null ? Math.round(plUsd * 100) : pos.profitCents;
-      return {
-        ...pos,
-        currentPrice,
-        profitCents,
-      };
+      return { ...pos, currentPrice, profitCents };
     });
   }, [openPositions, quoteMap, instrumentMap, accountType]);
 
@@ -771,13 +761,19 @@ function WebTradingInner() {
     [quoteMap, activeSymbol, quotes]
   );
 
-  const activeSentiment = useMemo(() => computeSentiment(activeQuote), [activeQuote]);
+  // Sync browser tab title with live quote (matches MFD updateTitle())
+  useEffect(() => {
+    if (!activeQuote) return;
+    const arrow = activeQuote.changePct >= 0 ? '▲' : '▼';
+    document.title = `${activeQuote.symbol} ${activeQuote.bid.toFixed(
+      activeQuote.digits
+    )} ${arrow} ${activeQuote.changePct >= 0 ? '+' : ''}${activeQuote.changePct.toFixed(
+      2
+    )}% — Goltree`;
+  }, [activeQuote]);
 
-  const effectiveOrderType: 'MARKET' | 'LIMIT' | 'STOP' =
-    orderMode === 'MARKET' ? 'MARKET' : pendingKind;
-
-  const filteredInstruments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const filteredWatchlist = useMemo(() => {
+    const q = watchlistSearch.trim().toLowerCase();
     return quotes.filter((item) => {
       if (q) {
         return (
@@ -786,11 +782,12 @@ function WebTradingInner() {
           item.category.toLowerCase().includes(q)
         );
       }
-      if (instrumentCat === 'FAVORITES') return favorites.includes(item.symbol);
-      if (instrumentCat === 'POPULAR') return POPULAR_SYMBOLS.has(item.symbol);
-      return item.category.toUpperCase() === instrumentCat;
+      if (watchlistCat === 'ALL') return true;
+      if (watchlistCat === 'FAVORITES') return favorites.includes(item.symbol);
+      if (watchlistCat === 'POPULAR') return POPULAR_SYMBOLS.has(item.symbol);
+      return item.category.toUpperCase() === watchlistCat;
     });
-  }, [quotes, instrumentCat, searchQuery, favorites]);
+  }, [quotes, watchlistCat, watchlistSearch, favorites]);
 
   const modalFilteredQuotes = useMemo(() => {
     const q = modalSearchQuery.trim().toLowerCase();
@@ -807,7 +804,7 @@ function WebTradingInner() {
     });
   }, [quotes, modalSearchCat, modalSearchQuery, favorites]);
 
-  // Pre-trade Calculations
+  // Pre-trade calculations
   const maxAllowedLots = terminalControls.maxLotsPerOrder ?? 100;
   const parsedVol = Math.max(0.01, Number(volume) || 0.01);
   const estContractSize = useMemo(() => {
@@ -828,20 +825,26 @@ function WebTradingInner() {
 
   const estPrice = useMemo(() => {
     if (!activeQuote) return 0;
-    if (orderMode === 'PENDING' && Number(triggerPrice) > 0) return Number(triggerPrice);
+    if (orderTypeTab !== 'MARKET' && Number(triggerPrice) > 0) return Number(triggerPrice);
     return side === 'BUY' ? activeQuote.ask : activeQuote.bid;
-  }, [activeQuote, orderMode, triggerPrice, side]);
-
-  const estNotionalUsd = useMemo(() => {
-    if (!estPrice) return 0;
-    return parsedVol * estContractSize * estPrice;
-  }, [parsedVol, estContractSize, estPrice]);
+  }, [activeQuote, orderTypeTab, triggerPrice, side]);
 
   const estMarginCents = useMemo(() => {
     if (!selectedAccount || !estPrice) return 0;
     const lev = selectedAccount.leverage || 500;
     return Math.ceil(((parsedVol * estContractSize * estPrice) / lev) * 100);
   }, [selectedAccount, estPrice, parsedVol, estContractSize]);
+
+  const pipSize = activeQuote
+    ? getPipSize(activeQuote.symbol, activeQuote.digits, activeQuote.category)
+    : 0.0001;
+  const spreadPips = activeQuote ? activeQuote.spread / pipSize : 0;
+
+  const estPipValueUsd = useMemo(() => {
+    if (!activeQuote) return 0;
+    const raw = pipSize * estContractSize * parsedVol;
+    return convertToUsdClient(raw, activeQuoteCurrency, quoteMap) ?? raw;
+  }, [activeQuote, pipSize, estContractSize, parsedVol, activeQuoteCurrency, quoteMap]);
 
   const estCommissionCents = useMemo(() => {
     const spec = ACCOUNT_TYPES[accountType] || ACCOUNT_TYPES.STANDARD;
@@ -850,11 +853,7 @@ function WebTradingInner() {
 
   const tpSlProjections = useMemo(() => {
     if (!estPrice) {
-      return {
-        tpUsd: null as number | null,
-        slUsd: null as number | null,
-        rr: null as string | null,
-      };
+      return { tpUsd: null as number | null, slUsd: null as number | null, rr: null as string | null };
     }
     const tpNum = Number(takeProfit);
     const slNum = Number(stopLoss);
@@ -881,30 +880,19 @@ function WebTradingInner() {
     if (tpUsd !== null && slUsd !== null && tpUsd > 0 && slUsd < 0) {
       rr = (tpUsd / Math.abs(slUsd)).toFixed(2);
     }
-
     return { tpUsd, slUsd, rr };
-  }, [
-    estPrice,
-    takeProfit,
-    stopLoss,
-    side,
-    parsedVol,
-    estContractSize,
-    activeQuoteCurrency,
-    quoteMap,
-  ]);
+  }, [estPrice, takeProfit, stopLoss, side, parsedVol, estContractSize, activeQuoteCurrency, quoteMap]);
 
   const activeSymbolPositions = useMemo(
     () => liveOpenPositions.filter((p) => p.symbol === activeSymbol),
     [liveOpenPositions, activeSymbol]
   );
-
   const activeAlertsCount = useMemo(
     () => priceAlerts.filter((a) => !a.triggeredAt).length,
     [priceAlerts]
   );
 
-  // Load current user (/api/auth/me)
+  // Load current user
   useEffect(() => {
     let active = true;
     apiFetch<{ user: PublicUser | null }>('/api/auth/me')
@@ -919,7 +907,7 @@ function WebTradingInner() {
     };
   }, []);
 
-  // Load accounts and orders
+  // Load accounts & orders
   const loadAccountAndOrders = useCallback(
     async (accId?: string) => {
       try {
@@ -959,7 +947,6 @@ function WebTradingInner() {
     void loadAccountAndOrders();
   }, [loadAccountAndOrders]);
 
-  // Reconcile accounts & orders with server every 5s
   useEffect(() => {
     if (!selectedAccountId) return;
     if (ordersAccountId && ordersAccountId !== selectedAccountId) {
@@ -969,7 +956,7 @@ function WebTradingInner() {
     return () => clearInterval(t);
   }, [selectedAccountId, ordersAccountId, loadAccountAndOrders]);
 
-  // Initial quotes & instrument specs snapshot + 300ms batched SSE stream + Live Alerts + Live Tape
+  // 300ms batched SSE quote stream + fallback quotes fetch + price alerts + live tape
   useEffect(() => {
     let cancelled = false;
     pendingQuotesRef.current = null;
@@ -988,9 +975,7 @@ function WebTradingInner() {
           setQuotes(data.quotes);
         }
       })
-      .catch(() => {
-        /* SSE will populate */
-      });
+      .catch(() => {});
 
     const es = new EventSource(`/api/market/stream?accountType=${encodeURIComponent(accountType)}`);
     es.onmessage = (evt) => {
@@ -999,9 +984,7 @@ function WebTradingInner() {
         if (data.quotes?.length) {
           pendingQuotesRef.current = data.quotes;
         }
-      } catch {
-        /* ignore malformed tick */
-      }
+      } catch {}
     };
 
     const flushTimer = setInterval(() => {
@@ -1020,21 +1003,15 @@ function WebTradingInner() {
           const prev = prevBidsRef.current[q.symbol];
           if (prev !== undefined && q.bid !== prev) {
             const dir = q.bid > prev ? 'up' : 'down';
-            flashExpiryRef.current[q.symbol] = {
-              dir,
-              until: now + 480,
-            };
+            flashExpiryRef.current[q.symbol] = { dir, until: now + 480 };
             flashDirty = true;
 
             if (newPrints.length < 4) {
-              const syntheticLots = Number(
-                (0.05 + (Math.abs(Math.sin(q.bid * 13.7 + now * 0.001)) * 2.4)).toFixed(2)
-              );
               newPrints.push({
                 id: `${now}-${q.symbol}-${newPrints.length}`,
                 symbol: q.symbol,
                 price: dir === 'up' ? q.ask : q.bid,
-                size: syntheticLots,
+                size: Number((0.05 + Math.abs(Math.sin(q.bid * 13.7 + now * 0.001)) * 2.4).toFixed(2)),
                 side: dir === 'up' ? 'BUY' : 'SELL',
                 timeStr,
               });
@@ -1048,7 +1025,6 @@ function WebTradingInner() {
           setTapePrints((prev) => [...newPrints, ...prev].slice(0, 80));
         }
 
-        // Evaluate Active Price Alerts on every 300ms quote flush
         const currentAlerts = alertsRef.current;
         if (currentAlerts.length > 0) {
           const hitIds: string[] = [];
@@ -1081,16 +1057,13 @@ function WebTradingInner() {
 
       const nextFlashes: Record<string, 'up' | 'down'> = {};
       for (const [sym, entry] of Object.entries(flashExpiryRef.current)) {
-        if (entry.until > now) {
-          nextFlashes[sym] = entry.dir;
-        } else {
+        if (entry.until > now) nextFlashes[sym] = entry.dir;
+        else {
           delete flashExpiryRef.current[sym];
           flashDirty = true;
         }
       }
-      if (flashDirty) {
-        setTickFlashes(nextFlashes);
-      }
+      if (flashDirty) setTickFlashes(nextFlashes);
     }, 300);
 
     return () => {
@@ -1100,12 +1073,12 @@ function WebTradingInner() {
     };
   }, [accountType, notifyUser]);
 
-  // Auto-dismiss feedback toast
+  // Toast auto-dismiss
   useEffect(() => {
-    if (!orderFeedback) return;
-    const t = setTimeout(() => setOrderFeedback(null), 4200);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
-  }, [orderFeedback]);
+  }, [toast]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -1116,14 +1089,9 @@ function WebTradingInner() {
 
   const toggleFullscreen = useCallback(async () => {
     try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      /* ignore */
-    }
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch {}
   }, []);
 
   const changeLayoutMode = useCallback(
@@ -1132,33 +1100,32 @@ function WebTradingInner() {
       if (next === '2-v' || next === '2-h') {
         setActivePaneIndex((prev) => (prev > 1 ? 0 : prev));
       }
-      appendLog('SYSTEM', 'info', `Workspace layout switched to ${next.toUpperCase()}`);
+      appendLog('SYSTEM', 'info', `Layout switched to ${next.toUpperCase()}`);
     },
     [appendLog]
   );
 
-  // Outside click & Pro Keyboard Shortcuts (`P`, `Shift+F`, `1-4`, `B`/`S`, `?`, `Esc`)
+  const toggleMenu = (id: HeaderMenuId, e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    setOpenMenu((prev) => (prev.id === id ? { id: null, rect: null } : { id, rect }));
+  };
+
+  const closeMenu = useCallback(() => setOpenMenu({ id: null, rect: null }), []);
+
+  // Keyboard shortcuts (`P`, `Shift+F`, `1-4`, `B`, `S`, `?`, `Esc`)
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (accountDropdownRef.current && !accountDropdownRef.current.contains(e.target as Node)) {
-        setAccountMenuOpen(false);
-      }
-      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
-        setMobileMenuOpen(false);
-      }
-    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setAccountMenuOpen(false);
-        setMobileMenuOpen(false);
-        setTabletDrawerOpen(false);
+        closeMenu();
+        setPhoneMoreOpen(false);
         setShortcutsOpen(false);
         setSymbolSearchOpen(false);
         setEditingPos(null);
         setEditingPending(null);
+        setScalperOpen(false);
         return;
       }
-
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (
@@ -1172,7 +1139,6 @@ function WebTradingInner() {
       ) {
         return;
       }
-
       if (e.key === '?') {
         e.preventDefault();
         setShortcutsOpen((v) => !v);
@@ -1192,70 +1158,76 @@ function WebTradingInner() {
         changeLayoutMode('4');
       } else if (e.key === 'b' || e.key === 'B') {
         setSide('BUY');
-        setRightPanelMode('ticket');
+        setSideView('order');
       } else if (e.key === 's' || e.key === 'S') {
         setSide('SELL');
-        setRightPanelMode('ticket');
+        setSideView('order');
       }
     };
-    document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [toggleFullscreen, changeLayoutMode]);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [closeMenu, toggleFullscreen, changeLayoutMode]);
 
-  // Select Symbol -> updates active pane (or specific pane index) & open tabs
+  // Drag-resize right drawer width on desktop
+  const handleSideResizeDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    sideResizeStartRef.current = { startX: e.clientX, startW: sideWidth };
+    setResizingSide(true);
+  };
+  const handleSideResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!resizingSide) return;
+    const dx = sideResizeStartRef.current.startX - e.clientX;
+    setSideWidth(Math.max(268, Math.min(460, sideResizeStartRef.current.startW + dx)));
+  };
+  const handleSideResizeUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!resizingSide) return;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    setResizingSide(false);
+  };
+
+  // Pane selection & updates
+  const getActiveApi = useCallback(
+    () => chartApisRef.current[activePaneIndex] ?? null,
+    [activePaneIndex]
+  );
+
   const selectSymbolForPane = useCallback(
     (sym: string, targetPaneIdx?: number) => {
       const upper = sym.toUpperCase();
       const idx = targetPaneIdx ?? activePaneIndex;
-      setOpenTabs((prev) => (prev.includes(upper) ? prev : [...prev, upper]));
-      setPanes((prev) =>
-        prev.map((p, i) => (i === idx ? { ...p, symbol: upper } : p))
-      );
-      if (targetPaneIdx !== undefined) {
-        setActivePaneIndex(targetPaneIdx);
-      }
+      setPanes((prev) => prev.map((p, i) => (i === idx ? { ...p, symbol: upper } : p)));
+      if (targetPaneIdx !== undefined) setActivePaneIndex(targetPaneIdx);
       setTriggerPrice('');
       setStopLoss('');
       setTakeProfit('');
       setSymbolSearchOpen(false);
       setSymbolPickerPaneIdx(null);
-      setTabletDrawerOpen(false);
-      setMobileTab((prev) => (prev === 'instruments' ? 'chart' : prev));
-    },
-    [activePaneIndex]
-  );
-
-  const selectSymbol = useCallback(
-    (sym: string) => selectSymbolForPane(sym, symbolPickerPaneIdx ?? activePaneIndex),
-    [selectSymbolForPane, symbolPickerPaneIdx, activePaneIndex]
-  );
-
-  const updatePaneInterval = useCallback((paneIdx: number, interval: ChartInterval) => {
-    setPanes((prev) => prev.map((p, i) => (i === paneIdx ? { ...p, interval } : p)));
-  }, []);
-
-  const closeTab = (sym: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenTabs((prev) => {
-      if (prev.length <= 1) return prev;
-      const idx = prev.indexOf(sym);
-      const next = prev.filter((t) => t !== sym);
-      if (activeSymbol === sym) {
-        const fallback = next[Math.min(idx, next.length - 1)] || next[0];
-        setPanes((pList) =>
-          pList.map((p, i) => (i === activePaneIndex ? { ...p, symbol: fallback } : p))
-        );
-        setTriggerPrice('');
-        setStopLoss('');
-        setTakeProfit('');
+      if (isMobile) {
+        setPhoneTab((prev) => (prev === 'watchlist' ? 'chart' : prev));
+        setSideView((prev) => (prev === 'watchlist' ? null : prev));
       }
-      return next;
-    });
-  };
+    },
+    [activePaneIndex, isMobile]
+  );
+
+  const setActiveInterval = useCallback(
+    (next: TerminalInterval) => {
+      setPanes((prev) => prev.map((p, i) => (i === activePaneIndex ? { ...p, interval: next } : p)));
+      getActiveApi()?.setResolution(next);
+    },
+    [activePaneIndex, getActiveApi]
+  );
+
+  const setActiveChartType = useCallback(
+    (next: number) => {
+      setPanes((prev) => prev.map((p, i) => (i === activePaneIndex ? { ...p, chartType: next } : p)));
+      getActiveApi()?.setChartType(next);
+    },
+    [activePaneIndex, getActiveApi]
+  );
 
   const toggleFavorite = (sym: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -1264,12 +1236,39 @@ function WebTradingInner() {
     );
   };
 
+  const openSideView = useCallback((view: SideViewId) => {
+    setSideView((prev) => (prev === view ? null : view));
+    if (isMobile) {
+      if (view === 'watchlist') setPhoneTab('watchlist');
+      else if (view === 'order') setPhoneTab('order');
+      else setPhoneTab('chart');
+    }
+  }, [isMobile]);
+
+  const handlePhoneTab = (tab: PhoneTabId) => {
+    setPhoneMoreOpen(false);
+    if (tab === 'more') {
+      setPhoneMoreOpen((v) => !v);
+      return;
+    }
+    setPhoneTab(tab);
+    if (tab === 'chart') {
+      setSideView(null);
+    } else if (tab === 'watchlist') {
+      setSideView('watchlist');
+    } else if (tab === 'order') {
+      setSideView('order');
+    } else if (tab === 'positions') {
+      setSideView(null);
+    }
+  };
+
   const isSideDisabled = (checkSide: Side) =>
     !terminalControls.ordersEnabled ||
     (checkSide === 'BUY' && !terminalControls.buyEnabled) ||
     (checkSide === 'SELL' && !terminalControls.sellEnabled);
 
-  // Core Order Execution (used by Ticket, One-Click, and ScalperPad)
+  // Order Execution
   const executeCustomOrder = useCallback(
     async (params: {
       symbol: string;
@@ -1304,7 +1303,6 @@ function WebTradingInner() {
         return false;
       }
       setSubmitting(true);
-      setOrderFeedback(null);
       try {
         if (!Number.isFinite(params.volume) || params.volume <= 0) {
           throw new Error('Enter a valid lot volume.');
@@ -1337,7 +1335,7 @@ function WebTradingInner() {
         });
         notifyUser(
           'ok',
-          `${params.side} ${params.volume.toFixed(2)} ${params.symbol} (${params.orderType}) executed.`,
+          `${params.side} ${params.volume.toFixed(2)} ${params.symbol} (${params.orderType}) filled.`,
           'ok',
           'ORDER'
         );
@@ -1353,36 +1351,21 @@ function WebTradingInner() {
     [terminalControls, selectedAccount, notifyUser, loadAccountAndOrders]
   );
 
-  const executeOrder = async (
-    execSide: Side,
-    execType: 'MARKET' | 'LIMIT' | 'STOP' = effectiveOrderType
-  ) => {
-    await executeCustomOrder({
-      symbol: activeSymbol,
-      side: execSide,
-      volume: Number(volume),
-      orderType: execType,
-      price: execType !== 'MARKET' ? Number(triggerPrice) : undefined,
-      stopLoss: stopLoss ? Number(stopLoss) : null,
-      takeProfit: takeProfit ? Number(takeProfit) : null,
-    });
-  };
-
-  const handlePriceCardClick = (execSide: Side) => {
+  const handleQuickPillTrade = (execSide: Side) => {
     setSide(execSide);
-    if (oneClick && !isSideDisabled(execSide)) {
-      void executeOrder(execSide, 'MARKET');
-    }
-  };
-
-  const handleMobileFloatingTrade = (execSide: Side) => {
-    setSide(execSide);
-    if (oneClick) {
-      void executeOrder(execSide, 'MARKET');
+    if (oneClick && !isSideDisabled(execSide) && !authRequired && selectedAccount) {
+      void executeCustomOrder({
+        symbol: activeSymbol,
+        side: execSide,
+        volume: parsedVol,
+        orderType: 'MARKET',
+        stopLoss: null,
+        takeProfit: null,
+      });
     } else {
-      setOrderMode('MARKET');
-      setRightPanelMode('ticket');
-      setMobileTab('trade');
+      setOrderTypeTab('MARKET');
+      setSideView('order');
+      if (isMobile) setPhoneTab('order');
     }
   };
 
@@ -1409,14 +1392,11 @@ function WebTradingInner() {
       try {
         await apiFetch(`/api/trading/positions/${pos.id}`, {
           method: 'PATCH',
-          body: JSON.stringify({
-            stopLoss: pos.openPrice,
-            takeProfit: pos.takeProfit,
-          }),
+          body: JSON.stringify({ stopLoss: pos.openPrice, takeProfit: pos.takeProfit }),
         });
         notifyUser(
           'ok',
-          `#${pos.ticket} (${pos.symbol}) SL moved to Break-Even (${pos.openPrice.toFixed(pos.digits)}).`,
+          `#${pos.ticket} SL moved to Break-Even (${pos.openPrice.toFixed(pos.digits)}).`,
           'ok',
           'MODIFY'
         );
@@ -1451,20 +1431,10 @@ function WebTradingInner() {
             takeProfit: pos.takeProfit,
           }),
         });
-        notifyUser(
-          'ok',
-          `50% partial close on ${pos.symbol}: ${keepVol.toFixed(2)} lots kept open.`,
-          'close',
-          'CLOSE'
-        );
+        notifyUser('ok', `50% partial close on ${pos.symbol}: ${keepVol.toFixed(2)} kept.`, 'close', 'CLOSE');
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
-        notifyUser(
-          'err',
-          err instanceof Error ? err.message : 'Partial close failed.',
-          'err',
-          'CLOSE'
-        );
+        notifyUser('err', err instanceof Error ? err.message : 'Partial close failed.', 'err', 'CLOSE');
       }
     },
     [selectedAccount, loadAccountAndOrders, notifyUser, selectedAccountId]
@@ -1490,24 +1460,18 @@ function WebTradingInner() {
         });
         notifyUser(
           'ok',
-          `Reversed ${pos.symbol} -> ${oppositeSide} ${pos.volume.toFixed(2)} lots.`,
+          `Reversed ${pos.symbol} → ${oppositeSide} ${pos.volume.toFixed(2)}.`,
           'ok',
           'ORDER'
         );
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
-        notifyUser(
-          'err',
-          err instanceof Error ? err.message : 'Reverse failed.',
-          'err',
-          'ORDER'
-        );
+        notifyUser('err', err instanceof Error ? err.message : 'Reverse failed.', 'err', 'ORDER');
       }
     },
     [selectedAccount, loadAccountAndOrders, notifyUser, selectedAccountId]
   );
 
-  // ScalperPad Active Symbol Pro Controls
   const handleBreakEvenSymbol = useCallback(async () => {
     const winners = activeSymbolPositions.filter((p) => p.profitCents > 0);
     if (!winners.length) return;
@@ -1519,40 +1483,32 @@ function WebTradingInner() {
         })
       )
     );
-    notifyUser(
-      'ok',
-      `Moved ${winners.length} winning ${activeSymbol} trade(s) to Break-Even.`,
-      'ok',
-      'MODIFY'
-    );
+    notifyUser('ok', `Moved ${winners.length} ${activeSymbol} winner(s) to BE.`, 'ok', 'MODIFY');
     await loadAccountAndOrders(selectedAccountId);
   }, [activeSymbolPositions, activeSymbol, notifyUser, loadAccountAndOrders, selectedAccountId]);
 
   const handleFlattenSymbol = useCallback(async () => {
     if (!activeSymbolPositions.length) return;
     await Promise.allSettled(
-      activeSymbolPositions.map((p) => apiFetch(`/api/trading/positions/${p.id}`, { method: 'DELETE' }))
+      activeSymbolPositions.map((p) =>
+        apiFetch(`/api/trading/positions/${p.id}`, { method: 'DELETE' })
+      )
     );
-    notifyUser(
-      'ok',
-      `Flattened ${activeSymbolPositions.length} open ${activeSymbol} position(s).`,
-      'close',
-      'CLOSE'
-    );
+    notifyUser('ok', `Flattened ${activeSymbolPositions.length} ${activeSymbol} position(s).`, 'close', 'CLOSE');
     await loadAccountAndOrders(selectedAccountId);
   }, [activeSymbolPositions, activeSymbol, notifyUser, loadAccountAndOrders, selectedAccountId]);
 
   const handleReverseSymbol = useCallback(async () => {
     if (!selectedAccount || !activeSymbolPositions.length) return;
     let net = 0;
-    for (const p of activeSymbolPositions) {
-      net += p.side === 'BUY' ? p.volume : -p.volume;
-    }
+    for (const p of activeSymbolPositions) net += p.side === 'BUY' ? p.volume : -p.volume;
     const absNet = Number(Math.abs(net).toFixed(2));
     if (absNet < 0.01) return;
     const nextSide: Side = net > 0 ? 'SELL' : 'BUY';
     await Promise.allSettled(
-      activeSymbolPositions.map((p) => apiFetch(`/api/trading/positions/${p.id}`, { method: 'DELETE' }))
+      activeSymbolPositions.map((p) =>
+        apiFetch(`/api/trading/positions/${p.id}`, { method: 'DELETE' })
+      )
     );
     await executeCustomOrder({
       symbol: activeSymbol,
@@ -1562,13 +1518,7 @@ function WebTradingInner() {
       stopLoss: null,
       takeProfit: null,
     });
-  }, [
-    selectedAccount,
-    activeSymbolPositions,
-    activeSymbol,
-    maxAllowedLots,
-    executeCustomOrder,
-  ]);
+  }, [selectedAccount, activeSymbolPositions, activeSymbol, maxAllowedLots, executeCustomOrder]);
 
   const handleBulkClose = useCallback(
     async (mode: 'ALL' | 'PROFIT' | 'LOSS') => {
@@ -1585,16 +1535,8 @@ function WebTradingInner() {
         await Promise.allSettled(
           targets.map((p) => apiFetch(`/api/trading/positions/${p.id}`, { method: 'DELETE' }))
         );
-        const label = mode === 'PROFIT' ? 'profitable' : mode === 'LOSS' ? 'losing' : '';
-        notifyUser(
-          'ok',
-          `Closed ${targets.length}${label ? ` ${label}` : ''} position${targets.length === 1 ? '' : 's'}.`,
-          'close',
-          'CLOSE'
-        );
+        notifyUser('ok', `Closed ${targets.length} position(s).`, 'close', 'CLOSE');
         await loadAccountAndOrders(selectedAccountId);
-      } catch {
-        notifyUser('err', 'Some positions could not be closed.', 'err', 'CLOSE');
       } finally {
         setClosingBulk(null);
       }
@@ -1616,12 +1558,7 @@ function WebTradingInner() {
           })
         )
       );
-      notifyUser(
-        'ok',
-        `Moved ${winners.length} winning position(s) to Break-Even.`,
-        'ok',
-        'MODIFY'
-      );
+      notifyUser('ok', `Moved ${winners.length} winner(s) to BE.`, 'ok', 'MODIFY');
       await loadAccountAndOrders(selectedAccountId);
     } finally {
       setClosingBulk(null);
@@ -1635,12 +1572,7 @@ function WebTradingInner() {
         notifyUser('ok', 'Pending order cancelled.', 'close', 'CLOSE');
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
-        notifyUser(
-          'err',
-          err instanceof Error ? err.message : 'Could not cancel order.',
-          'err',
-          'CLOSE'
-        );
+        notifyUser('err', err instanceof Error ? err.message : 'Cancel failed.', 'err', 'CLOSE');
       }
     },
     [loadAccountAndOrders, notifyUser, selectedAccountId]
@@ -1662,12 +1594,7 @@ function WebTradingInner() {
       notifyUser('ok', `Updated SL/TP on #${editingPos.ticket}.`, 'ok', 'MODIFY');
       await loadAccountAndOrders(selectedAccountId);
     } catch (err) {
-      notifyUser(
-        'err',
-        err instanceof Error ? err.message : 'Failed to update SL/TP.',
-        'err',
-        'MODIFY'
-      );
+      notifyUser('err', err instanceof Error ? err.message : 'Update failed.', 'err', 'MODIFY');
     } finally {
       setSavingEdit(false);
     }
@@ -1698,20 +1625,10 @@ function WebTradingInner() {
         }),
       });
       setEditingPending(null);
-      notifyUser(
-        'ok',
-        `Modified pending ${editingPending.symbol} order to ${nextPrice}.`,
-        'ok',
-        'MODIFY'
-      );
+      notifyUser('ok', `Updated pending #${editingPending.ticket} @ ${nextPrice}.`, 'ok', 'MODIFY');
       await loadAccountAndOrders(selectedAccountId);
     } catch (err) {
-      notifyUser(
-        'err',
-        err instanceof Error ? err.message : 'Failed to modify pending order.',
-        'err',
-        'MODIFY'
-      );
+      notifyUser('err', err instanceof Error ? err.message : 'Update failed.', 'err', 'MODIFY');
     } finally {
       setSavingPendingEdit(false);
     }
@@ -1719,8 +1636,7 @@ function WebTradingInner() {
 
   const stepVolume = (delta: number) => {
     const raw = Number(((Number(volume) || 0.01) + delta).toFixed(2));
-    const clamped = Math.min(maxAllowedLots, Math.max(0.01, raw));
-    setVolume(clamped.toFixed(2));
+    setVolume(Math.min(maxAllowedLots, Math.max(0.01, raw)).toFixed(2));
   };
 
   const stepPriceField = (
@@ -1737,27 +1653,20 @@ function WebTradingInner() {
         ? parsed
         : fallbackBase || estPrice || 0;
     if (base <= 0) return;
-    const next = Math.max(step, base + direction * step);
-    setter(next.toFixed(digits));
-  };
-
-  const toggleInstrumentsSidebar = () => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 1280) {
-      setDesktopSidebarOpen((prev) => !prev);
-    } else {
-      setTabletDrawerOpen((prev) => !prev);
-    }
+    setter(Math.max(step, base + direction * step).toFixed(digits));
   };
 
   const handleCreateAlert = useCallback(
     (payload: Omit<PriceAlertItem, 'id' | 'createdAt' | 'triggeredAt'>) => {
-      const next: PriceAlertItem = {
-        ...payload,
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        createdAt: Date.now(),
-        triggeredAt: null,
-      };
-      setPriceAlerts((prev) => [next, ...prev]);
+      setPriceAlerts((prev) => [
+        {
+          ...payload,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          createdAt: Date.now(),
+          triggeredAt: null,
+        },
+        ...prev,
+      ]);
       notifyUser(
         'ok',
         `Alert set: ${payload.symbol} ${payload.condition === 'ABOVE' ? '≥' : '≤'} ${payload.targetPrice}`,
@@ -1767,16 +1676,17 @@ function WebTradingInner() {
     },
     [notifyUser]
   );
+  const handleDeleteAlert = useCallback(
+    (id: string) => setPriceAlerts((prev) => prev.filter((a) => a.id !== id)),
+    []
+  );
+  const handleResetAlert = useCallback(
+    (id: string) =>
+      setPriceAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, triggeredAt: null } : a))),
+    []
+  );
 
-  const handleDeleteAlert = useCallback((id: string) => {
-    setPriceAlerts((prev) => prev.filter((a) => a.id !== id));
-  }, []);
-
-  const handleResetAlert = useCallback((id: string) => {
-    setPriceAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, triggeredAt: null } : a)));
-  }, []);
-
-  const activeCatStyle = getCategoryStyle(activeQuote?.category || 'METALS');
+  // Account metrics
   const metrics = selectedAccount?.metrics;
   const hasLiveOrdersSync = Boolean(selectedAccount && ordersAccountId === selectedAccount.id);
   const floatingCents = hasLiveOrdersSync
@@ -1789,7 +1699,7 @@ function WebTradingInner() {
   const freeMarginCents = equityCents - usedMarginCents;
   const marginLevel = usedMarginCents > 0 ? (equityCents / usedMarginCents) * 100 : null;
 
-  // Compute visible panes for current layout
+  // Visible panes
   const visiblePaneEntries = useMemo(() => {
     if (layoutMode === '1') {
       return [{ pane: panes[activePaneIndex] || panes[0], idx: activePaneIndex }];
@@ -1800,6 +1710,7 @@ function WebTradingInner() {
     return panes.slice(0, 4).map((pane, idx) => ({ pane, idx }));
   }, [layoutMode, panes, activePaneIndex]);
 
+  const isMulti = layoutMode !== '1';
   const gridClass =
     layoutMode === '1'
       ? 'grid-cols-1 grid-rows-1'
@@ -1809,1910 +1720,1932 @@ function WebTradingInner() {
           ? 'grid-cols-1 md:grid-rows-2'
           : 'grid-cols-1 md:grid-cols-2 md:grid-rows-2';
 
-  // ===== Left Instruments Panel =====
-  const renderInstrumentsContent = (isDrawerOrMobile = false) => (
-    <div className="flex flex-col h-full min-h-0 bg-[#FAF9F7] dark:bg-[#141418]">
-      <div className="h-10 px-3 border-b border-stone-300/70 dark:border-white/[0.065] flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <List className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
-          <span className="text-xs font-bold uppercase tracking-wider text-stone-800 dark:text-[#F1F0EC]">
-            Watchlist
+  const handleTakeScreenshot = async () => {
+    const ok = await getActiveApi()?.takeScreenshot(activeSymbol);
+    if (ok) notifyUser('ok', `Saved ${activeSymbol} snapshot.`, 'ok', 'SYSTEM');
+    else notifyUser('err', 'Chart not ready for snapshot yet.', 'err', 'SYSTEM');
+  };
+
+  // Day range pointer % for Watchlist detail card
+  const dayRangePct = useMemo(() => {
+    if (!activeQuote || !activeQuote.high || !activeQuote.low || activeQuote.high <= activeQuote.low) {
+      return 50;
+    }
+    return Math.min(100, Math.max(0, ((activeQuote.bid - activeQuote.low) / (activeQuote.high - activeQuote.low)) * 100));
+  }, [activeQuote]);
+
+  // Fixed popover style helper
+  const getPopoverStyle = (rect: DOMRect | null, alignRight = false, minW = 200): React.CSSProperties => {
+    if (!rect || typeof window === 'undefined') return { top: 44, left: 8, minWidth: minW };
+    const top = Math.min(window.innerHeight - 80, rect.bottom + 4);
+    if (alignRight) {
+      return {
+        top,
+        right: Math.max(6, window.innerWidth - rect.right),
+        minWidth: minW,
+        maxWidth: 'calc(100vw - 12px)',
+      };
+    }
+    return {
+      top,
+      left: Math.max(6, Math.min(rect.left, window.innerWidth - minW - 6)),
+      minWidth: minW,
+      maxWidth: 'calc(100vw - 12px)',
+    };
+  };
+
+  // Determine if side drawer is open (on mobile driven by phoneTab/sideView)
+  const drawerOpen = sideView !== null;
+
+  return (
+    <div
+      className="fixed inset-0 h-[100dvh] w-full max-w-full grid grid-cols-[minmax(0,1fr)] grid-rows-[46px_minmax(0,1fr)_calc(56px+env(safe-area-inset-bottom,0px))] md:grid-rows-[40px_minmax(0,1fr)_auto] gap-0 md:gap-[4px] bg-[#E5E3DC] dark:bg-[#23232A] text-[#181715] dark:text-[#E5E3DC] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
+      style={{ '--gt-side-w': `${sideWidth}px` } as React.CSSProperties}
+    >
+      {/* ===== ROW 1: SINGLE SLIM SHARED TOP TOOLBAR (40px desktop / 46px phone, modeled on MFD .hdr) ===== */}
+      <header
+        role="toolbar"
+        aria-label="Chart toolbar"
+        className="flex items-center bg-[#FAF9F7] dark:bg-[#0C0C0E] px-1 md:px-1.5 gap-[2px] min-w-0 overflow-hidden border-b border-[#E5E3DC] dark:border-[#23232A] md:border-b-0 z-30"
+      >
+        {/* Brand */}
+        <Link
+          href={urls.dashboard}
+          title="Goltree dashboard"
+          className="h-[34px] px-1.5 rounded-[4px] inline-flex items-center gap-1.5 shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] transition-colors"
+        >
+          <img
+            src="/images/goltree-logo.png"
+            alt="Goltree"
+            className="w-[22px] h-[22px] object-contain shrink-0"
+          />
+          <span className="hidden xl:inline text-[13.5px] font-bold tracking-tight">
+            Gol<span className="text-[#9A8050] dark:text-[#C2A773]">tree</span>
           </span>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-white/[0.07] text-stone-500 dark:text-[#98968F]">
-            {filteredInstruments.length}
-          </span>
-        </div>
+        </Link>
+
+        <span className="hidden sm:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-1 shrink-0" />
+
+        {/* Symbol Search Pill */}
         <button
           type="button"
           onClick={() => {
-            if (isDrawerOrMobile) {
-              setTabletDrawerOpen(false);
-              setMobileTab('chart');
-            } else {
-              setDesktopSidebarOpen(false);
-            }
+            closeMenu();
+            setSymbolPickerPaneIdx(activePaneIndex);
+            setModalSearchQuery('');
+            setSymbolSearchOpen(true);
           }}
-          className="w-7 h-7 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] flex items-center justify-center text-stone-500 dark:text-[#98968F]"
-          title="Collapse watchlist"
-          aria-label="Collapse watchlist"
+          title="Symbol search"
+          className="h-[34px] px-1.5 sm:px-2 rounded-[4px] inline-flex items-center gap-1.5 min-w-0 shrink hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] font-semibold text-[13px] transition-colors"
         >
-          <X className="w-4 h-4" />
+          <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
+          <span className="truncate max-w-[26vw] sm:max-w-none">{activeSymbol}</span>
+          <ChevronDown className="w-3 h-3 text-[#625F58] dark:text-[#8C8A83] shrink-0" />
         </button>
-      </div>
 
-      <div className="p-2.5 border-b border-stone-300/70 dark:border-white/[0.065] space-y-2 shrink-0">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-stone-400 dark:text-[#98968F] absolute left-2.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search symbol or name..."
-            className="w-full h-9 pl-8 pr-8 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] focus:border-[#9A8050] dark:focus:border-[#C2A773] text-xs text-stone-900 dark:text-[#F1F0EC] placeholder:text-stone-400 dark:placeholder:text-[#706E68] outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-white"
-              aria-label="Clear search"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+        <span className="hidden sm:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-0.5 shrink-0" />
 
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
-          {INSTRUMENT_CATEGORIES.map((cat) => {
-            const active = instrumentCat === cat.id && !searchQuery.trim();
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setInstrumentCat(cat.id);
-                }}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                    : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_64px_64px_26px] gap-1 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-[#7D7B74] border-b border-stone-200/80 dark:border-white/[0.06] shrink-0">
-        <span>Instrument</span>
-        <span className="text-right">Sell</span>
-        <span className="text-right">Buy</span>
-        <span />
-      </div>
-
-      <div className="flex-1 overflow-y-auto divide-y divide-stone-200/70 dark:divide-white/[0.04]">
-        {filteredInstruments.length === 0 ? (
-          <div className="py-10 px-4 text-center text-xs text-stone-500 dark:text-[#98968F]">
-            {instrumentCat === 'FAVORITES'
-              ? 'Star instruments to pin them to Favorites.'
-              : 'No matching instruments found.'}
-          </div>
-        ) : (
-          filteredInstruments.map((q) => {
-            const selected = q.symbol === activeSymbol;
-            const up = q.changePct >= 0;
-            const isFav = favorites.includes(q.symbol);
-            const flash = tickFlashes[q.symbol];
-            const bidClass =
-              flash === 'up'
-                ? 'bg-[#10B981]/14 text-[#059669] dark:text-[#34D399]'
-                : flash === 'down'
-                  ? 'bg-[#E11D48]/14 text-[#BE123C] dark:text-[#FB7185]'
-                  : 'text-[#B8545C] dark:text-[#DF828A]';
-            const askClass =
-              flash === 'up'
-                ? 'bg-[#10B981]/14 text-[#059669] dark:text-[#34D399]'
-                : flash === 'down'
-                  ? 'bg-[#E11D48]/14 text-[#BE123C] dark:text-[#FB7185]'
-                  : 'text-[#059669] dark:text-[#2BD391]';
-            return (
-              <div
-                key={q.symbol}
-                role="button"
-                tabIndex={0}
-                onClick={() => selectSymbolForPane(q.symbol, activePaneIndex)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    selectSymbolForPane(q.symbol, activePaneIndex);
-                  }
-                }}
-                className={`w-full grid grid-cols-[minmax(0,1fr)_64px_64px_26px] gap-1 items-center px-2.5 py-2 min-h-[48px] text-left cursor-pointer transition-colors ${
-                  selected
-                    ? 'bg-[#9A8050]/12 dark:bg-[#C2A773]/14 border-l-2 border-l-[#9A8050] dark:border-l-[#C2A773]'
-                    : 'hover:bg-stone-200/50 dark:hover:bg-white/[0.035]'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <InstrumentIcon symbol={q.symbol} category={q.category} size="sm" />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
-                        {q.symbol}
-                      </span>
-                      {up ? (
-                        <TrendingUp className="w-3 h-3 text-[#10B981] shrink-0" />
-                      ) : (
-                        <TrendingDown className="w-3 h-3 text-[#C9626A] shrink-0" />
-                      )}
-                    </div>
-                    <div className="text-[10px] text-stone-500 dark:text-[#8E8C85] truncate leading-tight">
-                      {q.name}
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  className={`text-right font-mono text-[11px] font-semibold tabular-nums rounded px-1 py-0.5 transition-colors duration-300 ${bidClass}`}
-                >
-                  {q.bid.toFixed(q.digits)}
-                </span>
-
-                <span
-                  className={`text-right font-mono text-[11px] font-semibold tabular-nums rounded px-1 py-0.5 transition-colors duration-300 ${askClass}`}
-                >
-                  {q.ask.toFixed(q.digits)}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={(e) => toggleFavorite(q.symbol, e)}
-                  className="w-6 h-6 rounded flex items-center justify-center text-stone-400 hover:text-[#9A8050] dark:hover:text-[#C2A773]"
-                  title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                  aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                >
-                  <Star
-                    className={`w-3.5 h-3.5 ${
-                      isFav
-                        ? 'fill-[#9A8050] text-[#9A8050] dark:fill-[#C2A773] dark:text-[#C2A773]'
-                        : ''
-                    }`}
-                  />
-                </button>
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* Sentiment Footer */}
-      {activeQuote && (
-        <div className="p-2.5 border-t border-stone-300/70 dark:border-white/[0.065] bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] shrink-0 space-y-1.5">
-          <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-stone-700 dark:text-[#D5D2CA] truncate">
-              {activeQuote.symbol} Sentiment
-            </span>
-            <span
-              className={`font-mono font-bold tabular-nums ${
-                activeQuote.changePct >= 0
-                  ? 'text-[#059669] dark:text-[#2BD391]'
-                  : 'text-[#C9626A]'
-              }`}
-            >
-              {activeQuote.changePct >= 0 ? '+' : ''}
-              {activeQuote.changePct.toFixed(2)}%
-            </span>
-          </div>
-          <div className="h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-stone-300/60 dark:bg-white/[0.08]">
-            <div
-              className="h-full bg-[#E11D48] transition-all duration-500"
-              style={{ width: `${activeSentiment.sellers}%` }}
-            />
-            <div
-              className="h-full bg-[#10B981] transition-all duration-500"
-              style={{ width: `${activeSentiment.buyers}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[10px] font-mono tabular-nums">
-            <span className="text-[#B8545C] dark:text-[#FB7185] font-semibold">
-              {activeSentiment.sellers}% Sell
-            </span>
-            <span className="text-stone-400">
-              Spr {activeQuote.spread.toFixed(activeQuote.digits)}
-            </span>
-            <span className="text-[#059669] dark:text-[#2BD391] font-semibold">
-              {activeSentiment.buyers}% Buy
-            </span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-
-  // ===== Order Ticket Body (with Embedded Risk %/$ Auto-Lot Calculator) =====
-  const renderOrderTicketBody = () => {
-    const buyLocked = isSideDisabled('BUY');
-    const sellLocked = isSideDisabled('SELL');
-    const activeFlash = tickFlashes[activeSymbol];
-    const submitLocked =
-      submitting ||
-      authRequired ||
-      isSideDisabled(side) ||
-      (orderMode === 'PENDING' && !terminalControls.pendingOrdersEnabled);
-
-    return (
-      <div className="p-3 space-y-3 bg-[#FAF9F7] dark:bg-[#141418]">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
-          <div className="flex items-center gap-2 min-w-0">
-            <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="md" />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
-                  {activeSymbol}
-                </span>
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${activeCatStyle.badgeBg}`}
-                >
-                  {activeCatStyle.label}
-                </span>
-              </div>
-              <div className="text-[11px] text-stone-500 dark:text-[#8E8C85] truncate">
-                {activeQuote?.name || 'Market Instrument'}
-              </div>
-            </div>
-          </div>
-          <span className="px-2 py-1 rounded-md bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] text-[10px] font-mono font-semibold text-stone-600 dark:text-[#C2A773] shrink-0 tabular-nums">
-            Spr {activeQuote ? activeQuote.spread.toFixed(activeQuote.digits) : '—'}
-          </span>
-        </div>
-
-        {/* Split Sell / Buy Price Cards */}
-        <div className="space-y-2">
-          <div className="relative grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              disabled={submitting || sellLocked}
-              onClick={() => handlePriceCardClick('SELL')}
-              className={`min-h-[60px] px-3 py-2 rounded-xl border text-left transition-all duration-300 flex flex-col justify-between active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed ${
-                side === 'SELL' || oneClick
-                  ? 'bg-[#E11D48] border-[#E11D48] text-white shadow-sm'
-                  : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] border-stone-300/70 dark:border-white/[0.08] hover:border-[#E11D48]/70'
-              } ${activeFlash === 'down' ? 'ring-1 ring-[#FB7185]/70' : ''}`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
-                    side === 'SELL' || oneClick
-                      ? 'text-white/90'
-                      : 'text-[#BE123C] dark:text-[#FB7185]'
-                  }`}
-                >
-                  Sell
-                  {sellLocked && <Lock className="w-2.5 h-2.5" />}
-                </span>
-                {oneClick && !sellLocked && <Zap className="w-3 h-3 text-white/90 fill-white/80" />}
-              </div>
-              <span
-                className={`text-base font-mono font-bold tabular-nums leading-tight ${
-                  side === 'SELL' || oneClick
-                    ? 'text-white'
-                    : 'text-stone-900 dark:text-[#F1F0EC]'
-                }`}
-              >
-                {activeQuote ? activeQuote.bid.toFixed(activeQuote.digits) : '—'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={submitting || buyLocked}
-              onClick={() => handlePriceCardClick('BUY')}
-              className={`min-h-[60px] px-3 py-2 rounded-xl border text-right transition-all duration-300 flex flex-col justify-between items-end active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed ${
-                side === 'BUY' || oneClick
-                  ? 'bg-[#10B981] border-[#10B981] text-white shadow-sm'
-                  : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] border-stone-300/70 dark:border-white/[0.08] hover:border-[#10B981]/70'
-              } ${activeFlash === 'up' ? 'ring-1 ring-[#34D399]/70' : ''}`}
-            >
-              <div className="flex items-center justify-between w-full">
-                {oneClick && !buyLocked ? (
-                  <Zap className="w-3 h-3 text-white/90 fill-white/80" />
-                ) : (
-                  <span />
-                )}
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
-                    side === 'BUY' || oneClick
-                      ? 'text-white/90'
-                      : 'text-[#059669] dark:text-[#2BD391]'
-                  }`}
-                >
-                  {buyLocked && <Lock className="w-2.5 h-2.5" />}
-                  Buy
-                </span>
-              </div>
-              <span
-                className={`text-base font-mono font-bold tabular-nums leading-tight ${
-                  side === 'BUY' || oneClick
-                    ? 'text-white'
-                    : 'text-stone-900 dark:text-[#F1F0EC]'
-                }`}
-              >
-                {activeQuote ? activeQuote.ask.toFixed(activeQuote.digits) : '—'}
-              </span>
-            </button>
-
-            <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.12] text-[10px] font-mono font-bold text-stone-700 dark:text-[#C2A773] tabular-nums shadow-sm">
-              {activeQuote ? activeQuote.spread.toFixed(activeQuote.digits) : '—'}
-            </div>
-          </div>
-        </div>
-
-        {/* Market vs Pending */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07]">
-          {(['MARKET', 'PENDING'] as const).map((mode) => {
-            const disabledPending = mode === 'PENDING' && !terminalControls.pendingOrdersEnabled;
-            return (
-              <button
-                key={mode}
-                type="button"
-                disabled={disabledPending}
-                onClick={() => setOrderMode(mode)}
-                className={`h-8 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed ${
-                  orderMode === mode
-                    ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                    : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
-                }`}
-              >
-                {disabledPending && <Lock className="w-3 h-3" />}
-                {mode === 'MARKET' ? 'Market' : 'Pending'}
-              </button>
-            );
-          })}
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void executeOrder(side, effectiveOrderType);
-          }}
-          className="space-y-3"
+        {/* Interval Dropdown */}
+        <button
+          type="button"
+          onClick={(e) => toggleMenu('interval', e)}
+          aria-haspopup="menu"
+          title="Interval"
+          className={`h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-[4px] inline-flex items-center justify-center gap-1 text-[13px] font-semibold shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] ${
+            openMenu.id === 'interval' ? 'bg-[#ECEAE4] dark:bg-[#1C1C22]' : ''
+          }`}
         >
-          {orderMode === 'PENDING' && (
-            <div className="space-y-2 p-2.5 rounded-xl bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07]">
-              <div className="grid grid-cols-2 gap-1">
-                {(['LIMIT', 'STOP'] as const).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    onClick={() => setPendingKind(kind)}
-                    className={`h-7 rounded-md text-[11px] font-bold transition-colors ${
-                      pendingKind === kind
-                        ? 'bg-[#FAF9F7] dark:bg-[#1A1A20] text-stone-900 dark:text-[#C2A773] border border-stone-300/80 dark:border-white/[0.1]'
-                        : 'text-stone-500 dark:text-[#8E8C85]'
-                    }`}
-                  >
-                    {kind === 'LIMIT' ? 'Limit Order' : 'Stop Order'}
-                  </button>
-                ))}
-              </div>
+          <span className="tabular-nums">{getIntervalShort(activePane.interval)}</span>
+          <ChevronDown className="hidden sm:block w-3 h-3 text-[#625F58] dark:text-[#8C8A83]" />
+        </button>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-medium text-stone-600 dark:text-[#98968F]">Open price</span>
-                  {activeQuote && (
-                    <button
-                      type="button"
-                      onClick={() => setTriggerPrice(activeQuote.mid.toFixed(activeQuote.digits))}
-                      className="text-[10px] font-semibold text-[#9A8050] dark:text-[#C2A773] hover:underline"
-                    >
-                      Use market
-                    </button>
+        <span className="hidden sm:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-0.5 shrink-0" />
+
+        {/* Chart Type Dropdown */}
+        <button
+          type="button"
+          onClick={(e) => toggleMenu('chartType', e)}
+          aria-haspopup="menu"
+          title="Chart type"
+          className={`h-[34px] min-w-[34px] px-1.5 rounded-[4px] inline-flex items-center justify-center gap-1 shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] ${
+            openMenu.id === 'chartType' ? 'bg-[#ECEAE4] dark:bg-[#1C1C22]' : ''
+          }`}
+        >
+          <ChartTypeIcon typeId={activePane.chartType} className="w-[17px] h-[17px]" />
+          <ChevronDown className="hidden sm:block w-3 h-3 text-[#625F58] dark:text-[#8C8A83]" />
+        </button>
+
+        <span className="hidden sm:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-0.5 shrink-0" />
+
+        {/* fx Indicators */}
+        <button
+          type="button"
+          onClick={() => {
+            closeMenu();
+            getActiveApi()?.openIndicators();
+          }}
+          title="Indicators, metrics & strategies"
+          className="h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-[4px] inline-flex items-center justify-center gap-1 text-[13px] font-medium shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22]"
+        >
+          <span className="font-serif italic font-bold text-[14px] leading-none text-[#9A8050] dark:text-[#C2A773]">
+            fx
+          </span>
+          <span className="hidden xl:inline">Indicators</span>
+        </button>
+
+        <span className="hidden sm:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-0.5 shrink-0" />
+
+        {/* Layout Switcher (1 / 2-H / 2-V / 4) */}
+        <button
+          type="button"
+          onClick={(e) => toggleMenu('layout', e)}
+          aria-haspopup="menu"
+          title="Select chart layout"
+          className={`hidden sm:inline-flex h-[34px] px-2 rounded-[4px] items-center gap-1 shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] ${
+            openMenu.id === 'layout' || isMulti
+              ? 'text-[#9A8050] dark:text-[#C2A773]'
+              : ''
+          }`}
+        >
+          {layoutMode === '1' && <Square className="w-4 h-4" />}
+          {layoutMode === '2-v' && <Columns2 className="w-4 h-4" />}
+          {layoutMode === '2-h' && <Rows2 className="w-4 h-4" />}
+          {layoutMode === '4' && <Grid2x2 className="w-4 h-4" />}
+          <ChevronDown className="w-3 h-3 text-[#625F58] dark:text-[#8C8A83]" />
+        </button>
+
+        {/* Undo / Redo (xl+) */}
+        <span className="hidden xl:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-0.5 shrink-0" />
+        <button
+          type="button"
+          disabled={!undoRedoState.enableUndo}
+          onClick={() => getActiveApi()?.undo()}
+          title="Undo"
+          aria-label="Undo"
+          className="hidden xl:grid w-[30px] h-[34px] rounded-[4px] place-items-center shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] disabled:text-[#A3A19B] dark:disabled:text-[#4E4C47] disabled:hover:bg-transparent disabled:cursor-default"
+        >
+          <Undo2 className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          disabled={!undoRedoState.enableRedo}
+          onClick={() => getActiveApi()?.redo()}
+          title="Redo"
+          aria-label="Redo"
+          className="hidden xl:grid w-[30px] h-[34px] rounded-[4px] place-items-center shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] disabled:text-[#A3A19B] dark:disabled:text-[#4E4C47] disabled:hover:bg-transparent disabled:cursor-default"
+        >
+          <Redo2 className="w-4 h-4" />
+        </button>
+
+        {/* Center Spacer + Scalper Pill Toggle (matches MFD .scalper-center) */}
+        <span className="flex-1 min-w-[4px]" />
+        <button
+          type="button"
+          onClick={() => setScalperOpen((v) => !v)}
+          title="Scalper (P)"
+          aria-pressed={scalperOpen}
+          className={`hidden md:inline-flex h-[30px] px-2.5 rounded-[4px] items-center gap-2 text-[12.5px] font-semibold shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] transition-colors ${
+            scalperOpen ? 'text-[#9A8050] dark:text-[#C2A773]' : ''
+          }`}
+        >
+          <Zap className={`w-3.5 h-3.5 ${scalperOpen ? 'fill-current' : ''}`} />
+          <span className="hidden lg:inline">Scalper</span>
+          <span
+            className={`w-[28px] h-[16px] rounded-full relative transition-colors ${
+              scalperOpen
+                ? 'bg-[#9A8050] dark:bg-[#C2A773]'
+                : 'bg-[#D4D1C9] dark:bg-[#2E2E38]'
+            }`}
+          >
+            <span
+              className={`absolute top-[2px] left-[2px] w-[12px] h-[12px] rounded-full bg-white shadow-sm transition-transform ${
+                scalperOpen ? 'translate-x-[12px]' : 'translate-x-0'
+              }`}
+            />
+          </span>
+        </button>
+        <span className="flex-1 min-w-[4px]" />
+
+        {/* Right Quick Trade Pill: SELL bid | spread | BUY ask (matches MFD .trade-pill) */}
+        {activeQuote && (
+          <div className="hidden lg:inline-flex items-stretch h-[28px] rounded-[4px] overflow-hidden shrink-0">
+            <button
+              type="button"
+              disabled={isSideDisabled('SELL')}
+              onClick={() => handleQuickPillTrade('SELL')}
+              className="px-2.5 bg-[#F23645] hover:bg-[#D92D3B] text-white flex flex-col justify-center leading-[1.05] text-[11px] font-mono font-bold tabular-nums disabled:opacity-45"
+              title={oneClick ? `1-Click Sell ${parsedVol.toFixed(2)} ${activeSymbol}` : `Sell ${activeSymbol}`}
+            >
+              <small className="font-sans text-[8.5px] font-semibold opacity-90 uppercase tracking-wider">
+                Sell
+              </small>
+              <span>{activeQuote.bid.toFixed(activeQuote.digits)}</span>
+            </button>
+            <span className="px-1.5 bg-[#ECEAE4] dark:bg-[#1C1C22] text-[#625F58] dark:text-[#8C8A83] text-[10px] font-mono font-semibold flex items-center tabular-nums">
+              {spreadPips.toFixed(1)}
+            </span>
+            <button
+              type="button"
+              disabled={isSideDisabled('BUY')}
+              onClick={() => handleQuickPillTrade('BUY')}
+              className="px-2.5 bg-[#089981] hover:bg-[#06806B] text-white flex flex-col justify-center leading-[1.05] text-[11px] font-mono font-bold tabular-nums disabled:opacity-45"
+              title={oneClick ? `1-Click Buy ${parsedVol.toFixed(2)} ${activeSymbol}` : `Buy ${activeSymbol}`}
+            >
+              <small className="font-sans text-[8.5px] font-semibold opacity-90 uppercase tracking-wider">
+                Buy
+              </small>
+              <span>{activeQuote.ask.toFixed(activeQuote.digits)}</span>
+            </button>
+          </div>
+        )}
+
+        <span className="hidden lg:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-1 shrink-0" />
+
+        {/* Sound */}
+        <button
+          type="button"
+          onClick={() => setSoundEnabled((s) => !s)}
+          title={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
+          aria-label="Toggle sound"
+          className="hidden lg:grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22]"
+        >
+          {soundEnabled ? (
+            <Volume2 className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+          ) : (
+            <VolumeX className="w-4 h-4" />
+          )}
+        </button>
+
+        {/* Fullscreen */}
+        <button
+          type="button"
+          onClick={() => void toggleFullscreen()}
+          title="Fullscreen (Shift+F)"
+          aria-label="Fullscreen"
+          className="hidden lg:grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+        >
+          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+        </button>
+
+        {/* Settings */}
+        <button
+          type="button"
+          onClick={() => getActiveApi()?.openSettings()}
+          title="Chart settings"
+          aria-label="Chart settings"
+          className="hidden xl:grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+        >
+          <Settings className="w-4 h-4" />
+        </button>
+
+        {/* Screenshot */}
+        <button
+          type="button"
+          onClick={() => void handleTakeScreenshot()}
+          title="Take snapshot"
+          aria-label="Take snapshot"
+          className="hidden xl:grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+        >
+          <Camera className="w-4 h-4" />
+        </button>
+
+        {/* Theme Toggle (synced across all 4 Goltree subdomains via useTheme()) */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label="Toggle theme"
+          className="hidden sm:grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+        >
+          {resolvedTheme === 'dark' ? (
+            <Sun className="w-4 h-4 text-[#C2A773]" />
+          ) : (
+            <Moon className="w-4 h-4 text-[#9A8050]" />
+          )}
+        </button>
+
+        {/* Account Switcher Pill / Clean + Open Account CTA */}
+        {authRequired ? (
+          <Link
+            href={loginHref}
+            className="h-[30px] px-2.5 rounded-[4px] bg-[#9A8050] hover:bg-[#8A7143] dark:bg-[#C2A773] dark:hover:bg-[#D2B986] text-[#FAF9F6] dark:text-[#0C0C0E] text-[12px] font-bold inline-flex items-center whitespace-nowrap shrink-0 transition-colors"
+          >
+            Sign in
+          </Link>
+        ) : !accountsLoaded ? (
+          <span className="h-[28px] w-[80px] rounded-[4px] bg-[#ECEAE4] dark:bg-[#1C1C22] animate-pulse shrink-0" />
+        ) : accounts.length === 0 ? (
+          <Link
+            href={urls.newAccount}
+            className="h-[30px] px-2.5 rounded-[4px] bg-[#9A8050] hover:bg-[#8A7143] dark:bg-[#C2A773] dark:hover:bg-[#D2B986] text-[#FAF9F6] dark:text-[#0C0C0E] text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span>Open Account</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => toggleMenu('account', e)}
+            aria-haspopup="menu"
+            className={`h-[30px] px-2 rounded-[4px] bg-[#ECEAE4] dark:bg-[#141418] border border-[#D8D5CD] dark:border-[#2C2C35] inline-flex items-center gap-1.5 text-[11.5px] shrink-0 whitespace-nowrap hover:border-[#9A8050]/60 dark:hover:border-[#C2A773]/60 transition-colors ${
+              openMenu.id === 'account' ? 'border-[#9A8050] dark:border-[#C2A773]' : ''
+            }`}
+          >
+            {selectedAccount && (
+              <span className="hidden xl:inline font-mono text-[#625F58] dark:text-[#8C8A83] font-semibold">
+                #{selectedAccount.number} ·
+              </span>
+            )}
+            <span className="font-mono font-bold tabular-nums">
+              {selectedAccount
+                ? formatUsdCents(equityCents, { hide: hideBalance })
+                : '$0.00'}
+            </span>
+            <ChevronDown className="w-3 h-3 text-[#625F58] dark:text-[#8C8A83] shrink-0" />
+          </button>
+        )}
+
+        {/* More Overflow Menu (compact screens & phone) */}
+        <button
+          type="button"
+          onClick={(e) => toggleMenu('more', e)}
+          aria-haspopup="menu"
+          title="More"
+          aria-label="More options"
+          className="xl:hidden grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22]"
+        >
+          <MoreHorizontal className="w-4 h-4" />
+        </button>
+      </header>
+
+      {/* ===== ROW 2: MAIN GRID (Charts + Collapsible Right Drawer + 46px Right Icon Strip) ===== */}
+      <div
+        className={`relative min-h-0 min-w-0 grid gap-0 md:gap-[4px] ${
+          drawerOpen
+            ? 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_46px] lg:grid-cols-[minmax(0,1fr)_var(--gt-side-w)_46px]'
+            : 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_46px]'
+        }`}
+      >
+        {/* Charts Container */}
+        <main
+          aria-label="Charts"
+          className="relative min-w-0 min-h-0 bg-[#E5E3DC] dark:bg-[#23232A] overflow-hidden"
+        >
+          {/* Admin Trading Pause Banner */}
+          {!terminalControls.ordersEnabled && (
+            <div
+              role="alert"
+              className="absolute top-0 left-0 right-0 z-20 px-3 py-1 bg-amber-500/95 text-[#1A1408] flex items-center justify-center gap-2 text-[11px] font-semibold"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                {terminalControls.ordersOffMessage || 'Trading temporarily paused (close-only)'}
+              </span>
+            </div>
+          )}
+
+          {/* Chart Grid (lifted cleanly above mobile floating bar on phones) */}
+          <div
+            className={`absolute inset-x-0 bottom-[56px] md:bottom-0 grid gap-[4px] ${
+              !terminalControls.ordersEnabled ? 'top-[26px]' : 'top-0'
+            } ${gridClass}`}
+          >
+            {visiblePaneEntries.map(({ pane, idx }) => {
+              const isFocused = idx === activePaneIndex;
+              const pQuote = quoteMap.get(pane.symbol);
+              const pFlash = tickFlashes[pane.symbol];
+              return (
+                <div
+                  key={pane.id}
+                  onPointerDown={() => {
+                    if (idx !== activePaneIndex) setActivePaneIndex(idx);
+                  }}
+                  className={`${
+                    !isFocused && isMulti ? 'hidden md:flex' : 'flex'
+                  } relative flex-col min-w-0 min-h-0 bg-[#FAF9F7] dark:bg-[#0C0C0E] overflow-hidden`}
+                >
+                  {/* Slim 28px Pane Strip ONLY in Multi-Chart Mode */}
+                  {isMulti && (
+                    <div className="h-[28px] px-2 flex items-center justify-between gap-1.5 border-b border-[#E5E3DC] dark:border-[#23232A] bg-[#FAF9F7] dark:bg-[#0C0C0E] shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActivePaneIndex(idx);
+                          setSymbolPickerPaneIdx(idx);
+                          setModalSearchQuery('');
+                          setSymbolSearchOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-[3px] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] min-w-0"
+                      >
+                        <InstrumentIcon symbol={pane.symbol} category={pQuote?.category} size="xs" />
+                        <span className="text-[11px] font-bold truncate">{pane.symbol}</span>
+                        <span className="text-[10px] font-mono text-[#625F58] dark:text-[#8C8A83]">
+                          {getIntervalShort(pane.interval)}
+                        </span>
+                      </button>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {pQuote && (
+                          <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] tabular-nums">
+                            <span
+                              className={
+                                pFlash === 'down'
+                                  ? 'text-[#F23645] font-bold'
+                                  : 'text-[#625F58] dark:text-[#8C8A83]'
+                              }
+                            >
+                              {pQuote.bid.toFixed(pQuote.digits)}
+                            </span>
+                            <span className="text-[#8C8A83]">/</span>
+                            <span
+                              className={
+                                pFlash === 'up'
+                                  ? 'text-[#089981] font-bold'
+                                  : 'text-[#625F58] dark:text-[#8C8A83]'
+                              }
+                            >
+                              {pQuote.ask.toFixed(pQuote.digits)}
+                            </span>
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActivePaneIndex(idx);
+                            changeLayoutMode('1');
+                          }}
+                          title="Maximize chart"
+                          aria-label={`Maximize ${pane.symbol}`}
+                          className="w-[20px] h-[20px] rounded-[3px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#9A8050] dark:hover:text-[#C2A773]"
+                        >
+                          <Maximize2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Full-bleed TradingView Chart */}
+                  <div className="relative flex-1 min-h-0 min-w-0">
+                    <TradingViewChart
+                      symbol={pane.symbol}
+                      interval={pane.interval}
+                      chartType={pane.chartType}
+                      theme={resolvedTheme}
+                      accountType={accountType}
+                      isMobile={isMobile}
+                      isMulti={isMulti}
+                      onReady={(api) => {
+                        chartApisRef.current[idx] = api;
+                      }}
+                      onPointerActivate={() => {
+                        setActivePaneIndex(idx);
+                      }}
+                      onSymbolChange={(nextSym) => {
+                        setPanes((prev) =>
+                          prev.map((p, i) => (i === idx ? { ...p, symbol: nextSym } : p))
+                        );
+                      }}
+                      onIntervalChange={(nextRes) => {
+                        if (VALID_INTERVALS.has(nextRes)) {
+                          setPanes((prev) =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, interval: nextRes as TerminalInterval } : p
+                            )
+                          );
+                        }
+                      }}
+                      onChartTypeChange={(nextType) => {
+                        setPanes((prev) =>
+                          prev.map((p, i) => (i === idx ? { ...p, chartType: nextType } : p))
+                        );
+                      }}
+                      onUndoRedoChange={(st) => {
+                        undoRedoByPaneRef.current[idx] = st;
+                        if (idx === activePaneIndexRef.current) setUndoRedoState(st);
+                      }}
+                      positions={liveOpenPositions}
+                      pendingOrders={pendingOrders}
+                      onClosePosition={handleClosePosition}
+                      onCancelOrder={handleCancelPending}
+                    />
+                  </div>
+
+                  {/* Crisp 2px gold focus ring ONLY in multi-chart mode */}
+                  {isMulti && isFocused && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 border-2 border-[#9A8050] dark:border-[#C2A773] z-[5]"
+                    />
                   )}
                 </div>
-                <div className="flex items-center h-9 rounded-lg border border-stone-300/80 dark:border-white/[0.1] bg-[#FAF9F7] dark:bg-[#141418] overflow-hidden focus-within:border-[#9A8050] dark:focus-within:border-[#C2A773]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      stepPriceField(triggerPrice, setTriggerPrice, -1, activeQuote?.mid)
-                    }
-                    className="w-9 h-full flex items-center justify-center text-stone-500 hover:bg-stone-200/70 dark:hover:bg-white/[0.07]"
-                    aria-label="Decrease open price"
-                  >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    value={triggerPrice}
-                    onChange={(e) => setTriggerPrice(e.target.value)}
-                    placeholder={activeQuote ? activeQuote.mid.toFixed(activeQuote.digits) : '0.00'}
-                    className="flex-1 min-w-0 h-full bg-transparent text-center font-mono text-xs font-bold tabular-nums outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      stepPriceField(triggerPrice, setTriggerPrice, 1, activeQuote?.mid)
-                    }
-                    className="w-9 h-full flex items-center justify-center text-stone-500 hover:bg-stone-200/70 dark:hover:bg-white/[0.07]"
-                    aria-label="Increase open price"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Volume + Lot Presets + Embedded Expandable Risk %/$ Auto-Lot Calculator */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] gap-1">
-              <span className="font-semibold text-stone-600 dark:text-[#98968F]">Volume (Lots)</span>
-              <span className="font-mono text-[10px] text-stone-500 dark:text-[#8E8C85] tabular-nums truncate">
-                {(parsedVol * estContractSize).toLocaleString()} u
-                {estNotionalUsd > 0 ? ` · $${Math.round(estNotionalUsd).toLocaleString()}` : ''}
-              </span>
-            </div>
-            <div className="flex items-center h-10 rounded-lg border border-stone-300/80 dark:border-white/[0.1] bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] overflow-hidden focus-within:border-[#9A8050] dark:focus-within:border-[#C2A773]">
-              <button
-                type="button"
-                onClick={() => stepVolume(-0.01)}
-                className="w-10 h-full flex items-center justify-center text-stone-600 dark:text-[#98968F] hover:bg-stone-300/60 dark:hover:bg-white/[0.07]"
-                aria-label="Decrease volume"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={maxAllowedLots}
-                value={volume}
-                onChange={(e) => setVolume(e.target.value)}
-                className="flex-1 min-w-0 h-full bg-transparent text-center font-mono text-sm font-bold tabular-nums outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => stepVolume(0.01)}
-                className="w-10 h-full flex items-center justify-center text-stone-600 dark:text-[#98968F] hover:bg-stone-300/60 dark:hover:bg-white/[0.07]"
-                aria-label="Increase volume"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-5 gap-1">
-              {LOT_PRESETS.map((preset) => {
-                const overCap = Number(preset) > maxAllowedLots;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    disabled={overCap}
-                    onClick={() => setVolume(preset)}
-                    className={`h-7 rounded-md text-[11px] font-mono font-semibold transition-colors disabled:opacity-35 ${
-                      volume === preset
-                        ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                        : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] text-stone-600 dark:text-[#98968F] hover:bg-stone-300/70 dark:hover:bg-white/[0.08]'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Embedded Expandable Risk % / $ Auto-Lot Calculator */}
-            <div className="rounded-xl border border-stone-300/70 dark:border-white/[0.08] bg-[#ECEAE4]/45 dark:bg-[#0C0C0E]/80 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setTicketCalcOpen((v) => !v)}
-                className="w-full px-2.5 py-1.5 flex items-center justify-between text-[11px] font-bold text-[#856D41] dark:text-[#C2A773]"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Calculator className="w-3.5 h-3.5" />
-                  Risk % / $ Auto-Lot Calculator
-                </span>
-                {ticketCalcOpen ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-              {ticketCalcOpen && (
-                <div className="px-2.5 pb-2.5 pt-1 border-t border-stone-200/80 dark:border-white/[0.06]">
-                  <RiskCalculatorPanel
-                    compact
-                    activeQuote={activeQuote}
-                    activeSymbol={activeSymbol}
-                    side={side}
-                    equityCents={equityCents}
-                    freeMarginCents={freeMarginCents}
-                    leverage={selectedAccount?.leverage ?? 500}
-                    contractSize={estContractSize}
-                    quoteCurrency={activeQuoteCurrency}
-                    quoteMap={quoteMap}
-                    maxAllowedLots={maxAllowedLots}
-                    currentSlPrice={stopLoss}
-                    onApply={({ lots, stopLoss: sl, takeProfit: tp }) => {
-                      setVolume(lots);
-                      if (sl !== undefined) {
-                        setShowTpSl(true);
-                        setStopLoss(sl);
-                      }
-                      if (tp !== undefined) {
-                        setShowTpSl(true);
-                        setTakeProfit(tp);
-                      }
-                      notifyUser('ok', `Applied ${lots} lots from Risk Calculator.`, 'ok', 'SYSTEM');
-                    }}
-                  />
-                </div>
-              )}
-            </div>
+              );
+            })}
           </div>
 
-          {/* Take Profit & Stop Loss */}
-          <div className="rounded-xl border border-stone-300/70 dark:border-white/[0.07] bg-[#ECEAE4]/50 dark:bg-[#0C0C0E] overflow-hidden">
-            <div className="px-2.5 py-2 flex items-center justify-between">
+          {/* Phone floating SELL bid | spread | BUY ask bar (modeled on MFD .m-trade-bar) */}
+          {activeQuote && (
+            <div className="md:hidden absolute left-2 right-2 bottom-2 h-[42px] z-20 flex gap-2">
               <button
                 type="button"
-                onClick={() => setShowTpSl((v) => !v)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-[#F1F0EC]"
+                disabled={submitting || isSideDisabled('SELL')}
+                onClick={() => handleQuickPillTrade('SELL')}
+                className={`flex-1 h-full rounded-[6px] bg-[#F23645] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.1] shadow-md disabled:opacity-45 ${
+                  tickFlashes[activeSymbol] === 'down' ? 'ring-2 ring-[#F23645]/60' : ''
+                }`}
               >
-                <span>Take Profit / Stop Loss</span>
-                {showTpSl ? (
-                  <ChevronUp className="w-3.5 h-3.5 text-stone-400" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
-                )}
+                <small className="text-[9.5px] uppercase tracking-wider opacity-90">
+                  Sell {oneClick ? parsedVol.toFixed(2) : ''}
+                </small>
+                <span className="text-[13px] font-mono font-bold tabular-nums">
+                  {activeQuote.bid.toFixed(activeQuote.digits)}
+                </span>
               </button>
-              {(stopLoss || takeProfit) && (
+              <button
+                type="button"
+                disabled={submitting || isSideDisabled('BUY')}
+                onClick={() => handleQuickPillTrade('BUY')}
+                className={`flex-1 h-full rounded-[6px] bg-[#089981] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.1] shadow-md disabled:opacity-45 ${
+                  tickFlashes[activeSymbol] === 'up' ? 'ring-2 ring-[#089981]/60' : ''
+                }`}
+              >
+                <small className="text-[9.5px] uppercase tracking-wider opacity-90">
+                  Buy {oneClick ? parsedVol.toFixed(2) : ''}
+                </small>
+                <span className="text-[13px] font-mono font-bold tabular-nums">
+                  {activeQuote.ask.toFixed(activeQuote.digits)}
+                </span>
+              </button>
+              <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-[4px] bg-[#FAF9F7] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-[9.5px] font-mono font-bold text-[#9A8050] dark:text-[#C2A773] tabular-nums shadow">
+                {spreadPips.toFixed(1)}p
+              </span>
+            </div>
+          )}
+        </main>
+
+        {/* Collapsible Right Slide Drawer (Docked lg+, Overlay md, Full-screen sheet phone) */}
+        {drawerOpen && sideView && (
+          <aside
+            aria-label={SIDE_TITLES[sideView]}
+            className="fixed inset-x-0 top-[46px] bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-[650] md:left-auto md:right-[50px] md:top-[44px] md:bottom-[42px] md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FAF9F7] dark:bg-[#0C0C0E] overflow-hidden"
+          >
+            {/* Desktop Left Drag-Resize Handle */}
+            <div
+              onPointerDown={handleSideResizeDown}
+              onPointerMove={handleSideResizeMove}
+              onPointerUp={handleSideResizeUp}
+              onPointerCancel={handleSideResizeUp}
+              aria-hidden="true"
+              className={`hidden lg:block absolute -left-[3px] top-0 bottom-0 w-[6px] cursor-ew-resize z-20 ${
+                resizingSide
+                  ? 'bg-[#9A8050]/55 dark:bg-[#C2A773]/55'
+                  : 'hover:bg-[#9A8050]/30 dark:hover:bg-[#C2A773]/30'
+              }`}
+            />
+
+            {/* Drawer Header (40px, matches MFD .view-hd) */}
+            <div className="h-[42px] md:h-[40px] px-3 flex items-center gap-2 shrink-0 border-b border-[#E5E3DC] dark:border-[#23232A]">
+              <span className="text-[14px] font-semibold tracking-tight">
+                {SIDE_TITLES[sideView]}
+              </span>
+              <span className="flex-1" />
+              {sideView === 'watchlist' && (
                 <button
                   type="button"
                   onClick={() => {
-                    setStopLoss('');
-                    setTakeProfit('');
+                    setSymbolPickerPaneIdx(activePaneIndex);
+                    setModalSearchQuery('');
+                    setSymbolSearchOpen(true);
                   }}
-                  className="text-[10px] font-semibold text-stone-500 hover:text-[#E11D48]"
+                  title="Search symbols"
+                  aria-label="Search symbols"
+                  className="w-[28px] h-[28px] rounded-[4px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
                 >
-                  Clear
+                  <Plus className="w-4 h-4" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSideView(null);
+                  if (isMobile) setPhoneTab('chart');
+                }}
+                title="Close panel"
+                aria-label="Close panel"
+                className="w-[28px] h-[28px] rounded-[4px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {showTpSl && (
-              <div className="px-2.5 pb-2.5 pt-1 space-y-2 border-t border-stone-200/80 dark:border-white/[0.06]">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <label className="font-semibold text-[#059669] dark:text-[#2BD391]">
-                      Take Profit
-                    </label>
-                    <span
-                      className={`font-mono font-semibold tabular-nums ${
-                        tpSlProjections.tpUsd === null
-                          ? 'text-stone-400'
-                          : tpSlProjections.tpUsd >= 0
-                            ? 'text-[#059669] dark:text-[#2BD391]'
-                            : 'text-[#E11D48]'
-                      }`}
-                    >
-                      {tpSlProjections.tpUsd !== null
-                        ? formatSignedUsd(tpSlProjections.tpUsd)
-                        : 'Optional'}
-                    </span>
-                  </div>
-                  <div className="flex items-center h-9 rounded-lg border border-stone-300/80 dark:border-white/[0.09] bg-[#FAF9F7] dark:bg-[#141418] overflow-hidden focus-within:border-[#10B981]">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        stepPriceField(
-                          takeProfit,
-                          setTakeProfit,
-                          -1,
-                          estPrice
-                            ? estPrice +
-                                (side === 'BUY' ? 1 : -1) *
-                                  getPriceStep(activeQuote?.digits ?? 2) *
-                                  10
-                            : undefined
-                        )
-                      }
-                      className="w-8 h-full flex items-center justify-center text-stone-500 hover:bg-stone-200/70 dark:hover:bg-white/[0.07]"
-                      aria-label="Decrease take profit"
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
+            {/* VIEW 1: WATCHLIST */}
+            {sideView === 'watchlist' && (
+              <div className="flex-1 min-h-0 flex flex-col">
+                <div className="p-2 space-y-1.5 border-b border-[#E5E3DC] dark:border-[#23232A] shrink-0">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#8C8A83] absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
-                      type="number"
-                      step="any"
-                      value={takeProfit}
-                      onChange={(e) => setTakeProfit(e.target.value)}
-                      placeholder="Price"
-                      className="flex-1 min-w-0 h-full bg-transparent text-center font-mono text-xs font-semibold tabular-nums outline-none"
+                      type="text"
+                      value={watchlistSearch}
+                      onChange={(e) => setWatchlistSearch(e.target.value)}
+                      placeholder="Filter symbols..."
+                      className="w-full h-[30px] pl-7 pr-7 rounded-[4px] border border-[#D4D1C9] dark:border-[#2C2C35] bg-[#FFFFFF] dark:bg-[#141418] text-[12px] outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        stepPriceField(
-                          takeProfit,
-                          setTakeProfit,
-                          1,
-                          estPrice
-                            ? estPrice +
-                                (side === 'BUY' ? 1 : -1) *
-                                  getPriceStep(activeQuote?.digits ?? 2) *
-                                  10
-                            : undefined
-                        )
-                      }
-                      className="w-8 h-full flex items-center justify-center text-stone-500 hover:bg-stone-200/70 dark:hover:bg-white/[0.07]"
-                      aria-label="Increase take profit"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
+                    {watchlistSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setWatchlistSearch('')}
+                        aria-label="Clear filter"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8C8A83] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                    {WATCHLIST_CATEGORIES.map((cat) => {
+                      const active = watchlistCat === cat.id && !watchlistSearch.trim();
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            setWatchlistSearch('');
+                            setWatchlistCat(cat.id);
+                          }}
+                          className={`h-[22px] px-2 rounded-[3px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                            active
+                              ? 'bg-[#9A8050] text-white dark:bg-[#C2A773] dark:text-[#0C0C0E]'
+                              : 'text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22]'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <label className="font-semibold text-[#BE123C] dark:text-[#FB7185]">
-                      Stop Loss
-                    </label>
-                    <span
-                      className={`font-mono font-semibold tabular-nums ${
-                        tpSlProjections.slUsd === null
-                          ? 'text-stone-400'
-                          : tpSlProjections.slUsd >= 0
-                            ? 'text-[#059669] dark:text-[#2BD391]'
-                            : 'text-[#E11D48]'
-                      }`}
-                    >
-                      {tpSlProjections.slUsd !== null
-                        ? formatSignedUsd(tpSlProjections.slUsd)
-                        : 'Optional'}
-                    </span>
-                  </div>
-                  <div className="flex items-center h-9 rounded-lg border border-stone-300/80 dark:border-white/[0.09] bg-[#FAF9F7] dark:bg-[#141418] overflow-hidden focus-within:border-[#E11D48]">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        stepPriceField(
-                          stopLoss,
-                          setStopLoss,
-                          -1,
-                          estPrice
-                            ? estPrice +
-                                (side === 'BUY' ? -1 : 1) *
-                                  getPriceStep(activeQuote?.digits ?? 2) *
-                                  10
-                            : undefined
-                        )
-                      }
-                      className="w-8 h-full flex items-center justify-center text-stone-500 hover:bg-stone-200/70 dark:hover:bg-white/[0.07]"
-                      aria-label="Decrease stop loss"
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
-                    <input
-                      type="number"
-                      step="any"
-                      value={stopLoss}
-                      onChange={(e) => setStopLoss(e.target.value)}
-                      placeholder="Price"
-                      className="flex-1 min-w-0 h-full bg-transparent text-center font-mono text-xs font-semibold tabular-nums outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        stepPriceField(
-                          stopLoss,
-                          setStopLoss,
-                          1,
-                          estPrice
-                            ? estPrice +
-                                (side === 'BUY' ? -1 : 1) *
-                                  getPriceStep(activeQuote?.digits ?? 2) *
-                                  10
-                            : undefined
-                        )
-                      }
-                      className="w-8 h-full flex items-center justify-center text-stone-500 hover:bg-stone-200/70 dark:hover:bg-white/[0.07]"
-                      aria-label="Increase stop loss"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  </div>
+                {/* Column Header (MFD .wl-cols) */}
+                <div className="h-[26px] px-2.5 grid grid-cols-[minmax(0,1fr)_78px_60px_22px] gap-1 items-center text-[11px] text-[#625F58] dark:text-[#8C8A83] border-b border-[#E5E3DC] dark:border-[#23232A] shrink-0">
+                  <span>Symbol</span>
+                  <span className="text-right">Bid</span>
+                  <span className="text-right">Chg%</span>
+                  <span />
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-stone-200/80 dark:border-white/[0.06] text-[11px]">
-                  <span className="text-stone-500 dark:text-[#98968F]">Risk : Reward</span>
-                  {tpSlProjections.rr ? (
-                    <span className="font-mono font-bold text-[#9A8050] dark:text-[#C2A773]">
-                      1 : {tpSlProjections.rr}
-                    </span>
+                {/* Compact Crisp Rows */}
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                  {filteredWatchlist.length === 0 ? (
+                    <div className="py-10 px-4 text-center text-[12px] text-[#625F58] dark:text-[#8C8A83]">
+                      {watchlistCat === 'FAVORITES'
+                        ? 'Star symbols to pin them here.'
+                        : 'No matching instruments.'}
+                    </div>
                   ) : (
-                    <span className="text-stone-400 dark:text-[#706E68]">Set valid SL &amp; TP</span>
+                    filteredWatchlist.map((q) => {
+                      const selected = q.symbol === activeSymbol;
+                      const up = q.changePct >= 0;
+                      const isFav = favorites.includes(q.symbol);
+                      const flash = tickFlashes[q.symbol];
+                      return (
+                        <div
+                          key={q.symbol}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => selectSymbolForPane(q.symbol, activePaneIndex)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              selectSymbolForPane(q.symbol, activePaneIndex);
+                            }
+                          }}
+                          className={`group h-[38px] md:h-[34px] px-2.5 grid grid-cols-[minmax(0,1fr)_78px_60px_22px] gap-1 items-center cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#9A8050]/12 dark:bg-[#C2A773]/14'
+                              : flash === 'up'
+                                ? 'bg-[#089981]/12'
+                                : flash === 'down'
+                                  ? 'bg-[#F23645]/12'
+                                  : 'hover:bg-[#ECEAE4]/70 dark:hover:bg-[#16161B]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <InstrumentIcon symbol={q.symbol} category={q.category} size="xs" />
+                            <span className="text-[12.5px] font-semibold truncate">{q.symbol}</span>
+                          </div>
+                          <span
+                            className={`text-right font-mono text-[12px] font-medium tabular-nums ${
+                              flash === 'up'
+                                ? 'text-[#089981]'
+                                : flash === 'down'
+                                  ? 'text-[#F23645]'
+                                  : ''
+                            }`}
+                          >
+                            {q.bid.toFixed(q.digits)}
+                          </span>
+                          <span
+                            className={`text-right font-mono text-[11.5px] font-semibold tabular-nums ${
+                              up ? 'text-[#089981]' : 'text-[#F23645]'
+                            }`}
+                          >
+                            {up ? '+' : ''}
+                            {q.changePct.toFixed(2)}%
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => toggleFavorite(q.symbol, e)}
+                            aria-label={isFav ? 'Unstar' : 'Star'}
+                            className={`grid place-items-center w-[20px] h-[20px] rounded transition-opacity ${
+                              isFav
+                                ? 'opacity-100 text-[#9A8050] dark:text-[#C2A773]'
+                                : 'opacity-35 group-hover:opacity-100 text-[#8C8A83]'
+                            }`}
+                          >
+                            <Star className={`w-3 h-3 ${isFav ? 'fill-current' : ''}`} />
+                          </button>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
+
+                {/* Selected Symbol Detail Card (matches MFD .det) */}
+                {activeQuote && (
+                  <div className="p-3 border-t border-[#E5E3DC] dark:border-[#23232A] shrink-0 space-y-2 bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <InstrumentIcon
+                          symbol={activeQuote.symbol}
+                          category={activeQuote.category}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-bold truncate">
+                            {activeQuote.symbol}
+                          </div>
+                          <div className="text-[11px] text-[#625F58] dark:text-[#8C8A83] truncate">
+                            {activeQuote.name}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openSideView('order')}
+                        className="h-[28px] px-3 rounded-[4px] bg-[#9A8050] hover:bg-[#8A7143] dark:bg-[#C2A773] dark:hover:bg-[#D2B986] text-[#FAF9F6] dark:text-[#0C0C0E] text-[11.5px] font-bold shrink-0"
+                      >
+                        Trade
+                      </button>
+                    </div>
+
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[24px] font-mono font-bold tabular-nums leading-none tracking-tight">
+                        {activeQuote.bid.toFixed(activeQuote.digits)}
+                      </span>
+                      <span
+                        className={`text-[12.5px] font-mono font-semibold tabular-nums ${
+                          activeQuote.changePct >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
+                        }`}
+                      >
+                        {activeQuote.changePct >= 0 ? '+' : ''}
+                        {activeQuote.changePct.toFixed(2)}%
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-[#625F58] dark:text-[#8C8A83]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          className={`w-[7px] h-[7px] rounded-full ${
+                            activeQuote.marketOpen ? 'bg-[#089981]' : 'bg-[#8C8A83]'
+                          }`}
+                        />
+                        {activeQuote.marketOpen ? 'Market open' : 'Market closed'}
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        Spr {spreadPips.toFixed(1)}p
+                      </span>
+                    </div>
+
+                    {activeQuote.low !== null && activeQuote.high !== null && (
+                      <div className="pt-0.5 space-y-1">
+                        <div className="flex justify-between text-[10px] font-mono text-[#625F58] dark:text-[#8C8A83] tabular-nums">
+                          <span>L {activeQuote.low.toFixed(activeQuote.digits)}</span>
+                          <span className="font-sans">Day&apos;s Range</span>
+                          <span>H {activeQuote.high.toFixed(activeQuote.digits)}</span>
+                        </div>
+                        <div className="relative h-[4px] rounded-full bg-[#E5E3DC] dark:bg-[#23232A]">
+                          <div
+                            className="absolute inset-y-0 left-0 rounded-full bg-[#9A8050] dark:bg-[#C2A773]"
+                            style={{ width: `${dayRangePct}%` }}
+                          />
+                          <span
+                            className="absolute top-[5px] w-0 h-0 border-l-[4px] border-r-[4px] border-b-[5px] border-l-transparent border-r-transparent border-b-[#181715] dark:border-b-[#E5E3DC] -translate-x-1/2"
+                            style={{ left: `${dayRangePct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
-          </div>
 
-          {/* Order Margin Summary */}
-          <div className="p-2.5 rounded-xl bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] space-y-1 text-[11px] tabular-nums">
-            <div className="flex items-center justify-between">
-              <span className="text-stone-500 dark:text-[#98968F]">Required Margin</span>
-              <span className="font-mono font-semibold text-stone-900 dark:text-[#F1F0EC]">
-                {formatUsdCents(estMarginCents)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-stone-500 dark:text-[#98968F]">Free Margin</span>
-              <span className="font-mono font-semibold text-stone-900 dark:text-[#F1F0EC]">
-                {selectedAccount ? formatUsdCents(freeMarginCents, { hide: hideBalance }) : '—'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-stone-500 dark:text-[#98968F]">Leverage / Fee</span>
-              <span className="font-mono font-semibold text-[#9A8050] dark:text-[#C2A773]">
-                1:{selectedAccount?.leverage ?? 500} · {formatUsdCents(estCommissionCents)}
-              </span>
-            </div>
-          </div>
+            {/* VIEW 2: ORDER TICKET (modeled on MFD .op) */}
+            {sideView === 'order' && (
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-bold truncate">{activeSymbol}</div>
+                      <div className="text-[11px] text-[#625F58] dark:text-[#8C8A83] truncate">
+                        {activeQuote?.name || 'Market instrument'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={oneClick}
+                    onClick={() => setOneClick((v) => !v)}
+                    title="One-Click execution"
+                    className={`h-[24px] px-2 rounded-[4px] text-[10px] font-bold inline-flex items-center gap-1 border transition-colors shrink-0 ${
+                      oneClick
+                        ? 'bg-[#9A8050]/16 border-[#9A8050]/50 text-[#856D41] dark:bg-[#C2A773]/18 dark:border-[#C2A773]/50 dark:text-[#C2A773]'
+                        : 'border-[#D4D1C9] dark:border-[#2C2C35] text-[#625F58] dark:text-[#8C8A83]'
+                    }`}
+                  >
+                    <Zap className={`w-3 h-3 ${oneClick ? 'fill-current' : ''}`} />
+                    1-Click
+                  </button>
+                </div>
 
-          {/* Submit CTA */}
+                {/* Big SELL / BUY Price Cards (MFD .side-toggle) */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={submitting || isSideDisabled('SELL')}
+                    onClick={() => {
+                      setSide('SELL');
+                      if (oneClick && orderTypeTab === 'MARKET') {
+                        void executeCustomOrder({
+                          symbol: activeSymbol,
+                          side: 'SELL',
+                          volume: parsedVol,
+                          orderType: 'MARKET',
+                          stopLoss: stopLoss ? Number(stopLoss) : null,
+                          takeProfit: takeProfit ? Number(takeProfit) : null,
+                        });
+                      }
+                    }}
+                    className={`h-[52px] rounded-[4px] border px-3 flex flex-col justify-center items-start text-left transition-colors disabled:opacity-45 ${
+                      side === 'SELL'
+                        ? 'bg-[#F23645] border-[#F23645] text-white'
+                        : 'border-[#D4D1C9] dark:border-[#34343F] bg-[#FFFFFF] dark:bg-[#141418] hover:border-[#F23645]'
+                    }`}
+                  >
+                    <span className="text-[10.5px] font-semibold uppercase flex items-center gap-1">
+                      Sell {isSideDisabled('SELL') && <Lock className="w-2.5 h-2.5" />}
+                    </span>
+                    <span className="text-[15px] font-mono font-bold tabular-nums leading-tight">
+                      {activeQuote ? activeQuote.bid.toFixed(activeQuote.digits) : '—'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting || isSideDisabled('BUY')}
+                    onClick={() => {
+                      setSide('BUY');
+                      if (oneClick && orderTypeTab === 'MARKET') {
+                        void executeCustomOrder({
+                          symbol: activeSymbol,
+                          side: 'BUY',
+                          volume: parsedVol,
+                          orderType: 'MARKET',
+                          stopLoss: stopLoss ? Number(stopLoss) : null,
+                          takeProfit: takeProfit ? Number(takeProfit) : null,
+                        });
+                      }
+                    }}
+                    className={`h-[52px] rounded-[4px] border px-3 flex flex-col justify-center items-start text-left transition-colors disabled:opacity-45 ${
+                      side === 'BUY'
+                        ? 'bg-[#089981] border-[#089981] text-white'
+                        : 'border-[#D4D1C9] dark:border-[#34343F] bg-[#FFFFFF] dark:bg-[#141418] hover:border-[#089981]'
+                    }`}
+                  >
+                    <span className="text-[10.5px] font-semibold uppercase flex items-center gap-1">
+                      Buy {isSideDisabled('BUY') && <Lock className="w-2.5 h-2.5" />}
+                    </span>
+                    <span className="text-[15px] font-mono font-bold tabular-nums leading-tight">
+                      {activeQuote ? activeQuote.ask.toFixed(activeQuote.digits) : '—'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Market | Limit | Stop tabs */}
+                <div className="grid grid-cols-3 border-b border-[#E5E3DC] dark:border-[#23232A]">
+                  {(['MARKET', 'LIMIT', 'STOP'] as const).map((t) => {
+                    const active = orderTypeTab === t;
+                    const disabled = t !== 'MARKET' && !terminalControls.pendingOrdersEnabled;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setOrderTypeTab(t)}
+                        className={`h-[30px] text-[12px] font-semibold border-b-2 transition-colors disabled:opacity-40 ${
+                          active
+                            ? 'border-[#9A8050] dark:border-[#C2A773] text-[#181715] dark:text-[#F1F0EC]'
+                            : 'border-transparent text-[#625F58] dark:text-[#8C8A83] hover:text-[#181715] dark:hover:text-[#E5E3DC]'
+                        }`}
+                      >
+                        {t === 'MARKET' ? 'Market' : t === 'LIMIT' ? 'Limit' : 'Stop'}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void executeCustomOrder({
+                      symbol: activeSymbol,
+                      side,
+                      volume: Number(volume),
+                      orderType: orderTypeTab,
+                      price: orderTypeTab !== 'MARKET' ? Number(triggerPrice) : undefined,
+                      stopLoss: stopLoss ? Number(stopLoss) : null,
+                      takeProfit: takeProfit ? Number(takeProfit) : null,
+                    });
+                  }}
+                  className="space-y-3"
+                >
+                  {/* Trigger price for Limit/Stop */}
+                  {orderTypeTab !== 'MARKET' && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-[#625F58] dark:text-[#8C8A83]">
+                        <span>{orderTypeTab === 'LIMIT' ? 'Limit price' : 'Stop price'}</span>
+                        {activeQuote && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTriggerPrice(activeQuote.mid.toFixed(activeQuote.digits))
+                            }
+                            className="text-[10.5px] font-semibold text-[#9A8050] dark:text-[#C2A773] hover:underline"
+                          >
+                            Use spot
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex h-[34px] rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] bg-[#FFFFFF] dark:bg-[#141418] overflow-hidden focus-within:border-[#9A8050] dark:focus-within:border-[#C2A773]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            stepPriceField(triggerPrice, setTriggerPrice, -1, activeQuote?.mid)
+                          }
+                          className="w-[34px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                          aria-label="Decrease trigger"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          step="any"
+                          required
+                          value={triggerPrice}
+                          onChange={(e) => setTriggerPrice(e.target.value)}
+                          placeholder={
+                            activeQuote ? activeQuote.mid.toFixed(activeQuote.digits) : '0.00'
+                          }
+                          className="flex-1 min-w-0 bg-transparent text-center font-mono text-[13px] font-bold tabular-nums outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            stepPriceField(triggerPrice, setTriggerPrice, 1, activeQuote?.mid)
+                          }
+                          className="w-[34px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                          aria-label="Increase trigger"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Lots Stepper + Presets */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[#625F58] dark:text-[#8C8A83]">
+                      <span>Lots</span>
+                      <span className="font-mono tabular-nums">
+                        {(parsedVol * estContractSize).toLocaleString()} units
+                      </span>
+                    </div>
+                    <div className="flex h-[34px] rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] bg-[#FFFFFF] dark:bg-[#141418] overflow-hidden focus-within:border-[#9A8050] dark:focus-within:border-[#C2A773]">
+                      <button
+                        type="button"
+                        onClick={() => stepVolume(-0.01)}
+                        className="w-[34px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                        aria-label="Decrease lots"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max={maxAllowedLots}
+                        value={volume}
+                        onChange={(e) => setVolume(e.target.value)}
+                        className="flex-1 min-w-0 bg-transparent text-center font-mono text-[13.5px] font-bold tabular-nums outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => stepVolume(0.01)}
+                        className="w-[34px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                        aria-label="Increase lots"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {LOT_PRESETS.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          disabled={Number(p) > maxAllowedLots}
+                          onClick={() => setVolume(p)}
+                          className={`h-[24px] rounded-[3px] font-mono text-[10.5px] font-semibold transition-colors disabled:opacity-35 ${
+                            volume === p
+                              ? 'bg-[#9A8050] text-white dark:bg-[#C2A773] dark:text-[#0C0C0E]'
+                              : 'bg-[#ECEAE4] dark:bg-[#141418] text-[#625F58] dark:text-[#8C8A83] hover:text-[#181715] dark:hover:text-[#F1F0EC]'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* SL & TP Price Inputs */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="text-[#F23645] font-semibold">Stop Loss</span>
+                        {tpSlProjections.slUsd !== null && (
+                          <span className="font-mono text-[10px] text-[#F23645] tabular-nums">
+                            {tpSlProjections.slUsd >= 0 ? '+' : '-'}${Math.abs(tpSlProjections.slUsd).toFixed(0)}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="number"
+                        step="any"
+                        value={stopLoss}
+                        onChange={(e) => setStopLoss(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full h-[32px] px-2 rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] bg-[#FFFFFF] dark:bg-[#141418] font-mono text-[12px] outline-none focus:border-[#F23645]"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <span className="text-[#089981] font-semibold">Take Profit</span>
+                        {tpSlProjections.tpUsd !== null && (
+                          <span className="font-mono text-[10px] text-[#089981] tabular-nums">
+                            +${Math.abs(tpSlProjections.tpUsd).toFixed(0)}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="number"
+                        step="any"
+                        value={takeProfit}
+                        onChange={(e) => setTakeProfit(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full h-[32px] px-2 rounded-[4px] border border-[#D4D1C9] dark:border-[#34343F] bg-[#FFFFFF] dark:bg-[#141418] font-mono text-[12px] outline-none focus:border-[#089981]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Expandable Risk % Auto-Lot Calc */}
+                  <div className="rounded-[4px] border border-[#E5E3DC] dark:border-[#23232A] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTicketCalcOpen((v) => !v)}
+                      className="w-full h-[30px] px-2.5 flex items-center justify-between text-[11px] font-semibold text-[#9A8050] dark:text-[#C2A773] bg-[#ECEAE4]/60 dark:bg-[#141418]"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calculator className="w-3.5 h-3.5" />
+                        Risk % Auto-Lot Calc
+                      </span>
+                      {ticketCalcOpen ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    {ticketCalcOpen && (
+                      <div className="p-2 border-t border-[#E5E3DC] dark:border-[#23232A]">
+                        <RiskCalculatorPanel
+                          compact
+                          activeQuote={activeQuote}
+                          activeSymbol={activeSymbol}
+                          side={side}
+                          equityCents={equityCents}
+                          freeMarginCents={freeMarginCents}
+                          leverage={selectedAccount?.leverage ?? 500}
+                          contractSize={estContractSize}
+                          quoteCurrency={activeQuoteCurrency}
+                          quoteMap={quoteMap}
+                          maxAllowedLots={maxAllowedLots}
+                          currentSlPrice={stopLoss}
+                          onApply={({ lots, stopLoss: sl, takeProfit: tp }) => {
+                            setVolume(lots);
+                            if (sl !== undefined) setStopLoss(sl);
+                            if (tp !== undefined) setTakeProfit(tp);
+                            notifyUser('ok', `Applied ${lots} lots.`, 'ok', 'SYSTEM');
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Summary KV (MFD .summary) */}
+                  <div className="pt-2.5 border-t border-[#E5E3DC] dark:border-[#23232A] grid grid-cols-[1fr_auto] gap-y-1.5 text-[11.5px]">
+                    <span className="text-[#625F58] dark:text-[#8C8A83]">Required margin</span>
+                    <span className="font-mono font-semibold tabular-nums">
+                      {formatUsdCents(estMarginCents)}
+                    </span>
+                    <span className="text-[#625F58] dark:text-[#8C8A83]">Free margin</span>
+                    <span className="font-mono font-semibold tabular-nums">
+                      {selectedAccount ? formatUsdCents(freeMarginCents, { hide: hideBalance }) : '—'}
+                    </span>
+                    <span className="text-[#625F58] dark:text-[#8C8A83]">Pip value</span>
+                    <span className="font-mono font-semibold tabular-nums">
+                      ${estPipValueUsd.toFixed(2)}
+                    </span>
+                    {tpSlProjections.slUsd !== null && (
+                      <>
+                        <span className="text-[#625F58] dark:text-[#8C8A83]">Est. risk / R:R</span>
+                        <span className="font-mono font-semibold tabular-nums text-[#F23645]">
+                          -${Math.abs(tpSlProjections.slUsd).toFixed(2)}
+                          {tpSlProjections.rr ? ` (1:${tpSlProjections.rr})` : ''}
+                        </span>
+                      </>
+                    )}
+                    {estCommissionCents > 0 && (
+                      <>
+                        <span className="text-[#625F58] dark:text-[#8C8A83]">Est. commission</span>
+                        <span className="font-mono font-semibold tabular-nums">
+                          {formatUsdCents(estCommissionCents)}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Execute Button (MFD .submit) */}
+                  <button
+                    type="submit"
+                    disabled={
+                      submitting ||
+                      authRequired ||
+                      !selectedAccount ||
+                      isSideDisabled(side) ||
+                      (orderTypeTab !== 'MARKET' && !terminalControls.pendingOrdersEnabled)
+                    }
+                    className={`w-full h-[42px] rounded-[4px] text-[13.5px] font-bold text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                      side === 'BUY'
+                        ? 'bg-[#089981] hover:bg-[#06806B]'
+                        : 'bg-[#F23645] hover:bg-[#D92D3B]'
+                    }`}
+                  >
+                    {authRequired
+                      ? 'Sign in to trade'
+                      : !selectedAccount
+                        ? 'Open an account to trade'
+                        : !terminalControls.ordersEnabled
+                          ? 'Trading paused (close-only)'
+                          : submitting
+                            ? 'Executing…'
+                            : `${side === 'BUY' ? 'Buy' : 'Sell'} ${parsedVol.toFixed(
+                                2
+                              )} ${activeSymbol} @ ${
+                                estPrice && activeQuote ? estPrice.toFixed(activeQuote.digits) : 'MKT'
+                              }`}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* VIEW 3: DOM LADDER & TAPE (reuses ProToolsPanels.tsx) */}
+            {sideView === 'dom' && (
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <DomAndTapePanel
+                  activeQuote={activeQuote}
+                  activeSymbol={activeSymbol}
+                  tapePrints={tapePrints}
+                  pendingOrdersEnabled={terminalControls.pendingOrdersEnabled}
+                  onSelectPriceLevel={({ price, side: lvlSide, orderType }) => {
+                    setOrderTypeTab(orderType);
+                    setSide(lvlSide);
+                    setTriggerPrice(price);
+                    setSideView('order');
+                    notifyUser('ok', `Pre-filled ${lvlSide} ${orderType} @ ${price}.`, 'ok', 'SYSTEM');
+                  }}
+                />
+              </div>
+            )}
+
+            {/* VIEW 4: RISK CALCULATOR (reuses ProToolsPanels.tsx) */}
+            {sideView === 'calc' && (
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <RiskCalculatorPanel
+                  activeQuote={activeQuote}
+                  activeSymbol={activeSymbol}
+                  side={side}
+                  equityCents={equityCents}
+                  freeMarginCents={freeMarginCents}
+                  leverage={selectedAccount?.leverage ?? 500}
+                  contractSize={estContractSize}
+                  quoteCurrency={activeQuoteCurrency}
+                  quoteMap={quoteMap}
+                  maxAllowedLots={maxAllowedLots}
+                  currentSlPrice={stopLoss}
+                  onApply={({ lots, stopLoss: sl, takeProfit: tp }) => {
+                    setVolume(lots);
+                    if (sl !== undefined) setStopLoss(sl);
+                    if (tp !== undefined) setTakeProfit(tp);
+                    setSideView('order');
+                    notifyUser('ok', `Applied ${lots} lots to Order ticket.`, 'ok', 'SYSTEM');
+                  }}
+                />
+              </div>
+            )}
+
+            {/* VIEW 5: SIGNALS, CALENDAR & NEWS (reuses ProToolsPanels.tsx) */}
+            {sideView === 'signals' && (
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <TechnicalSignalsCalendarPanel
+                  activeQuote={activeQuote}
+                  activeSymbol={activeSymbol}
+                  calendarEvents={calendarEvents}
+                  newsArticles={newsArticles}
+                  feedLoading={feedLoading}
+                  onRefreshFeeds={() => void loadMarketFeeds()}
+                  onUseLevelPrice={(price) => {
+                    if (terminalControls.pendingOrdersEnabled) {
+                      setOrderTypeTab('LIMIT');
+                      setTriggerPrice(price);
+                    }
+                    setSideView('order');
+                  }}
+                />
+              </div>
+            )}
+
+            {/* VIEW 6: PRICE ALERTS (reuses ProToolsPanels.tsx) */}
+            {sideView === 'alerts' && (
+              <div className="flex-1 min-h-0 overflow-y-auto">
+                <PriceAlertsPanel
+                  activeSymbol={activeSymbol}
+                  activeQuote={activeQuote}
+                  quoteMap={quoteMap}
+                  alerts={priceAlerts}
+                  onCreateAlert={handleCreateAlert}
+                  onDeleteAlert={handleDeleteAlert}
+                  onResetAlert={handleResetAlert}
+                  onSelectSymbol={(sym) => selectSymbolForPane(sym, activePaneIndex)}
+                />
+              </div>
+            )}
+          </aside>
+        )}
+
+        {/* 46px Right Icon Strip (desktop & tablet, matches MFD .side-strip) */}
+        <nav
+          aria-label="Panels"
+          className="hidden md:flex flex-col items-center py-1.5 gap-1 bg-[#FAF9F7] dark:bg-[#0C0C0E] shrink-0"
+        >
+          {(
+            [
+              { id: 'watchlist' as const, title: 'Watchlist', icon: List, badge: 0 },
+              { id: 'order' as const, title: 'Order panel', icon: SlidersHorizontal, badge: 0 },
+              { id: 'dom' as const, title: 'DOM & tape', icon: Layers, badge: 0 },
+              { id: 'calc' as const, title: 'Risk calculator', icon: Calculator, badge: 0 },
+              { id: 'signals' as const, title: 'Signals & news', icon: Gauge, badge: 0 },
+              { id: 'alerts' as const, title: 'Price alerts', icon: Bell, badge: activeAlertsCount },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = sideView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={item.title}
+                aria-label={item.title}
+                aria-pressed={active}
+                onClick={() => openSideView(item.id)}
+                className={`relative w-[36px] h-[36px] rounded-[4px] grid place-items-center transition-colors ${
+                  active
+                    ? 'bg-[#9A8050]/14 dark:bg-[#C2A773]/18 text-[#9A8050] dark:text-[#C2A773]'
+                    : 'text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]'
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px]" />
+                {item.badge > 0 && (
+                  <span className="absolute top-[2px] right-[2px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#9A8050] dark:bg-[#C2A773] text-[#FAF9F6] dark:text-[#0C0C0E] text-[9px] font-bold grid place-items-center">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          <span className="flex-1" />
+
           <button
-            type="submit"
-            disabled={submitLocked}
-            className={`w-full min-h-[44px] h-11 px-3 rounded-xl text-xs sm:text-sm font-bold text-white transition-all active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed shadow-md ${
-              side === 'BUY'
-                ? 'bg-gradient-to-r from-[#10B981] to-[#2BD391] hover:brightness-105 shadow-[#10B981]/20'
-                : 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] hover:brightness-105 shadow-[#E11D48]/20'
+            type="button"
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            onClick={() => setShortcutsOpen(true)}
+            className="w-[36px] h-[36px] rounded-[4px] grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
+          >
+            <HelpCircle className="w-[18px] h-[18px]" />
+          </button>
+
+          <button
+            type="button"
+            title="Account manager"
+            aria-label="Account manager"
+            onClick={() => setAccountMgrOpen((v) => !v)}
+            className={`relative w-[36px] h-[36px] rounded-[4px] grid place-items-center transition-colors ${
+              accountMgrOpen
+                ? 'bg-[#9A8050]/14 dark:bg-[#C2A773]/18 text-[#9A8050] dark:text-[#C2A773]'
+                : 'text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] hover:text-[#181715] dark:hover:text-[#F1F0EC]'
             }`}
           >
-            {authRequired
-              ? 'Sign in to trade'
-              : !terminalControls.ordersEnabled
-                ? 'Trading Paused (Close-Only)'
-                : isSideDisabled(side)
-                  ? `${side === 'BUY' ? 'Buy' : 'Sell'} Orders Paused`
-                  : submitting
-                    ? 'Executing…'
-                    : `${side === 'BUY' ? 'Buy' : 'Sell'} ${parsedVol.toFixed(2)} ${activeSymbol} @ ${
-                        estPrice && activeQuote ? estPrice.toFixed(activeQuote.digits) : 'MKT'
-                      }`}
+            <Briefcase className="w-[18px] h-[18px]" />
+            {liveOpenPositions.length > 0 && (
+              <span className="absolute top-[2px] right-[2px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#089981] text-white text-[9px] font-bold grid place-items-center">
+                {liveOpenPositions.length}
+              </span>
+            )}
           </button>
-        </form>
+        </nav>
       </div>
-    );
-  };
 
-  // ===== Right Dock Rail Panel (5 TradingView-grade Tools) =====
-  const renderRightPanel = () => (
-    <div className="flex flex-col h-full min-h-0 bg-[#FAF9F7] dark:bg-[#141418]">
-      <div className="h-10 px-1 border-b border-stone-300/70 dark:border-white/[0.065] grid grid-cols-5 gap-0.5 items-center shrink-0">
+      {/* ===== ROW 3: BOTTOM ACCOUNT MANAGER (34px collapsed desktop, full-screen sheet phone) ===== */}
+      <BottomAccountManager
+        visibleOnMobile={phoneTab === 'positions'}
+        open={accountMgrOpen}
+        onToggleOpen={() => setAccountMgrOpen((o) => !o)}
+        activeTab={accountManagerTab}
+        onTabChange={setAccountManagerTab}
+        selectedAccount={selectedAccount}
+        hideBalance={hideBalance}
+        equityCents={equityCents}
+        floatingCents={floatingCents}
+        usedMarginCents={usedMarginCents}
+        freeMarginCents={freeMarginCents}
+        marginLevel={marginLevel}
+        openPositions={liveOpenPositions}
+        pendingOrders={pendingOrders}
+        closedPositions={closedPositions}
+        activityLog={activityLog}
+        quoteMap={quoteMap}
+        terminalControls={terminalControls}
+        closingBulk={closingBulk}
+        onSelectSymbol={(sym) => {
+          selectSymbolForPane(sym, activePaneIndex);
+          if (isMobile) setPhoneTab('chart');
+        }}
+        onEditPosition={(pos) => {
+          setEditingPos(pos);
+          setEditSl(pos.stopLoss ? String(pos.stopLoss) : '');
+          setEditTp(pos.takeProfit ? String(pos.takeProfit) : '');
+        }}
+        onEditPending={(ord) => {
+          setEditingPending(ord);
+          setEditPendingPrice(String(ord.price));
+          setEditPendingSl(ord.stopLoss ? String(ord.stopLoss) : '');
+          setEditPendingTp(ord.takeProfit ? String(ord.takeProfit) : '');
+        }}
+        onBreakEvenPosition={handleBreakEvenPosition}
+        onPartialClosePosition={handlePartialClosePosition}
+        onReversePosition={handleReversePosition}
+        onClosePosition={handleClosePosition}
+        onCancelPending={handleCancelPending}
+        onBulkClose={handleBulkClose}
+        onBulkBreakEven={handleBulkBreakEven}
+        onClearLog={() => setActivityLog([])}
+      />
+
+      {/* ===== ROW 4: PHONE BOTTOM 5-TAB BAR (56px + safe-area, matches MFD .m-tabs) ===== */}
+      <nav
+        aria-label="Terminal sections"
+        className="md:hidden grid grid-cols-5 bg-[#FAF9F7] dark:bg-[#0C0C0E] border-t border-[#E5E3DC] dark:border-[#23232A] pb-[env(safe-area-inset-bottom,0px)] z-[720]"
+      >
         {(
           [
-            { id: 'ticket' as const, label: 'Ticket', icon: SlidersHorizontal, badge: 0 },
-            { id: 'dom' as const, label: 'DOM', icon: Layers, badge: 0 },
-            { id: 'signals' as const, label: 'Signals', icon: Gauge, badge: 0 },
-            { id: 'alerts' as const, label: 'Alerts', icon: Bell, badge: activeAlertsCount },
-            { id: 'calc' as const, label: 'Calc', icon: Calculator, badge: 0 },
+            { id: 'chart' as const, label: 'Chart', icon: CandlestickChart, badge: 0 },
+            { id: 'watchlist' as const, label: 'Watchlist', icon: List, badge: 0 },
+            { id: 'order' as const, label: 'Trade', icon: SlidersHorizontal, badge: 0 },
+            { id: 'positions' as const, label: 'Positions', icon: Briefcase, badge: liveOpenPositions.length },
+            { id: 'more' as const, label: 'More', icon: MoreHorizontal, badge: activeAlertsCount },
           ] as const
-        ).map((mode) => {
-          const Icon = mode.icon;
-          const active = rightPanelMode === mode.id;
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = tab.id === 'more' ? phoneMoreOpen : phoneTab === tab.id && !phoneMoreOpen;
           return (
             <button
-              key={mode.id}
+              key={tab.id}
               type="button"
-              onClick={() => setRightPanelMode(mode.id)}
-              className={`relative h-7 rounded-md text-[10px] font-bold flex items-center justify-center gap-1 transition-colors ${
+              onClick={() => handlePhoneTab(tab.id)}
+              className={`relative h-[56px] flex flex-col items-center justify-center gap-[3px] text-[10.5px] font-medium transition-colors ${
                 active
-                  ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                  : 'text-stone-500 dark:text-[#98968F] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-white'
+                  ? 'text-[#9A8050] dark:text-[#C2A773]'
+                  : 'text-[#625F58] dark:text-[#8C8A83]'
               }`}
-              title={mode.label}
             >
-              <Icon className="w-3 h-3 shrink-0" />
-              <span className="truncate">{mode.label}</span>
-              {mode.badge > 0 && !active && (
-                <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#9A8050] dark:bg-[#C2A773] text-[#FAF9F6] dark:text-[#0C0C0E] text-[8px] font-bold flex items-center justify-center">
-                  {mode.badge}
+              <Icon className="w-[20px] h-[20px]" />
+              <span>{tab.label}</span>
+              {tab.badge > 0 && (
+                <span className="absolute top-[6px] left-[calc(50%+6px)] min-w-[16px] h-[16px] px-1 rounded-full bg-[#9A8050] dark:bg-[#C2A773] text-[#FAF9F6] dark:text-[#0C0C0E] text-[9.5px] font-bold grid place-items-center">
+                  {tab.badge}
                 </span>
               )}
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        {rightPanelMode === 'ticket' && renderOrderTicketBody()}
-        {rightPanelMode === 'dom' && (
-          <DomAndTapePanel
-            activeQuote={activeQuote}
-            activeSymbol={activeSymbol}
-            tapePrints={tapePrints}
-            pendingOrdersEnabled={terminalControls.pendingOrdersEnabled}
-            onSelectPriceLevel={({ price, side: lvlSide, orderType }) => {
-              setOrderMode('PENDING');
-              setPendingKind(orderType);
-              setSide(lvlSide);
-              setTriggerPrice(price);
-              setRightPanelMode('ticket');
-              notifyUser(
-                'ok',
-                `Pre-filled ${lvlSide} ${orderType} @ ${price} from DOM.`,
-                'ok',
-                'SYSTEM'
-              );
-            }}
-          />
-        )}
-        {rightPanelMode === 'signals' && (
-          <TechnicalSignalsCalendarPanel
-            activeQuote={activeQuote}
-            activeSymbol={activeSymbol}
-            calendarEvents={calendarEvents}
-            newsArticles={newsArticles}
-            feedLoading={feedLoading}
-            onRefreshFeeds={() => void loadMarketFeeds()}
-            onUseLevelPrice={(price) => {
-              if (terminalControls.pendingOrdersEnabled) {
-                setOrderMode('PENDING');
-                setTriggerPrice(price);
-              }
-              setRightPanelMode('ticket');
-            }}
-          />
-        )}
-        {rightPanelMode === 'alerts' && (
-          <PriceAlertsPanel
-            activeSymbol={activeSymbol}
-            activeQuote={activeQuote}
-            quoteMap={quoteMap}
-            alerts={priceAlerts}
-            onCreateAlert={handleCreateAlert}
-            onDeleteAlert={handleDeleteAlert}
-            onResetAlert={handleResetAlert}
-            onSelectSymbol={(sym) => selectSymbolForPane(sym, activePaneIndex)}
-          />
-        )}
-        {rightPanelMode === 'calc' && (
-          <RiskCalculatorPanel
-            activeQuote={activeQuote}
-            activeSymbol={activeSymbol}
-            side={side}
-            equityCents={equityCents}
-            freeMarginCents={freeMarginCents}
-            leverage={selectedAccount?.leverage ?? 500}
-            contractSize={estContractSize}
-            quoteCurrency={activeQuoteCurrency}
-            quoteMap={quoteMap}
-            maxAllowedLots={maxAllowedLots}
-            currentSlPrice={stopLoss}
-            onApply={({ lots, stopLoss: sl, takeProfit: tp }) => {
-              setVolume(lots);
-              if (sl !== undefined) {
-                setShowTpSl(true);
-                setStopLoss(sl);
-              }
-              if (tp !== undefined) {
-                setShowTpSl(true);
-                setTakeProfit(tp);
-              }
-              setRightPanelMode('ticket');
-              notifyUser('ok', `Applied ${lots} lots to Order Ticket.`, 'ok', 'SYSTEM');
-            }}
-          />
-        )}
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="fixed inset-0 h-[100dvh] w-full max-w-full flex flex-col pt-[env(safe-area-inset-top,0px)] bg-[#F2F1EE] dark:bg-[#0C0C0E] text-[#181715] dark:text-[#F1F0EC] overflow-hidden overflow-x-clip select-none">
-      {/* Dropdown Backdrop on Mobile/Tablet */}
-      {(accountMenuOpen || mobileMenuOpen) && (
-        <div
-          aria-hidden="true"
-          onClick={() => {
-            setAccountMenuOpen(false);
-            setMobileMenuOpen(false);
-          }}
-          className="fixed inset-0 z-20 bg-black/25 dark:bg-black/45 md:bg-transparent md:dark:bg-transparent backdrop-blur-[1px] md:backdrop-blur-none"
-        />
-      )}
-
-      {/* ===== 1. INSTITUTIONAL TOP TOOLBAR ===== */}
-      <header className="h-[52px] md:h-12 shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-b border-stone-300/70 dark:border-white/[0.065] px-1.5 sm:px-2.5 lg:px-3 flex items-center justify-between gap-1 sm:gap-1.5 z-30 min-w-0 max-w-full">
-        {/* Left: Brand + Sidebar Toggle + Multi-Symbol Tabs */}
-        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1">
-          <Link
-            href={urls.dashboard}
-            className="min-h-[44px] md:min-h-0 h-10 md:h-9 px-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.06] flex items-center gap-1.5 shrink-0 transition-colors"
-            title="Goltree Personal Area"
-          >
-            <img
-              src="/images/goltree-logo.png"
-              alt="Goltree"
-              className="h-6 w-6 object-contain shrink-0"
-            />
-            <span className="hidden sm:inline text-sm font-bold tracking-tight">
-              <span className="text-[#181715] dark:text-[#F1F0EC]">Gol</span>
-              <span className="text-[#9A8050] dark:text-[#C2A773]">tree</span>
-            </span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={toggleInstrumentsSidebar}
-            className={`hidden md:flex w-8 h-8 rounded-lg items-center justify-center shrink-0 transition-colors ${
-              desktopSidebarOpen || tabletDrawerOpen
-                ? 'bg-[#9A8050]/15 text-[#9A8050] dark:bg-[#C2A773]/18 dark:text-[#C2A773]'
-                : 'text-stone-500 dark:text-[#98968F] hover:bg-stone-200/70 dark:hover:bg-white/[0.06]'
-            }`}
-            title="Toggle Watchlist"
-            aria-label="Toggle Watchlist"
-          >
-            {desktopSidebarOpen ? (
-              <PanelLeftClose className="w-4 h-4" />
-            ) : (
-              <PanelLeftOpen className="w-4 h-4" />
-            )}
-          </button>
-
-          <span className="hidden lg:block w-px h-5 bg-stone-300/80 dark:bg-white/[0.08] shrink-0" />
-
-          {/* Desktop Multi-Symbol Open Tabs Strip */}
-          <div className="hidden lg:flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-            {openTabs.map((sym) => {
-              const q = quoteMap.get(sym);
-              const isActive = sym === activeSymbol;
-              const up = (q?.changePct ?? 0) >= 0;
-              const flash = tickFlashes[sym];
-              return (
-                <div
-                  key={sym}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => selectSymbolForPane(sym, activePaneIndex)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      selectSymbolForPane(sym, activePaneIndex);
-                    }
-                  }}
-                  className={`group relative h-8 px-2 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors border ${
-                    isActive
-                      ? 'bg-[#ECEAE4] dark:bg-[#1A1A20] border-[#9A8050]/50 dark:border-[#C2A773]/45 text-stone-900 dark:text-[#F1F0EC]'
-                      : 'bg-transparent border-transparent hover:bg-stone-200/60 dark:hover:bg-white/[0.05] text-stone-600 dark:text-[#98968F]'
-                  }`}
-                >
-                  <InstrumentIcon symbol={sym} category={q?.category} size="xs" />
-                  <span className="text-xs font-bold tracking-tight">{sym}</span>
-                  {q && (
-                    <span
-                      className={`hidden 2xl:inline-flex items-center gap-1 text-[11px] font-mono tabular-nums transition-colors duration-300 ${
-                        flash === 'up'
-                          ? 'text-[#059669] dark:text-[#34D399]'
-                          : flash === 'down'
-                            ? 'text-[#BE123C] dark:text-[#FB7185]'
-                            : 'opacity-80'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          up ? 'bg-[#10B981]' : 'bg-[#E11D48]'
-                        }`}
-                      />
-                      {q.bid.toFixed(q.digits)}
-                    </span>
-                  )}
-                  {openTabs.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={(e) => closeTab(sym, e)}
-                      className="w-4 h-4 rounded-full flex items-center justify-center text-stone-400 hover:bg-stone-300/80 dark:hover:bg-white/[0.12] hover:text-stone-900 dark:hover:text-white opacity-70 group-hover:opacity-100"
-                      aria-label={`Close ${sym} tab`}
-                    >
-                      <X className="w-2.5 h-2.5" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => {
-                setSymbolPickerPaneIdx(activePaneIndex);
-                setModalSearchQuery('');
-                setSymbolSearchOpen(true);
-              }}
-              className="w-7 h-7 rounded-lg border border-dashed border-stone-300 dark:border-white/[0.14] hover:border-[#9A8050] dark:hover:border-[#C2A773] text-stone-500 dark:text-[#98968F] flex items-center justify-center shrink-0 transition-colors"
-              title="Open new symbol tab"
-              aria-label="Add symbol tab"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Mobile & Small Tablet Symbol Picker */}
-          <button
-            type="button"
-            onClick={() => {
-              setSymbolPickerPaneIdx(activePaneIndex);
-              setModalSearchQuery('');
-              setSymbolSearchOpen(true);
-            }}
-            className="lg:hidden min-h-[40px] sm:min-h-0 h-10 md:h-8 px-2 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center gap-1.5 min-w-0 max-w-[132px] sm:max-w-[170px]"
-          >
-            <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
-            <span className="text-[11px] sm:text-xs font-bold truncate">{activeSymbol}</span>
-            <ChevronDown className="w-3 h-3 text-stone-400 shrink-0" />
-          </button>
-        </div>
-
-        {/* Right Controls: Layout Switcher + Scalper Pill + One-Click + Account + Utilities */}
-        <div className="flex items-center gap-1 shrink-0">
-          {/* True Multi-Chart Layout Switcher (Desktop/Tablet) */}
+      {/* ===== PHONE "MORE" SLIDE-UP SHEET ===== */}
+      {phoneMoreOpen && (
+        <>
           <div
-            className="hidden md:flex items-center gap-0.5 p-0.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.08]"
-            role="group"
-            aria-label="Chart layout switcher"
-          >
-            {(
-              [
-                { id: '1' as const, label: 'Single chart (1)', icon: Square },
-                { id: '2-v' as const, label: '2 Charts Side-by-Side (2)', icon: Columns2 },
-                { id: '2-h' as const, label: '2 Charts Stacked (3)', icon: Rows2 },
-                { id: '4' as const, label: '4-Chart Quad Grid (4)', icon: Grid2x2 },
-              ] as const
-            ).map((opt) => {
-              const Icon = opt.icon;
-              const active = layoutMode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => changeLayoutMode(opt.id)}
-                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${
-                    active
-                      ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                      : 'text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-white'
-                  }`}
-                  title={opt.label}
-                  aria-label={opt.label}
+            onClick={() => setPhoneMoreOpen(false)}
+            className="md:hidden fixed inset-0 z-[730] bg-black/50"
+          />
+          <div className="md:hidden fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-[740] rounded-t-xl bg-[#FAF9F7] dark:bg-[#141418] border-t border-[#E5E3DC] dark:border-[#2C2C35] p-3 space-y-2 shadow-2xl max-h-[75dvh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-1 border-b border-[#E5E3DC] dark:border-[#23232A]">
+              <span className="text-[13px] font-bold">Tools &amp; Account</span>
+              <button
+                type="button"
+                onClick={() => setPhoneMoreOpen(false)}
+                className="w-7 h-7 rounded grid place-items-center text-[#625F58] dark:text-[#8C8A83]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 text-[12px]">
+              {(
+                [
+                  { id: 'dom' as const, label: 'DOM & Tape', icon: Layers },
+                  { id: 'calc' as const, label: 'Risk Calc', icon: Calculator },
+                  { id: 'signals' as const, label: 'Signals & News', icon: Gauge },
+                  { id: 'alerts' as const, label: `Alerts (${activeAlertsCount})`, icon: Bell },
+                ] as const
+              ).map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => {
+                      setPhoneMoreOpen(false);
+                      setPhoneTab('chart');
+                      setSideView(tool.id);
+                    }}
+                    className="h-[40px] px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] flex items-center gap-2 font-semibold"
+                  >
+                    <Icon className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+                    <span>{tool.label}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setPhoneMoreOpen(false);
+                  setScalperOpen(true);
+                }}
+                className="h-[40px] px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] flex items-center gap-2 font-semibold"
+              >
+                <Zap className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+                <span>Scalper Pad</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  toggleTheme();
+                  setPhoneMoreOpen(false);
+                }}
+                className="h-[40px] px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] flex items-center gap-2 font-semibold"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-[#C2A773]" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[#9A8050]" />
+                )}
+                <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              </button>
+            </div>
+            <div className="pt-2 border-t border-[#E5E3DC] dark:border-[#23232A] grid grid-cols-2 gap-1.5 text-[12px]">
+              <Link
+                href={urls.deposit}
+                onClick={() => setPhoneMoreOpen(false)}
+                className="h-[38px] rounded-[6px] bg-[#089981] text-white font-bold flex items-center justify-center gap-1.5"
+              >
+                <Wallet className="w-4 h-4" />
+                Deposit
+              </Link>
+              <Link
+                href={urls.dashboard}
+                onClick={() => setPhoneMoreOpen(false)}
+                className="h-[38px] rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] font-semibold flex items-center justify-center gap-1.5"
+              >
+                <LayoutDashboard className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+                Dashboard
+              </Link>
+              <Link
+                href={urls.newAccount}
+                onClick={() => setPhoneMoreOpen(false)}
+                className="h-[38px] rounded-[6px] bg-[#9A8050]/14 dark:bg-[#C2A773]/16 text-[#856D41] dark:text-[#C2A773] font-bold flex items-center justify-center gap-1"
+              >
+                <Plus className="w-4 h-4" />
+                Open Account
+              </Link>
+              {user?.role === 'ADMIN' ? (
+                <Link
+                  href={urls.admin}
+                  onClick={() => setPhoneMoreOpen(false)}
+                  className="h-[38px] rounded-[6px] bg-[#8B78B5]/18 text-[#7B66A8] dark:text-[#B4A3DB] font-bold flex items-center justify-center gap-1.5"
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Floating 1-Click Scalper Pad Pill (`P` shortcut) */}
-          <button
-            type="button"
-            onClick={() => setScalperOpen((v) => !v)}
-            className={`hidden md:flex h-8 px-2.5 rounded-lg items-center gap-1.5 text-xs font-bold border transition-colors ${
-              scalperOpen
-                ? 'bg-[#9A8050] border-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:border-[#C2A773] dark:text-[#0C0C0E] shadow-sm'
-                : 'bg-[#ECEAE4]/80 dark:bg-[#0C0C0E] border-stone-300/60 dark:border-white/[0.08] text-stone-700 dark:text-[#D5D2CA] hover:border-[#9A8050]/60 dark:hover:border-[#C2A773]/60'
-            }`}
-            title="Toggle Floating 1-Click Scalper Pad (Shortcut: P)"
-          >
-            <Crosshair className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Scalper</span>
-            <kbd
-              className={`hidden 2xl:inline px-1 rounded text-[9px] font-mono ${
-                scalperOpen
-                  ? 'bg-black/15 text-current'
-                  : 'bg-stone-300/70 dark:bg-white/[0.08] text-stone-500'
-              }`}
-            >
-              P
-            </kbd>
-          </button>
-
-          {/* One-Click Trading Switch */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={oneClick}
-            onClick={() => setOneClick((v) => !v)}
-            className={`hidden xl:flex h-8 px-2 rounded-lg items-center gap-1.5 text-xs font-semibold border transition-colors ${
-              oneClick
-                ? 'bg-[#9A8050]/15 border-[#9A8050]/40 text-[#856D41] dark:bg-[#C2A773]/15 dark:border-[#C2A773]/40 dark:text-[#C2A773]'
-                : 'bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border-stone-300/60 dark:border-white/[0.07] text-stone-600 dark:text-[#98968F]'
-            }`}
-            title="Toggle One-Click Trading"
-          >
-            <Zap className={`w-3.5 h-3.5 ${oneClick ? 'fill-current' : ''}`} />
-            <span
-              className={`w-6 h-3.5 rounded-full relative transition-colors ${
-                oneClick ? 'bg-[#10B981]' : 'bg-stone-300 dark:bg-white/[0.15]'
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-2.5 h-2.5 rounded-full bg-white shadow transition-transform ${
-                  oneClick ? 'translate-x-2.5' : 'translate-x-0'
-                }`}
-              />
-            </span>
-          </button>
-
-          {/* Account Switcher Pill / Zero-Account CTA / Sign In */}
-          {authRequired ? (
-            <Link
-              href={loginHref}
-              className="min-h-[40px] md:min-h-0 h-10 md:h-8 px-3 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] dark:bg-[#C2A773] dark:hover:bg-[#CEB686] text-[#FAF9F6] dark:text-[#0C0C0E] text-xs font-bold inline-flex items-center whitespace-nowrap transition-colors"
-            >
-              Sign in
-            </Link>
-          ) : !accountsLoaded ? (
-            <div className="h-8 w-20 sm:w-24 rounded-lg bg-stone-200/80 dark:bg-white/[0.06] animate-pulse shrink-0" />
-          ) : accounts.length === 0 ? (
-            <Link
-              href={urls.newAccount}
-              className="min-h-[40px] md:min-h-0 h-10 md:h-8 px-2.5 sm:px-3 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] dark:bg-[#C2A773] dark:hover:bg-[#CEB686] text-[#FAF9F6] dark:text-[#0C0C0E] text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 shadow-sm whitespace-nowrap transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Open Acc</span>
-              <span className="hidden sm:inline">Open Account</span>
-            </Link>
-          ) : (
-            <div className="relative" ref={accountDropdownRef}>
-              <div className="h-10 md:h-8 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center overflow-hidden">
+                  <ShieldCheck className="w-4 h-4" />
+                  Admin
+                </Link>
+              ) : (
                 <button
                   type="button"
                   onClick={() => {
-                    setMobileMenuOpen(false);
-                    setAccountMenuOpen((o) => !o);
+                    setSoundEnabled((s) => !s);
+                    setPhoneMoreOpen(false);
                   }}
-                  className="h-full px-2 sm:px-2.5 flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs hover:bg-stone-300/40 dark:hover:bg-white/[0.05] transition-colors whitespace-nowrap"
+                  className="h-[38px] rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] font-semibold flex items-center justify-center gap-1.5"
                 >
-                  {selectedAccount && (
-                    <span
-                      className={`hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
-                        selectedAccount.mode === 'REAL'
-                          ? 'bg-[#10B981]/18 text-[#059669] dark:text-[#2BD391]'
-                          : 'bg-[#9A8050]/20 text-[#856D41] dark:text-[#C2A773]'
+                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  {soundEnabled ? 'Sound On' : 'Muted'}
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ===== FIXED-POSITION HEADER POPOVER MENUS (never clipped by overflow-hidden) ===== */}
+      {openMenu.id && (
+        <>
+          <div className="fixed inset-0 z-[990]" onClick={closeMenu} aria-hidden="true" />
+          <div
+            role="menu"
+            style={getPopoverStyle(
+              openMenu.rect,
+              openMenu.id === 'account' || openMenu.id === 'more',
+              openMenu.id === 'account' ? 280 : openMenu.id === 'layout' ? 220 : 196
+            )}
+            className="fixed z-[1000] rounded-[6px] bg-[#FFFFFF] dark:bg-[#18181E] border border-[#D8D5CD] dark:border-[#2C2C35] shadow-[0_6px_22px_rgba(0,0,0,0.22)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.65)] py-1.5 max-h-[calc(100dvh-60px)] overflow-y-auto text-[13px]"
+          >
+            {openMenu.id === 'interval' &&
+              INTERVAL_GROUPS.map((g) => (
+                <div key={g.label}>
+                  <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8C8A83]">
+                    {g.label}
+                  </div>
+                  {g.items.map((it) => {
+                    const active = activePane.interval === it.value;
+                    return (
+                      <button
+                        key={it.value}
+                        type="button"
+                        onClick={() => {
+                          setActiveInterval(it.value);
+                          closeMenu();
+                        }}
+                        className={`w-full h-[32px] px-3 flex items-center justify-between text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] ${
+                          active
+                            ? 'text-[#9A8050] dark:text-[#C2A773] bg-[#9A8050]/10 dark:bg-[#C2A773]/12 font-semibold'
+                            : ''
+                        }`}
+                      >
+                        <span>{it.name}</span>
+                        <span className="font-mono text-[11px] text-[#8C8A83]">{it.short}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+
+            {openMenu.id === 'chartType' &&
+              CHART_TYPES.map((ct) => {
+                const active = activePane.chartType === ct.id;
+                return (
+                  <button
+                    key={ct.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveChartType(ct.id);
+                      closeMenu();
+                    }}
+                    className={`w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] ${
+                      active
+                        ? 'text-[#9A8050] dark:text-[#C2A773] bg-[#9A8050]/10 dark:bg-[#C2A773]/12 font-semibold'
+                        : ''
+                    }`}
+                  >
+                    <ChartTypeIcon typeId={ct.id} className="w-4 h-4 shrink-0" />
+                    <span>{ct.label}</span>
+                  </button>
+                );
+              })}
+
+            {openMenu.id === 'layout' && (
+              <div className="px-2 py-1 space-y-1">
+                <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8C8A83]">
+                  Chart layout
+                </div>
+                {(
+                  [
+                    { id: '1' as const, label: 'Single chart', key: '1', icon: Square },
+                    { id: '2-v' as const, label: '2 side by side', key: '2', icon: Columns2 },
+                    { id: '2-h' as const, label: '2 stacked', key: '3', icon: Rows2 },
+                    { id: '4' as const, label: '4 quad grid', key: '4', icon: Grid2x2 },
+                  ] as const
+                ).map((opt) => {
+                  const Icon = opt.icon;
+                  const active = layoutMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        changeLayoutMode(opt.id);
+                        closeMenu();
+                      }}
+                      className={`w-full h-[32px] px-2 rounded-[4px] flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] ${
+                        active
+                          ? 'text-[#9A8050] dark:text-[#C2A773] bg-[#9A8050]/10 dark:bg-[#C2A773]/12 font-semibold'
+                          : ''
                       }`}
                     >
-                      {selectedAccount.mode}
-                    </span>
-                  )}
-                  {selectedAccount && (
-                    <span className="hidden 2xl:inline font-mono text-[11px] font-semibold text-stone-500 dark:text-[#98968F]">
-                      #{selectedAccount.number}
-                    </span>
-                  )}
-                  <span className="font-mono font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC]">
-                    {selectedAccount
-                      ? formatUsdCents(equityCents, { hide: hideBalance })
-                      : '$0.00'}
-                  </span>
-                  <ChevronDown className="w-3 h-3 text-stone-400 shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHideBalance((h) => !h)}
-                  className="hidden sm:flex h-full px-2 border-l border-stone-300/70 dark:border-white/[0.08] text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-white items-center justify-center"
-                  title={hideBalance ? 'Show balance' : 'Hide balance'}
-                  aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-                >
-                  {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-
-              {accountMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-[min(320px,calc(100vw-16px))] rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] shadow-2xl p-2 z-50">
-                  <div className="px-2 py-1.5 flex items-center justify-between border-b border-stone-200 dark:border-white/[0.06] mb-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                      Trading Accounts
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setHideBalance((h) => !h)}
-                      className="min-h-[32px] px-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white"
-                    >
-                      {hideBalance ? (
-                        <EyeOff className="w-3.5 h-3.5" />
-                      ) : (
-                        <Eye className="w-3.5 h-3.5" />
-                      )}
-                      {hideBalance ? 'Show' : 'Hide'}
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="flex-1">{opt.label}</span>
+                      <span className="font-mono text-[10px] text-[#8C8A83]">{opt.key}</span>
                     </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {openMenu.id === 'account' && (
+              <div className="space-y-1">
+                <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E5E3DC] dark:border-[#23232A]">
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-bold truncate">
+                      {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Trader'}
+                    </div>
+                    <div className="text-[11px] text-[#8C8A83] truncate">
+                      {user?.email || ''}
+                    </div>
                   </div>
-                  <div className="max-h-60 overflow-y-auto space-y-1">
-                    {accounts.map((acc) => {
-                      const active = acc.id === selectedAccountId;
-                      const accEquity = active
-                        ? equityCents
-                        : (acc.metrics?.equityCents ?? acc.balanceCents);
-                      return (
-                        <button
-                          key={acc.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedAccountId(acc.id);
-                            setAccountMenuOpen(false);
-                          }}
-                          className={`w-full min-h-[48px] px-2.5 py-2 rounded-lg text-left flex items-center justify-between transition-colors ${
-                            active
-                              ? 'bg-[#9A8050]/15 dark:bg-[#C2A773]/16'
-                              : 'hover:bg-stone-200/60 dark:hover:bg-white/[0.05]'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                                  acc.mode === 'REAL'
-                                    ? 'bg-[#10B981]/18 text-[#059669] dark:text-[#2BD391]'
-                                    : 'bg-[#9A8050]/20 text-[#856D41] dark:text-[#C2A773]'
-                                }`}
-                              >
-                                {acc.mode}
-                              </span>
-                              <span className="text-xs font-mono font-bold">#{acc.number}</span>
-                              <span className="text-[11px] text-stone-500 dark:text-[#98968F] truncate">
-                                {ACCOUNT_TYPES[acc.type].name}
-                              </span>
-                            </div>
-                            <div className="text-[10px] font-mono text-stone-400 mt-0.5">
-                              Bal: {formatUsdCents(acc.balanceCents, { hide: hideBalance })} · 1:
-                              {acc.leverage}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                            <span className="text-xs font-mono font-bold tabular-nums">
-                              {formatUsdCents(accEquity, { hide: hideBalance })}
+                  <button
+                    type="button"
+                    onClick={() => setHideBalance((h) => !h)}
+                    title={hideBalance ? 'Show balances' : 'Hide balances'}
+                    className="w-7 h-7 rounded grid place-items-center text-[#625F58] dark:text-[#8C8A83] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                  >
+                    {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
+                <div className="max-h-[220px] overflow-y-auto px-1.5 space-y-0.5">
+                  {accounts.map((acc) => {
+                    const active = acc.id === selectedAccountId;
+                    const accEquity = active
+                      ? equityCents
+                      : (acc.metrics?.equityCents ?? acc.balanceCents);
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAccountId(acc.id);
+                          closeMenu();
+                        }}
+                        className={`w-full px-2 py-2 rounded-[4px] flex items-center justify-between text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] ${
+                          active ? 'bg-[#9A8050]/12 dark:bg-[#C2A773]/14' : ''
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-1 py-0.2 rounded-[2px] text-[9px] font-bold ${
+                                acc.mode === 'REAL'
+                                  ? 'bg-[#089981]/16 text-[#089981]'
+                                  : 'bg-[#9A8050]/18 text-[#856D41] dark:text-[#C2A773]'
+                              }`}
+                            >
+                              {acc.mode}
                             </span>
-                            {active && (
-                              <Check className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                            )}
+                            <span className="font-mono text-[12px] font-bold">#{acc.number}</span>
                           </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="pt-2 mt-1.5 border-t border-stone-200 dark:border-white/[0.06] flex gap-1.5">
+                          <div className="text-[10px] font-mono text-[#8C8A83]">
+                            {ACCOUNT_TYPES[acc.type].name} · 1:{acc.leverage}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 ml-2 font-mono text-[12px] font-bold tabular-nums">
+                          <span>{formatUsdCents(accEquity, { hide: hideBalance })}</span>
+                          {active && <Check className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-1.5 mt-1 border-t border-[#E5E3DC] dark:border-[#23232A] px-2 space-y-1">
+                  <div className="grid grid-cols-2 gap-1.5">
                     <Link
                       href={urls.deposit}
-                      className="flex-1 min-h-[40px] rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      onClick={closeMenu}
+                      className="h-[32px] rounded-[4px] bg-[#089981] hover:bg-[#06806B] text-white text-[12px] font-bold flex items-center justify-center gap-1"
                     >
                       <Wallet className="w-3.5 h-3.5" />
                       Deposit
                     </Link>
                     <Link
                       href={urls.newAccount}
-                      className="flex-1 min-h-[40px] rounded-lg bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] hover:bg-[#9A8050]/25 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
+                      onClick={closeMenu}
+                      className="h-[32px] rounded-[4px] bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] text-[12px] font-bold flex items-center justify-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       New Acc
                     </Link>
                   </div>
+                  <Link
+                    href={urls.dashboard}
+                    onClick={closeMenu}
+                    className="w-full h-[30px] px-2 rounded-[4px] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] flex items-center gap-2 text-[12px]"
+                  >
+                    <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
+                    Personal Area
+                  </Link>
+                  {user?.role === 'ADMIN' && (
+                    <Link
+                      href={urls.admin}
+                      onClick={closeMenu}
+                      className="w-full h-[30px] px-2 rounded-[4px] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] flex items-center gap-2 text-[12px] font-semibold text-[#8B78B5]"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Admin Console
+                    </Link>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* Deposit CTA */}
-          <Link
-            href={urls.deposit}
-            className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-2.5 rounded-lg bg-gradient-to-r from-[#10B981] to-[#2BD391] hover:brightness-105 text-white text-xs font-bold shadow-sm shrink-0 transition-all"
-            title="Deposit Funds"
-          >
-            <Wallet className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Deposit</span>
-          </Link>
-
-          {/* Audio Chime Toggle */}
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((s) => !s)}
-            className="hidden md:flex w-8 h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] items-center justify-center text-stone-500 dark:text-[#98968F]"
-            title={soundEnabled ? 'Mute trade sound alerts' : 'Enable trade sound alerts'}
-            aria-label="Toggle sound"
-          >
-            {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
-            ) : (
-              <VolumeX className="w-4 h-4" />
+              </div>
             )}
-          </button>
 
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="hidden min-[380px]:flex min-w-[36px] min-h-[40px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] items-center justify-center text-stone-600 dark:text-[#D5D2CA] shrink-0"
-            title="Toggle Light / Dark Theme"
-            aria-label="Toggle theme"
-          >
-            {resolvedTheme === 'dark' ? (
-              <Sun className="w-4 h-4 text-[#C2A773]" />
-            ) : (
-              <Moon className="w-4 h-4" />
-            )}
-          </button>
-
-          {/* Fullscreen Toggle */}
-          <button
-            type="button"
-            onClick={() => void toggleFullscreen()}
-            className="hidden lg:flex w-8 h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] items-center justify-center text-stone-600 dark:text-[#D5D2CA]"
-            title="Toggle Fullscreen (Shift+F)"
-            aria-label="Toggle fullscreen"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-
-          {/* Keyboard Shortcuts (?) Button */}
-          <button
-            type="button"
-            onClick={() => setShortcutsOpen(true)}
-            className="hidden lg:flex w-8 h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] items-center justify-center text-stone-500 dark:text-[#98968F] hover:text-[#9A8050] dark:hover:text-[#C2A773]"
-            title="Keyboard Shortcuts (?)"
-            aria-label="Keyboard Shortcuts"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
-
-          {/* PA Quick Link */}
-          <Link
-            href={urls.dashboard}
-            className="hidden lg:inline-flex items-center gap-1 h-8 px-2 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] hover:bg-stone-300/70 dark:hover:bg-white/[0.08] border border-stone-300/60 dark:border-white/[0.07] text-xs font-semibold"
-          >
-            <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-            <span>PA</span>
-          </Link>
-
-          {/* Admin Quick Link */}
-          {user?.role === 'ADMIN' && (
-            <Link
-              href={urls.admin}
-              className="hidden xl:inline-flex items-center gap-1 h-8 px-2 rounded-lg bg-[#8B78B5]/15 text-[#6E5C94] dark:text-[#B4A3DB] hover:bg-[#8B78B5]/25 text-xs font-bold shrink-0"
-              title="Admin Console"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </Link>
-          )}
-
-          {/* Mobile & Tablet Overflow Menu */}
-          <div className="relative lg:hidden" ref={mobileMenuRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setAccountMenuOpen(false);
-                setMobileMenuOpen((o) => !o);
-              }}
-              className="min-w-[40px] min-h-[44px] md:min-w-0 md:min-h-0 md:w-8 md:h-8 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.07] flex items-center justify-center"
-              aria-label="Menu"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            {mobileMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-[min(248px,calc(100vw-16px))] rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] shadow-2xl p-1.5 z-50 space-y-1 text-xs">
-                <Link
-                  href={urls.deposit}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg bg-[#10B981]/12 hover:bg-[#10B981]/20 flex items-center gap-2 font-bold text-[#059669] dark:text-[#2BD391]"
-                >
-                  <Wallet className="w-4 h-4" />
-                  Deposit Funds
-                </Link>
+            {openMenu.id === 'more' && (
+              <div className="space-y-0.5">
                 <button
                   type="button"
                   onClick={() => {
                     setScalperOpen((v) => !v);
-                    setMobileMenuOpen(false);
+                    closeMenu();
                   }}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
-                  <span className="flex items-center gap-2 font-medium">
-                    <Crosshair className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                    Quick Scalper Pad
-                  </span>
-                  <span className={`font-bold ${scalperOpen ? 'text-[#10B981]' : 'text-stone-400'}`}>
-                    {scalperOpen ? 'ON' : 'OFF'}
-                  </span>
+                  <Zap className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+                  <span className="flex-1">Scalper</span>
+                  <span className="text-[10.5px] font-mono text-[#8C8A83]">P</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setOneClick((v) => !v);
-                    setMobileMenuOpen(false);
+                    getActiveApi()?.undo();
+                    closeMenu();
                   }}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
+                  disabled={!undoRedoState.enableUndo}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] disabled:opacity-40"
                 >
-                  <span className="flex items-center gap-2 font-medium">
-                    <Zap className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                    One-Click Trading
-                  </span>
-                  <span className={`font-bold ${oneClick ? 'text-[#10B981]' : 'text-stone-400'}`}>
-                    {oneClick ? 'ON' : 'OFF'}
-                  </span>
+                  <Undo2 className="w-4 h-4" />
+                  <span>Undo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    getActiveApi()?.redo();
+                    closeMenu();
+                  }}
+                  disabled={!undoRedoState.enableRedo}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] disabled:opacity-40"
+                >
+                  <Redo2 className="w-4 h-4" />
+                  <span>Redo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    getActiveApi()?.openSettings();
+                    closeMenu();
+                  }}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>Chart settings</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleTakeScreenshot();
+                    closeMenu();
+                  }}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Take snapshot</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void toggleFullscreen();
+                    closeMenu();
+                  }}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                  <span>Fullscreen</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setSoundEnabled((s) => !s);
-                    setMobileMenuOpen(false);
+                    closeMenu();
                   }}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
-                  <span className="flex items-center gap-2 font-medium">
-                    {soundEnabled ? (
-                      <Volume2 className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                    ) : (
-                      <VolumeX className="w-3.5 h-3.5 text-stone-400" />
-                    )}
-                    Trade Sound Alerts
-                  </span>
-                  <span
-                    className={`font-bold ${soundEnabled ? 'text-[#10B981]' : 'text-stone-400'}`}
-                  >
-                    {soundEnabled ? 'ON' : 'OFF'}
-                  </span>
+                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                  <span>{soundEnabled ? 'Mute chimes' : 'Enable chimes'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     toggleTheme();
-                    setMobileMenuOpen(false);
+                    closeMenu();
                   }}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center justify-between"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
-                  <span className="flex items-center gap-2 font-medium">
-                    {resolvedTheme === 'dark' ? (
-                      <Sun className="w-3.5 h-3.5 text-[#C2A773]" />
-                    ) : (
-                      <Moon className="w-3.5 h-3.5 text-[#9A8050]" />
-                    )}
-                    Appearance
-                  </span>
-                  <span className="font-bold text-stone-500 dark:text-[#98968F]">
-                    {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
-                  </span>
+                  {resolvedTheme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-[#C2A773]" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#9A8050]" />
+                  )}
+                  <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
                 </button>
+                <div className="my-1 border-t border-[#E5E3DC] dark:border-[#23232A]" />
                 <Link
-                  href={urls.dashboard}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-medium"
+                  href={urls.deposit}
+                  onClick={closeMenu}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-[#089981] font-semibold hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                  Personal Area
+                  <Wallet className="w-4 h-4" />
+                  <span>Deposit Funds</span>
                 </Link>
                 <Link
-                  href={urls.newAccount}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-medium text-[#856D41] dark:text-[#C2A773]"
+                  href={urls.dashboard}
+                  onClick={closeMenu}
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Open Account
+                  <LayoutDashboard className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+                  <span>Dashboard</span>
                 </Link>
                 {user?.role === 'ADMIN' && (
                   <Link
                     href={urls.admin}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full min-h-[42px] px-2.5 py-2 rounded-lg hover:bg-stone-200/60 dark:hover:bg-white/[0.06] flex items-center gap-2 font-semibold text-[#8B78B5]"
+                    onClick={closeMenu}
+                    className="w-full h-[32px] px-3 flex items-center gap-2.5 text-[#8B78B5] font-semibold hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    Admin Console
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Admin Console</span>
                   </Link>
                 )}
               </div>
             )}
           </div>
-        </div>
-      </header>
-
-      {/* Admin Pause Banner */}
-      {!terminalControls.ordersEnabled && (
-        <div
-          role="alert"
-          className="shrink-0 px-3 py-1.5 bg-gradient-to-r from-amber-500/18 via-rose-500/15 to-amber-500/18 border-b border-amber-500/35 text-amber-900 dark:text-amber-200 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-semibold"
-        >
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="truncate">
-            {terminalControls.ordersOffMessage || 'Trading is temporarily paused by administrator'}
-          </span>
-          <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] font-bold uppercase shrink-0">
-            Close-only active
-          </span>
-        </div>
+        </>
       )}
 
-      {/* Mobile & Small Tablet Open Tabs Strip */}
-      <div className="lg:hidden h-9 shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-b border-stone-300/70 dark:border-white/[0.065] px-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {openTabs.map((sym) => {
-          const q = quoteMap.get(sym);
-          const isActive = sym === activeSymbol;
-          return (
-            <div
-              key={sym}
-              role="button"
-              tabIndex={0}
-              onClick={() => selectSymbolForPane(sym, activePaneIndex)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  selectSymbolForPane(sym, activePaneIndex);
-                }
-              }}
-              className={`h-7 px-2 rounded-lg flex items-center gap-1.5 shrink-0 text-[11px] font-bold transition-colors border ${
-                isActive
-                  ? 'bg-[#9A8050]/15 border-[#9A8050]/50 text-stone-900 dark:bg-[#C2A773]/18 dark:border-[#C2A773]/45 dark:text-[#F1F0EC]'
-                  : 'border-transparent text-stone-500 dark:text-[#98968F]'
-              }`}
-            >
-              <InstrumentIcon symbol={sym} category={q?.category} size="xs" />
-              <span>{sym}</span>
-              {openTabs.length > 1 && (
-                <button
-                  type="button"
-                  onClick={(e) => closeTab(sym, e)}
-                  className="ml-0.5 text-stone-400 hover:text-stone-900 dark:hover:text-white"
-                  aria-label={`Close ${sym}`}
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => {
-            setSymbolPickerPaneIdx(activePaneIndex);
-            setModalSearchQuery('');
-            setSymbolSearchOpen(true);
-          }}
-          className="w-7 h-7 rounded-lg border border-dashed border-stone-300 dark:border-white/[0.15] flex items-center justify-center text-stone-500 dark:text-[#98968F] shrink-0"
-          aria-label="Add symbol tab"
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* ===== 2. MAIN WORKSPACE ===== */}
-      <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-hidden">
-        <div className="flex-1 min-h-0 flex gap-1 overflow-hidden relative">
-          {/* Desktop Docked Left Watchlist */}
-          {desktopSidebarOpen && (
-            <aside className="hidden xl:flex w-[268px] shrink-0 border-r border-stone-300/70 dark:border-white/[0.065] flex-col min-h-0 overflow-hidden">
-              {renderInstrumentsContent(false)}
-            </aside>
-          )}
-
-          {/* Tablet Slide-over Watchlist Drawer */}
-          {tabletDrawerOpen && (
-            <div className="hidden md:flex xl:hidden fixed inset-0 top-12 z-40">
-              <div
-                onClick={() => setTabletDrawerOpen(false)}
-                className="fixed inset-0 top-12 bg-black/50 backdrop-blur-[1px]"
-              />
-              <aside className="relative z-10 w-[284px] h-full border-r border-stone-300/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
-                {renderInstrumentsContent(true)}
-              </aside>
-            </div>
-          )}
-
-          {/* Mobile Instruments Tab View */}
-          <div
-            className={`${
-              mobileTab === 'instruments' ? 'flex' : 'hidden'
-            } md:hidden flex-1 min-h-0 flex-col overflow-hidden`}
-          >
-            {renderInstrumentsContent(true)}
-          </div>
-
-          {/* CENTER: TRUE MULTI-CHART WORKSPACE GRID */}
-          <main
-            className={`${
-              mobileTab === 'chart' ? 'flex' : 'hidden'
-            } md:flex flex-1 min-w-0 min-h-0 bg-[#E6E4DE] dark:bg-[#0C0C0E] relative flex-col overflow-hidden`}
-          >
-            <div className={`flex-1 min-h-0 w-full grid gap-1 ${gridClass}`}>
-              {visiblePaneEntries.map(({ pane, idx }) => {
-                const isFocused = idx === activePaneIndex;
-                const pQuote = quoteMap.get(pane.symbol);
-                const pFlash = tickFlashes[pane.symbol];
-                const isMulti = layoutMode !== '1';
-                return (
-                  <div
-                    key={pane.id}
-                    onMouseDown={() => {
-                      if (idx !== activePaneIndex) setActivePaneIndex(idx);
-                    }}
-                    className={`${
-                      !isFocused && isMulti ? 'hidden md:flex' : 'flex'
-                    } flex-col min-w-0 min-h-0 bg-[#FAF9F7] dark:bg-[#141418] relative overflow-hidden transition-shadow ${
-                      isMulti && isFocused
-                        ? 'ring-1 ring-inset ring-[#9A8050] dark:ring-[#C2A773]'
-                        : isMulti
-                          ? 'ring-1 ring-inset ring-stone-300/60 dark:ring-white/[0.06]'
-                          : ''
-                    }`}
-                  >
-                    {/* Slim Institutional Pane Header Bar */}
-                    <div className="h-8 px-2 border-b border-stone-200/80 dark:border-white/[0.065] bg-[#FAF9F7] dark:bg-[#141418] flex items-center justify-between gap-1.5 shrink-0 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActivePaneIndex(idx);
-                            setSymbolPickerPaneIdx(idx);
-                            setModalSearchQuery('');
-                            setSymbolSearchOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-stone-200/70 dark:hover:bg-white/[0.07] min-w-0"
-                          title="Change chart symbol"
-                        >
-                          <InstrumentIcon
-                            symbol={pane.symbol}
-                            category={pQuote?.category}
-                            size="xs"
-                          />
-                          <span className="text-[11px] font-extrabold tracking-tight text-stone-900 dark:text-[#F1F0EC] truncate">
-                            {pane.symbol}
-                          </span>
-                          <ChevronDown className="w-3 h-3 text-stone-400 shrink-0" />
-                        </button>
-
-                        {pQuote && (
-                          <div className="hidden sm:flex items-center gap-1 font-mono text-[10px] tabular-nums shrink-0">
-                            <span
-                              className={`px-1 rounded font-bold transition-colors ${
-                                pFlash === 'down'
-                                  ? 'bg-[#E11D48]/18 text-[#E11D48]'
-                                  : 'text-[#BE123C] dark:text-[#FB7185]'
-                              }`}
-                            >
-                              {pQuote.bid.toFixed(pQuote.digits)}
-                            </span>
-                            <span className="text-stone-400">/</span>
-                            <span
-                              className={`px-1 rounded font-bold transition-colors ${
-                                pFlash === 'up'
-                                  ? 'bg-[#10B981]/18 text-[#059669] dark:text-[#34D399]'
-                                  : 'text-[#059669] dark:text-[#2BD391]'
-                              }`}
-                            >
-                              {pQuote.ask.toFixed(pQuote.digits)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Timeframe Pills + Maximize-to-1 */}
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        <div className="flex items-center gap-0.5">
-                          {CHART_TIMEFRAMES.map((tf) => {
-                            const activeTf = pane.interval === tf.value;
-                            return (
-                              <button
-                                key={tf.value}
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActivePaneIndex(idx);
-                                  updatePaneInterval(idx, tf.value);
-                                }}
-                                className={`h-5 px-1.5 rounded text-[10px] font-mono font-bold transition-colors ${
-                                  activeTf
-                                    ? 'bg-[#9A8050]/18 text-[#856D41] dark:bg-[#C2A773]/20 dark:text-[#C2A773]'
-                                    : 'text-stone-500 dark:text-[#8E8C85] hover:text-stone-900 dark:hover:text-white'
-                                }`}
-                              >
-                                {tf.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {isMulti && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActivePaneIndex(idx);
-                              changeLayoutMode('1');
-                            }}
-                            className="ml-1 w-6 h-6 rounded hover:bg-stone-200/70 dark:hover:bg-white/[0.08] flex items-center justify-center text-stone-400 hover:text-[#9A8050] dark:hover:text-[#C2A773]"
-                            title={`Maximize ${pane.symbol} to single chart`}
-                            aria-label={`Maximize ${pane.symbol}`}
-                          >
-                            <Maximize2 className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Memoized TradingViewChart */}
-                    <div className="flex-1 min-h-0 w-full relative">
-                      <TradingViewChart
-                        symbol={pane.symbol}
-                        interval={pane.interval}
-                        theme={resolvedTheme}
-                        accountType={accountType}
-                        onSymbolChange={(nextSym) => selectSymbolForPane(nextSym, idx)}
-                        positions={liveOpenPositions}
-                        pendingOrders={pendingOrders}
-                        onClosePosition={handleClosePosition}
-                        onCancelOrder={handleCancelPending}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Mobile Sticky Dual Sell / Buy Action Bar on Chart Tab */}
-            {activeQuote && (
-              <div className="md:hidden absolute left-2 right-2 bottom-2.5 z-20 pointer-events-auto">
-                <div className="relative grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    disabled={submitting || isSideDisabled('SELL')}
-                    onClick={() => handleMobileFloatingTrade('SELL')}
-                    className={`min-h-[48px] h-12 px-3 rounded-xl bg-[#E11D48] active:scale-[0.98] text-white shadow-lg flex flex-col items-start justify-center leading-tight disabled:opacity-45 transition-all duration-300 ${
-                      tickFlashes[activeSymbol] === 'down' ? 'ring-2 ring-[#FB7185]/70' : ''
-                    }`}
-                  >
-                    <span className="text-[10px] font-bold uppercase opacity-90 flex items-center gap-1">
-                      Sell {oneClick ? `(${volume})` : ''}
-                      {oneClick && !isSideDisabled('SELL') && (
-                        <Zap className="w-2.5 h-2.5 fill-white" />
-                      )}
-                    </span>
-                    <span className="text-sm font-mono font-bold tabular-nums">
-                      {activeQuote.bid.toFixed(activeQuote.digits)}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submitting || isSideDisabled('BUY')}
-                    onClick={() => handleMobileFloatingTrade('BUY')}
-                    className={`min-h-[48px] h-12 px-3 rounded-xl bg-[#10B981] active:scale-[0.98] text-white shadow-lg flex flex-col items-end justify-center leading-tight disabled:opacity-45 transition-all duration-300 ${
-                      tickFlashes[activeSymbol] === 'up' ? 'ring-2 ring-[#34D399]/70' : ''
-                    }`}
-                  >
-                    <span className="text-[10px] font-bold uppercase opacity-90 flex items-center gap-1">
-                      {oneClick && !isSideDisabled('BUY') && (
-                        <Zap className="w-2.5 h-2.5 fill-white" />
-                      )}
-                      Buy {oneClick ? `(${volume})` : ''}
-                    </span>
-                    <span className="text-sm font-mono font-bold tabular-nums">
-                      {activeQuote.ask.toFixed(activeQuote.digits)}
-                    </span>
-                  </button>
-                  <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.15] text-[10px] font-mono font-bold text-stone-800 dark:text-[#C2A773] tabular-nums shadow">
-                    {activeQuote.spread.toFixed(activeQuote.digits)}
-                  </div>
-                </div>
-              </div>
-            )}
-          </main>
-
-          {/* Mobile Trade & Pro Tools Tab View */}
-          <div
-            className={`${
-              mobileTab === 'trade' ? 'flex' : 'hidden'
-            } md:hidden flex-1 min-h-0 bg-[#FAF9F7] dark:bg-[#141418] flex-col overflow-hidden`}
-          >
-            {renderRightPanel()}
-          </div>
-
-          {/* Right TradingView-Style Dock Rail Panel (Tablet / Desktop) */}
-          <aside className="hidden md:flex w-[306px] xl:w-[328px] shrink-0 bg-[#FAF9F7] dark:bg-[#141418] border-l border-stone-300/70 dark:border-white/[0.065] flex-col min-h-0 overflow-hidden">
-            {renderRightPanel()}
-          </aside>
-        </div>
-
-        {/* ===== 3. RESIZABLE / MAXIMIZABLE 5-TAB BOTTOM ACCOUNT MANAGER ===== */}
-        <BottomAccountManager
-          visibleOnMobile={mobileTab === 'portfolio'}
-          open={portfolioOpen}
-          onToggleOpen={() => setPortfolioOpen((o) => !o)}
-          activeTab={accountManagerTab}
-          onTabChange={setAccountManagerTab}
-          selectedAccount={selectedAccount}
-          hideBalance={hideBalance}
-          equityCents={equityCents}
-          floatingCents={floatingCents}
-          usedMarginCents={usedMarginCents}
-          freeMarginCents={freeMarginCents}
-          marginLevel={marginLevel}
-          openPositions={liveOpenPositions}
-          pendingOrders={pendingOrders}
-          closedPositions={closedPositions}
-          activityLog={activityLog}
-          quoteMap={quoteMap}
-          terminalControls={terminalControls}
-          closingBulk={closingBulk}
-          onSelectSymbol={(sym) => selectSymbolForPane(sym, activePaneIndex)}
-          onEditPosition={(pos) => {
-            setEditingPos(pos);
-            setEditSl(pos.stopLoss ? String(pos.stopLoss) : '');
-            setEditTp(pos.takeProfit ? String(pos.takeProfit) : '');
-          }}
-          onEditPending={(ord) => {
-            setEditingPending(ord);
-            setEditPendingPrice(String(ord.price));
-            setEditPendingSl(ord.stopLoss ? String(ord.stopLoss) : '');
-            setEditPendingTp(ord.takeProfit ? String(ord.takeProfit) : '');
-          }}
-          onBreakEvenPosition={handleBreakEvenPosition}
-          onPartialClosePosition={handlePartialClosePosition}
-          onReversePosition={handleReversePosition}
-          onClosePosition={handleClosePosition}
-          onCancelPending={handleCancelPending}
-          onBulkClose={handleBulkClose}
-          onBulkBreakEven={handleBulkBreakEven}
-          onClearLog={() => setActivityLog([])}
-        />
-      </div>
-
-      {/* ===== 4. MOBILE FIXED BOTTOM 4-TAB BAR (< 768px) ===== */}
-      <nav
-        className="md:hidden shrink-0 min-h-[58px] bg-[#FAF9F7] dark:bg-[#141418] border-t border-stone-300/80 dark:border-white/[0.08] grid grid-cols-4 pb-[env(safe-area-inset-bottom,0px)] z-30"
-        aria-label="Mobile terminal navigation"
-      >
-        {(
-          [
-            { id: 'instruments' as const, label: 'Watchlist', icon: List, badge: 0 },
-            { id: 'chart' as const, label: 'Chart', icon: CandlestickChart, badge: 0 },
-            { id: 'trade' as const, label: 'Trade', icon: SlidersHorizontal, badge: 0 },
-            {
-              id: 'portfolio' as const,
-              label: 'Account',
-              icon: Briefcase,
-              badge: liveOpenPositions.length,
-            },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = mobileTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setMobileTab(tab.id)}
-              className={`relative min-h-[50px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors ${
-                active
-                  ? 'text-[#9A8050] dark:text-[#C2A773]'
-                  : 'text-stone-500 dark:text-[#98968F]'
-              }`}
-            >
-              {active && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-[#9A8050] dark:bg-[#C2A773]" />
-              )}
-              <span className="relative">
-                <Icon className="w-5 h-5" />
-                {tab.badge > 0 && (
-                  <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E] text-[9px] font-bold flex items-center justify-center">
-                    {tab.badge}
-                  </span>
-                )}
-              </span>
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* ===== DRAGGABLE FLOATING 1-CLICK QUICK-SCALPER PAD (`P`) ===== */}
+      {/* ===== FLOATING DRAGGABLE SCALPER PAD (`P`) ===== */}
       <ScalperPad
         open={scalperOpen}
         onClose={() => setScalperOpen(false)}
@@ -3743,110 +3676,105 @@ function WebTradingInner() {
         onFlattenSymbol={handleFlattenSymbol}
       />
 
-      {/* ===== PRO KEYBOARD SHORTCUTS MODAL (`?`) ===== */}
+      {/* ===== KEYBOARD SHORTCUTS MODAL (`?`) ===== */}
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      {/* ===== FEEDBACK TOAST ===== */}
-      {orderFeedback && (
+      {/* ===== TOAST NOTIFICATION (matches MFD .toast) ===== */}
+      {toast && (
         <div
           role="status"
-          className={`fixed top-14 right-3 z-50 max-w-xs px-3.5 py-2.5 rounded-xl shadow-xl border text-xs font-semibold flex items-center gap-2 ${
-            orderFeedback.kind === 'ok'
-              ? 'bg-[#10B981] border-[#2BD391] text-white'
-              : 'bg-[#E11D48] border-[#FB7185] text-white'
+          aria-live="polite"
+          className={`fixed top-[48px] left-2 right-2 md:left-auto md:right-[56px] z-[2000] md:max-w-[340px] rounded-[6px] bg-[#FFFFFF] dark:bg-[#18181E] border border-[#D8D5CD] dark:border-[#2C2C35] border-l-[3px] shadow-xl px-3 py-2.5 flex items-center gap-2 text-[12.5px] font-medium ${
+            toast.kind === 'ok' ? 'border-l-[#089981]' : 'border-l-[#F23645]'
           }`}
         >
-          {orderFeedback.kind === 'ok' ? (
-            <TrendingUp className="w-4 h-4 shrink-0" />
+          {toast.kind === 'ok' ? (
+            <TrendingUp className="w-4 h-4 text-[#089981] shrink-0" />
           ) : (
-            <TrendingDown className="w-4 h-4 shrink-0" />
+            <TrendingDown className="w-4 h-4 text-[#F23645] shrink-0" />
           )}
-          <span className="leading-snug">{orderFeedback.text}</span>
+          <span className="flex-1 leading-snug">{toast.text}</span>
           <button
             type="button"
-            onClick={() => setOrderFeedback(null)}
-            className="ml-1 opacity-80 hover:opacity-100"
-            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss"
+            className="text-[#8C8A83] hover:text-[#181715] dark:hover:text-[#F1F0EC]"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* ===== INSTRUMENT SEARCH MODAL ===== */}
+      {/* ===== SYMBOL SEARCH MODAL ===== */}
       <Modal
         open={symbolSearchOpen}
         onClose={() => {
           setSymbolSearchOpen(false);
           setSymbolPickerPaneIdx(null);
         }}
-        title="Add or Switch Instrument"
+        title="Symbol Search"
       >
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#8C8A83] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               autoFocus
               value={modalSearchQuery}
               onChange={(e) => setModalSearchQuery(e.target.value)}
               placeholder="Search XAUUSD, BTCUSD, EURUSD, US500..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-sm outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
+              className="w-full h-10 pl-9 pr-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-sm outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
             />
           </div>
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {MODAL_CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setModalSearchCat(cat.id)}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 transition-colors ${
-                  modalSearchCat === cat.id
-                    ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                    : 'bg-[#ECEAE4] dark:bg-white/[0.06] text-stone-500 dark:text-[#98968F]'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
+            {(['ALL', 'FAVORITES', 'FOREX', 'METALS', 'CRYPTO', 'INDICES', 'STOCKS', 'ENERGIES'] as const).map(
+              (cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setModalSearchCat(cat)}
+                  className={`px-2.5 py-1 rounded-[4px] text-[10.5px] font-bold uppercase tracking-wider shrink-0 transition-colors ${
+                    modalSearchCat === cat
+                      ? 'bg-[#9A8050] text-white dark:bg-[#C2A773] dark:text-[#0C0C0E]'
+                      : 'bg-[#ECEAE4] dark:bg-[#1C1C22] text-[#625F58] dark:text-[#8C8A83]'
+                  }`}
+                >
+                  {cat === 'FAVORITES' ? 'Fav' : cat}
+                </button>
+              )
+            )}
           </div>
-          <div className="max-h-80 overflow-y-auto divide-y divide-stone-200/70 dark:divide-white/[0.06]">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#E5E3DC] dark:divide-[#23232A]">
             {modalFilteredQuotes.map((q) => {
               const up = q.changePct >= 0;
-              const isOpenTab = openTabs.includes(q.symbol);
               return (
                 <button
                   key={q.symbol}
                   type="button"
-                  onClick={() => selectSymbol(q.symbol)}
-                  className={`w-full min-h-[50px] py-2.5 px-2.5 rounded-lg flex items-center justify-between text-left transition-colors ${
+                  onClick={() => selectSymbolForPane(q.symbol, symbolPickerPaneIdx ?? activePaneIndex)}
+                  className={`w-full px-2.5 py-2.5 flex items-center justify-between text-left transition-colors ${
                     q.symbol === activeSymbol
-                      ? 'bg-[#9A8050]/15 dark:bg-[#C2A773]/16'
-                      : 'hover:bg-stone-200/60 dark:hover:bg-white/[0.05]'
+                      ? 'bg-[#9A8050]/12 dark:bg-[#C2A773]/14'
+                      : 'hover:bg-[#ECEAE4]/70 dark:hover:bg-[#1C1C22]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <InstrumentIcon symbol={q.symbol} category={q.category} size="md" />
                     <div className="min-w-0">
-                      <div className="text-xs font-bold flex items-center gap-1.5">
+                      <div className="text-[13px] font-bold flex items-center gap-1.5">
                         <span>{q.symbol}</span>
-                        <span className="text-[10px] font-medium text-stone-400">{q.category}</span>
-                        {isOpenTab && (
-                          <span className="px-1.5 py-0.2 rounded bg-[#9A8050]/18 text-[#856D41] dark:text-[#C2A773] text-[9px] font-bold">
-                            OPEN
-                          </span>
-                        )}
+                        <span className="text-[10px] font-medium text-[#8C8A83]">{q.category}</span>
                       </div>
-                      <div className="text-[11px] text-stone-500 dark:text-[#98968F] truncate">
+                      <div className="text-[11px] text-[#625F58] dark:text-[#8C8A83] truncate">
                         {q.name}
                       </div>
                     </div>
                   </div>
                   <div className="text-right font-mono tabular-nums shrink-0 ml-2">
-                    <div className="text-xs font-bold">{q.bid.toFixed(q.digits)}</div>
+                    <div className="text-[12.5px] font-bold">{q.bid.toFixed(q.digits)}</div>
                     <div
-                      className={`text-[10px] font-bold ${
-                        up ? 'text-[#059669] dark:text-[#2BD391]' : 'text-[#E11D48]'
+                      className={`text-[10.5px] font-semibold ${
+                        up ? 'text-[#089981]' : 'text-[#F23645]'
                       }`}
                     >
                       {up ? '+' : ''}
@@ -3870,29 +3798,25 @@ function WebTradingInner() {
       >
         <form onSubmit={handleSaveStops} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#059669] dark:text-[#2BD391] mb-1">
-              Take Profit
-            </label>
+            <label className="block text-xs font-semibold text-[#089981] mb-1">Take Profit</label>
             <input
               type="number"
               step="any"
               value={editTp}
               onChange={(e) => setEditTp(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-xl bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-sm font-mono outline-none focus:border-[#10B981]"
+              className="w-full h-10 px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-sm font-mono outline-none focus:border-[#089981]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#BE123C] dark:text-[#FB7185] mb-1">
-              Stop Loss
-            </label>
+            <label className="block text-xs font-semibold text-[#F23645] mb-1">Stop Loss</label>
             <input
               type="number"
               step="any"
               value={editSl}
               onChange={(e) => setEditSl(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-xl bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-sm font-mono outline-none focus:border-[#E11D48]"
+              className="w-full h-10 px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-sm font-mono outline-none focus:border-[#F23645]"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -3919,7 +3843,7 @@ function WebTradingInner() {
         <form onSubmit={handleSavePendingEdit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[#9A8050] dark:text-[#C2A773] mb-1">
-              Trigger Open Price
+              Trigger Price
             </label>
             <input
               type="number"
@@ -3927,33 +3851,29 @@ function WebTradingInner() {
               required
               value={editPendingPrice}
               onChange={(e) => setEditPendingPrice(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-sm font-mono outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
+              className="w-full h-10 px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-sm font-mono outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#059669] dark:text-[#2BD391] mb-1">
-              Take Profit
-            </label>
+            <label className="block text-xs font-semibold text-[#089981] mb-1">Take Profit</label>
             <input
               type="number"
               step="any"
               value={editPendingTp}
               onChange={(e) => setEditPendingTp(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-xl bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-sm font-mono outline-none focus:border-[#10B981]"
+              className="w-full h-10 px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-sm font-mono outline-none focus:border-[#089981]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#BE123C] dark:text-[#FB7185] mb-1">
-              Stop Loss
-            </label>
+            <label className="block text-xs font-semibold text-[#F23645] mb-1">Stop Loss</label>
             <input
               type="number"
               step="any"
               value={editPendingSl}
               onChange={(e) => setEditPendingSl(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-xl bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-sm font-mono outline-none focus:border-[#E11D48]"
+              className="w-full h-10 px-3 rounded-[6px] bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-[#D4D1C9] dark:border-[#2C2C35] text-sm font-mono outline-none focus:border-[#F23645]"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -3961,7 +3881,7 @@ function WebTradingInner() {
               Cancel
             </Button>
             <Button type="submit" disabled={savingPendingEdit}>
-              {savingPendingEdit ? 'Updating…' : 'Update Pending Order'}
+              {savingPendingEdit ? 'Updating…' : 'Update Order'}
             </Button>
           </div>
         </form>
@@ -3974,9 +3894,9 @@ export default function WebTradingPage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 h-[100dvh] w-full bg-[#F2F1EE] dark:bg-[#0C0C0E] flex items-center justify-center">
-          <div className="flex items-center gap-2 text-xs font-semibold text-stone-500 dark:text-[#98968F]">
-            <Activity className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773] animate-pulse" />
+        <div className="fixed inset-0 h-[100dvh] w-full bg-[#FAF9F7] dark:bg-[#0C0C0E] flex items-center justify-center">
+          <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#625F58] dark:text-[#8C8A83]">
+            <span className="w-5 h-5 rounded-full border-2 border-[#E5E3DC] dark:border-[#23232A] border-t-[#9A8050] dark:border-t-[#C2A773] animate-spin" />
             Loading Goltree Terminal…
           </div>
         </div>

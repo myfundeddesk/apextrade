@@ -2,32 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+html[data-theme='light'] {
   --bg-canvas: #f2f1ee;
   --bg-surface: #faf9f7;
   --bg-surface-2: #eceae4;
+  --bg-gap: #e5e3dc;
   --bg-glass: rgba(250, 249, 247, 0.92);
-  --border-hairline: rgba(28, 25, 23, 0.08);
+  --border-hairline: rgba(28, 25, 23, 0.09);
   --text-primary: #181715;
   --text-secondary: #625f58;
   --goltree-gold: #947a49;
   --goltree-gold-bright: #b09561;
-  --goltree-emerald: #3b8c6b;
-  --goltree-rose: #b8545c;
+  --goltree-emerald: #089981;
+  --goltree-rose: #f23645;
+  color-scheme: light;
 }
 
-.dark {
+.dark,
+html[data-theme='dark'] {
   --bg-canvas: #0c0c0e;
   --bg-surface: #141418;
-  --bg-surface-2: #1a1a20;
+  --bg-surface-2: #1c1c22;
+  --bg-gap: #23232a;
   --bg-glass: rgba(16, 16, 20, 0.92);
-  --border-hairline: rgba(255, 255, 255, 0.065);
+  --border-hairline: rgba(255, 255, 255, 0.075);
   --text-primary: #f1f0ec;
   --text-secondary: #98968f;
-  --goltree-gold: #9e8453;
-  --goltree-gold-bright: #c2a773;
-  --goltree-emerald: #4da37e;
-  --goltree-rose: #c9626a;
+  --goltree-gold: #c2a773;
+  --goltree-gold-bright: #d4ba87;
+  --goltree-emerald: #089981;
+  --goltree-rose: #f23645;
+  color-scheme: dark;
 }
 
 @layer base {

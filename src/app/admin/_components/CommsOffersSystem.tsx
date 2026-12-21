@@ -6,11 +6,13 @@ import {
   ArrowUpRight,
   Bell,
   Calendar,
+  Check,
   CheckCircle2,
   Clock,
   Copy,
   Cpu,
   Database,
+  Download,
   Edit3,
   ExternalLink,
   Gift,
@@ -29,6 +31,7 @@ import {
   Send,
   Server,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Tag,
   Terminal,
@@ -41,6 +44,7 @@ import {
 import { apiFetch } from '@/lib/client-api';
 import { getAppUrls } from '@/lib/urls';
 import { formatUptime } from './BrokerageAnalytics';
+import { exportCsv } from './FullControlModals';
 import type {
   AdminAnalyticsPayload,
   AdminSecurityStatus,
@@ -48,6 +52,44 @@ import type {
   PromoOffer,
   SitePopupConfig,
 } from './types';
+
+interface NewsletterSubscriberRow {
+  email: string;
+  source: string;
+  subscribedAt: string;
+}
+
+interface NewsletterResponse {
+  total: number;
+  subscribers: NewsletterSubscriberRow[];
+}
+
+interface MobileDeviceRow {
+  deviceId?: string;
+  platform?: string;
+  appVersion?: string;
+  deviceModel?: string;
+  osVersion?: string;
+  userId?: string | null;
+  userEmail?: string | null;
+  hasPushToken: boolean;
+  updatedAt?: string;
+}
+
+interface MobileDevicesResponse {
+  total: number;
+  androidCount: number;
+  iosCount: number;
+  pushReadyCount: number;
+  devices: MobileDeviceRow[];
+}
+
+function formatUtcTimestamp(raw?: string): string {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+}
 
 type BroadcastAudience = 'ALL' | 'VERIFIED' | 'UNVERIFIED' | 'REAL_TRADERS' | 'SPECIFIC_USER';
 
@@ -123,7 +165,7 @@ export function CommsAndPopupsWorkspace({
   onRefresh: () => Promise<void>;
   onFlash: (msg: string, tone?: 'ok' | 'err') => void;
 }) {
-  const [tab, setTab] = useState<'BROADCAST' | 'POPUP'>('BROADCAST');
+  const [tab, setTab] = useState<'BROADCAST' | 'POPUP' | 'NEWSLETTER'>('BROADCAST');
 
   // --- Tab 1: Broadcast & Resend Email Campaign state ---
   const [audience, setAudience] = useState<BroadcastAudience>('ALL');
@@ -145,6 +187,93 @@ export function CommsAndPopupsWorkspace({
   const [popup, setPopup] = useState<SitePopupConfig>(() => parsePopup(settings['popup.active']));
   const [savingPopup, setSavingPopup] = useState(false);
   const [popupSynced, setPopupSynced] = useState(false);
+
+  // --- Tab 3: Newsletter Subscribers state ---
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriberRow[]>([]);
+  const [newsletterTotal, setNewsletterTotal] = useState(0);
+  const [newsletterLoading, setNewsletterLoading] = useState(false);
+  const [newsletterError, setNewsletterError] = useState<string | null>(null);
+  const [newsletterSearch, setNewsletterSearch] = useState('');
+  const [copiedAllEmails, setCopiedAllEmails] = useState(false);
+
+  const loadNewsletter = React.useCallback(async () => {
+    setNewsletterLoading(true);
+    try {
+      const res = await apiFetch<NewsletterResponse>('/api/newsletter');
+      const rows = Array.isArray(res.subscribers) ? res.subscribers : [];
+      setSubscribers(rows);
+      setNewsletterTotal(typeof res.total === 'number' ? res.total : rows.length);
+      setNewsletterError(null);
+    } catch (err) {
+      setNewsletterError(
+        err instanceof Error ? err.message : 'Unable to load newsletter subscribers.'
+      );
+    } finally {
+      setNewsletterLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNewsletter();
+  }, [loadNewsletter]);
+
+  const filteredSubscribers = useMemo(() => {
+    const q = newsletterSearch.trim().toLowerCase();
+    if (!q) return subscribers;
+    return subscribers.filter(
+      (s) =>
+        String(s.email || '').toLowerCase().includes(q) ||
+        String(s.source || '').toLowerCase().includes(q)
+    );
+  }, [subscribers, newsletterSearch]);
+
+  const topSubscriberSource = useMemo(() => {
+    if (!subscribers.length) return '—';
+    const counts = new Map<string, number>();
+    for (const s of subscribers) {
+      const key = (s.source || 'FOOTER').toUpperCase();
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    let best = '—';
+    let max = 0;
+    for (const [k, v] of counts) {
+      if (v > max) {
+        best = k;
+        max = v;
+      }
+    }
+    return `${best} (${max})`;
+  }, [subscribers]);
+
+  const handleCopyAllEmails = async () => {
+    const target = filteredSubscribers.length > 0 ? filteredSubscribers : subscribers;
+    if (!target.length) {
+      onFlash('No subscriber emails available to copy.', 'err');
+      return;
+    }
+    const text = target.map((s) => s.email).join(', ');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAllEmails(true);
+      onFlash(`Copied ${target.length} subscriber email(s) to clipboard.`, 'ok');
+      setTimeout(() => setCopiedAllEmails(false), 2200);
+    } catch {
+      onFlash('Clipboard access denied by browser.', 'err');
+    }
+  };
+
+  const handleExportSubscribersCsv = () => {
+    if (!filteredSubscribers.length) {
+      onFlash('No subscribers to export.', 'err');
+      return;
+    }
+    exportCsv(
+      `goltree-newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Email', 'Source', 'Subscribed At'],
+      filteredSubscribers.map((s) => [s.email, s.source || 'FOOTER', s.subscribedAt || ''])
+    );
+    onFlash(`Exported ${filteredSubscribers.length} subscriber(s) to CSV.`, 'ok');
+  };
 
   useEffect(() => {
     if (!popupSynced && settings['popup.active']) {
@@ -304,33 +433,56 @@ export function CommsAndPopupsWorkspace({
             Push segmented in-app notifications, branded Resend HTML email campaigns, and real-time site-wide promo modals.
           </p>
         </div>
-        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+        <div className="flex flex-wrap rounded-xl p-1 bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] gap-1 max-w-full">
           <button
             type="button"
             onClick={() => setTab('BROADCAST')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               tab === 'BROADCAST'
                 ? 'bg-[#C2A773] text-[#0C0C0E]'
                 : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
-            <Megaphone className="w-3.5 h-3.5" /> Broadcast &amp; Email
+            <Megaphone className="w-3.5 h-3.5 shrink-0" /> Broadcast &amp; Email
           </button>
           <button
             type="button"
             onClick={() => setTab('POPUP')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               tab === 'POPUP'
                 ? 'bg-[#C2A773] text-[#0C0C0E]'
                 : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" /> Live Site Popup
+            <Sparkles className="w-3.5 h-3.5 shrink-0" /> Live Site Popup
             <span
-              className={`ml-1 h-2 w-2 rounded-full ${
-                popup.enabled ? 'bg-[#4DA37E]' : 'bg-zinc-400'
+              className={`ml-0.5 h-2 w-2 rounded-full ${
+                popup.enabled ? 'bg-[#089981]' : 'bg-zinc-400'
               }`}
             />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('NEWSLETTER');
+              void loadNewsletter();
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+              tab === 'NEWSLETTER'
+                ? 'bg-[#C2A773] text-[#0C0C0E]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5 shrink-0" /> Newsletter Subscribers
+            <span
+              className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                tab === 'NEWSLETTER'
+                  ? 'bg-[#0C0C0E]/20 text-[#0C0C0E]'
+                  : 'bg-[#C2A773]/18 text-[#9A8050] dark:text-[#C2A773]'
+              }`}
+            >
+              {newsletterTotal}
+            </span>
           </button>
         </div>
       </div>
@@ -342,7 +494,7 @@ export function CommsAndPopupsWorkspace({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <form
             onSubmit={handleBroadcast}
-            className="xl:col-span-7 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm"
+            className="xl:col-span-7 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 space-y-4 shadow-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold flex items-center gap-2">
@@ -352,7 +504,7 @@ export function CommsAndPopupsWorkspace({
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${
                   resendConfigured
-                    ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                    ? 'bg-[#089981]/15 text-[#089981]'
                     : 'bg-amber-500/15 text-amber-500'
                 }`}
               >
@@ -383,7 +535,7 @@ export function CommsAndPopupsWorkspace({
                     className={`p-2.5 rounded-xl border text-left transition-all ${
                       audience === a.id
                         ? 'bg-[#C2A773]/15 border-[#C2A773] text-zinc-900 dark:text-white'
-                        : 'bg-zinc-50 dark:bg-[#0C0C0E] border-zinc-200 dark:border-white/[0.08] text-zinc-500 hover:border-[#C2A773]/40'
+                        : 'bg-[#F2F1EE] dark:bg-[#0C0C0E] border-stone-300/70 dark:border-white/[0.08] text-zinc-500 hover:border-[#C2A773]/40'
                     }`}
                   >
                     <div className="text-[11px] font-bold truncate">{a.label}</div>
@@ -397,7 +549,7 @@ export function CommsAndPopupsWorkspace({
 
             {/* Specific User Search Dropdown */}
             {audience === 'SPECIFIC_USER' && (
-              <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] space-y-2.5">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -405,13 +557,13 @@ export function CommsAndPopupsWorkspace({
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Filter traders by name or email…"
-                    className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                    className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
                   />
                 </div>
                 <select
                   value={selectedUserId}
                   onChange={(e) => setSelectedUserId(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold outline-none focus:border-[#C2A773]"
+                  className="w-full h-9 px-3 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.1] text-xs font-semibold outline-none focus:border-[#C2A773]"
                 >
                   <option value="">— Select recipient trader —</option>
                   {matchingUsers.map((u) => (
@@ -421,7 +573,7 @@ export function CommsAndPopupsWorkspace({
                   ))}
                 </select>
                 {selectedTargetUser && (
-                  <div className="text-[11px] text-[#4DA37E] font-medium">
+                  <div className="text-[11px] text-[#089981] font-medium">
                     Target locked: {selectedTargetUser.firstName} {selectedTargetUser.lastName} (
                     {selectedTargetUser.email})
                   </div>
@@ -441,7 +593,7 @@ export function CommsAndPopupsWorkspace({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Zero-Commission Gold & BTC Weekend Trading"
-                className="w-full h-10 px-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-10 px-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
 
@@ -457,7 +609,7 @@ export function CommsAndPopupsWorkspace({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Write your announcement message. Line breaks are preserved in both the notification bell and branded Resend email…"
-                className="w-full p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773] leading-relaxed"
+                className="w-full p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773] leading-relaxed"
               />
             </div>
 
@@ -472,7 +624,7 @@ export function CommsAndPopupsWorkspace({
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
                 placeholder="/pa/payments/deposit"
-                className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
               />
               <div className="flex flex-wrap gap-1.5 pt-0.5">
                 {[
@@ -485,7 +637,7 @@ export function CommsAndPopupsWorkspace({
                     key={preset.href}
                     type="button"
                     onClick={() => setLink(preset.href)}
-                    className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] text-[10px] font-mono text-zinc-500 hover:text-[#C2A773] hover:border-[#C2A773]/40 transition-colors"
+                    className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] text-[10px] font-mono text-zinc-500 hover:text-[#C2A773] hover:border-[#C2A773]/40 transition-colors"
                   >
                     {preset.label}
                   </button>
@@ -494,7 +646,7 @@ export function CommsAndPopupsWorkspace({
             </div>
 
             {/* Resend Checkbox + Submit */}
-            <div className="pt-2 border-t border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-2 border-t border-stone-300/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -519,7 +671,7 @@ export function CommsAndPopupsWorkspace({
             </div>
 
             {lastDelivery && (
-              <div className="rounded-xl bg-[#4DA37E]/12 border border-[#4DA37E]/30 px-4 py-3 text-xs text-[#4DA37E] flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl bg-[#089981]/12 border border-[#089981]/30 px-4 py-3 text-xs text-[#089981] flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" />
                   Delivered {lastDelivery.notificationsCreated} in-app notification(s) &amp;{' '}
@@ -531,10 +683,10 @@ export function CommsAndPopupsWorkspace({
           </form>
 
           {/* Live Preview Card */}
-          <div className="xl:col-span-5 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm flex flex-col">
+          <div className="xl:col-span-5 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 space-y-4 shadow-sm flex flex-col">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold">Live Trader Preview</h2>
-              <div className="inline-flex rounded-lg p-0.5 bg-zinc-100 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
+              <div className="inline-flex rounded-lg p-0.5 bg-zinc-100 dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setPreviewMode('INAPP')}
@@ -620,16 +772,16 @@ export function CommsAndPopupsWorkspace({
        * ================================================================ */}
       {tab === 'POPUP' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div className="xl:col-span-7 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+          <div className="xl:col-span-7 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
             {/* Master Toggle Row */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08]">
               <div>
                 <div className="text-xs font-bold flex items-center gap-2">
                   Master Live Popup Switch
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       popup.enabled
-                        ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                        ? 'bg-[#089981]/15 text-[#089981]'
                         : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-500'
                     }`}
                   >
@@ -645,7 +797,7 @@ export function CommsAndPopupsWorkspace({
                 type="button"
                 onClick={() => setPopup((p) => ({ ...p, enabled: !p.enabled }))}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  popup.enabled ? 'bg-[#4DA37E]' : 'bg-zinc-300 dark:bg-zinc-700'
+                  popup.enabled ? 'bg-[#089981]' : 'bg-zinc-300 dark:bg-zinc-700'
                 }`}
               >
                 <span
@@ -666,7 +818,7 @@ export function CommsAndPopupsWorkspace({
                   value={popup.badge}
                   onChange={(e) => setPopup((p) => ({ ...p, badge: e.target.value }))}
                   placeholder="LIMITED OFFER"
-                  className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                  className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
                 />
               </div>
               <div>
@@ -682,7 +834,7 @@ export function CommsAndPopupsWorkspace({
                       className={`h-9 rounded-xl border text-[11px] font-bold capitalize transition-all ${
                         popup.tone === tone
                           ? 'border-[#C2A773] bg-[#C2A773]/15 text-zinc-900 dark:text-white'
-                          : 'border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0C0C0E] text-zinc-500'
+                          : 'border-stone-300/70 dark:border-white/[0.08] bg-[#F2F1EE] dark:bg-[#0C0C0E] text-zinc-500'
                       }`}
                     >
                       {tone}
@@ -701,7 +853,7 @@ export function CommsAndPopupsWorkspace({
                 value={popup.title}
                 onChange={(e) => setPopup((p) => ({ ...p, title: e.target.value }))}
                 placeholder="50% Welcome Deposit Bonus Live Now"
-                className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
 
@@ -714,7 +866,7 @@ export function CommsAndPopupsWorkspace({
                 value={popup.body}
                 onChange={(e) => setPopup((p) => ({ ...p, body: e.target.value }))}
                 placeholder="Short high-conversion message displayed in the floating obsidian card…"
-                className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                className="w-full p-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
 
@@ -728,7 +880,7 @@ export function CommsAndPopupsWorkspace({
                   value={popup.ctaLabel}
                   onChange={(e) => setPopup((p) => ({ ...p, ctaLabel: e.target.value }))}
                   placeholder="Claim Bonus"
-                  className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                  className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
                 />
               </div>
               <div>
@@ -740,7 +892,7 @@ export function CommsAndPopupsWorkspace({
                   value={popup.ctaHref}
                   onChange={(e) => setPopup((p) => ({ ...p, ctaHref: e.target.value }))}
                   placeholder="/pa/payments/deposit"
-                  className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
+                  className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
                 />
               </div>
             </div>
@@ -763,7 +915,7 @@ export function CommsAndPopupsWorkspace({
                     className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                       popup.places[pl.key]
                         ? 'bg-[#C2A773]/10 border-[#C2A773]/50'
-                        : 'bg-zinc-50 dark:bg-[#0C0C0E] border-zinc-200 dark:border-white/[0.08]'
+                        : 'bg-[#F2F1EE] dark:bg-[#0C0C0E] border-stone-300/70 dark:border-white/[0.08]'
                     }`}
                   >
                     <input
@@ -786,12 +938,12 @@ export function CommsAndPopupsWorkspace({
               </div>
             </div>
 
-            <div className="pt-2 border-t border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-2 border-t border-stone-300/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={savingPopup}
                 onClick={() => void publishPopup(false)}
-                className="h-9 px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:border-[#C9626A]/50 hover:text-[#C9626A] transition-colors disabled:opacity-50"
+                className="h-9 px-4 rounded-xl border border-stone-300/70 dark:border-white/[0.1] text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:border-[#F23645]/50 hover:text-[#F23645] transition-colors disabled:opacity-50"
               >
                 Turn Off Popup
               </button>
@@ -808,7 +960,7 @@ export function CommsAndPopupsWorkspace({
           </div>
 
           {/* Live Visual Preview of SitePopupBanner */}
-          <div className="xl:col-span-5 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 flex flex-col space-y-4 shadow-sm">
+          <div className="xl:col-span-5 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 flex flex-col space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold">Live Glass Modal Preview</h2>
@@ -819,7 +971,7 @@ export function CommsAndPopupsWorkspace({
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                   popup.enabled
-                    ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                    ? 'bg-[#089981]/15 text-[#089981]'
                     : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-500'
                 }`}
               >
@@ -827,7 +979,7 @@ export function CommsAndPopupsWorkspace({
               </span>
             </div>
 
-            <div className="flex-1 rounded-2xl bg-[radial-gradient(circle_at_top_right,#C2A77322,transparent_55%),#09090B] border border-white/[0.08] p-5 flex flex-col justify-end min-h-[290px]">
+            <div className="flex-1 rounded-2xl bg-[radial-gradient(circle_at_top_right,#C2A77322,transparent_55%),#0C0C0E] border border-white/[0.08] p-5 flex flex-col justify-end min-h-[290px]">
               <div className="ml-auto w-full max-w-sm rounded-2xl border border-[#2A2A32] bg-[#141418]/95 backdrop-blur-xl shadow-2xl p-4 text-[#F4F3EF]">
                 <div className="flex items-start justify-between gap-3">
                   <span
@@ -858,6 +1010,167 @@ export function CommsAndPopupsWorkspace({
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================
+       * TAB 3: NEWSLETTER SUBSCRIBERS REGISTRY
+       * ================================================================ */}
+      {tab === 'NEWSLETTER' && (
+        <div className="space-y-5 min-w-0">
+          {/* KPI Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 shadow-sm min-w-0">
+              <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-semibold truncate">Total Subscribers</span>
+                <Mail className="w-4 h-4 text-[#C2A773] shrink-0" />
+              </div>
+              <div className="text-2xl font-mono font-bold tabular-nums mt-1.5 text-[#0C0C0E] dark:text-[#F2F1EE]">
+                {newsletterTotal.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                Stored in <code className="font-mono">newsletter.subscribers</code>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 shadow-sm min-w-0">
+              <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-semibold truncate">Matching Filter</span>
+                <Search className="w-4 h-4 text-[#089981] shrink-0" />
+              </div>
+              <div className="text-2xl font-mono font-bold tabular-nums mt-1.5 text-[#089981]">
+                {filteredSubscribers.length.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                {newsletterSearch.trim() ? `Query: "${newsletterSearch.trim()}"` : 'Showing full list'}
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 shadow-sm min-w-0">
+              <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-semibold truncate">Top Source</span>
+                <Globe className="w-4 h-4 text-[#C2A773] shrink-0" />
+              </div>
+              <div className="text-lg font-mono font-bold mt-2 truncate text-[#9A8050] dark:text-[#C2A773]">
+                {topSubscriberSource}
+              </div>
+              <div className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                Primary signup capture channel
+              </div>
+            </div>
+          </div>
+
+          {/* Toolbar & Table Card */}
+          <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] shadow-sm overflow-hidden min-w-0">
+            <div className="p-4 border-b border-stone-300/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+              <div className="relative flex-1 min-w-[200px] max-w-md">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={newsletterSearch}
+                  onChange={(e) => setNewsletterSearch(e.target.value)}
+                  placeholder="Search subscriber email or source…"
+                  className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void loadNewsletter()}
+                  disabled={newsletterLoading}
+                  title="Refresh subscribers"
+                  className="h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#C2A773] transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${newsletterLoading ? 'animate-spin text-[#C2A773]' : ''}`} />
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAllEmails()}
+                  disabled={subscribers.length === 0}
+                  className="h-9 px-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-[#C2A773]/40 text-[#9A8050] dark:text-[#C2A773] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#C2A773]/15 transition-colors disabled:opacity-50"
+                >
+                  {copiedAllEmails ? (
+                    <Check className="w-3.5 h-3.5 text-[#089981]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  {copiedAllEmails ? 'Copied!' : 'Copy All Emails'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportSubscribersCsv}
+                  disabled={filteredSubscribers.length === 0}
+                  className="goltree-gold-btn h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            {newsletterError && (
+              <div className="mx-4 mt-4 rounded-xl bg-[#F23645]/12 border border-[#F23645]/30 px-4 py-2.5 text-xs text-[#F23645] flex items-center justify-between gap-2">
+                <span>{newsletterError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadNewsletter()}
+                  className="font-bold underline shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#F2F1EE] dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-stone-300/70 dark:border-white/[0.08]">
+                  <tr>
+                    <th className="text-left px-4 py-2.5 font-semibold">Email</th>
+                    <th className="text-left px-4 py-2.5 font-semibold">Source</th>
+                    <th className="text-left px-4 py-2.5 font-semibold whitespace-nowrap">Subscribed At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200/80 dark:divide-white/[0.06]">
+                  {newsletterLoading && subscribers.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-10 text-center text-zinc-500">
+                        Loading newsletter subscribers…
+                      </td>
+                    </tr>
+                  ) : filteredSubscribers.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-10 text-center text-zinc-500">
+                        {newsletterSearch.trim()
+                          ? `No subscribers match "${newsletterSearch.trim()}".`
+                          : 'No newsletter subscribers registered yet.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredSubscribers.map((sub, idx) => (
+                      <tr
+                        key={`${sub.email}-${sub.subscribedAt || idx}`}
+                        className="hover:bg-[#F2F1EE]/70 dark:hover:bg-white/[0.04] transition-colors"
+                      >
+                        <td className="px-4 py-3 font-mono font-semibold text-zinc-900 dark:text-[#F2F1EE] whitespace-nowrap">
+                          {sub.email}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#C2A773]/15 border border-[#C2A773]/30 text-[10px] font-mono font-bold uppercase text-[#9A8050] dark:text-[#C2A773]">
+                            {sub.source || 'FOOTER'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-zinc-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">
+                          {formatUtcTimestamp(sub.subscribedAt)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -1046,7 +1359,7 @@ export function OffersAndPromosWorkspace({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          <span className="px-3 py-1.5 rounded-xl bg-[#4DA37E]/15 text-[#4DA37E] font-bold">
+          <span className="px-3 py-1.5 rounded-xl bg-[#089981]/15 text-[#089981] font-bold">
             {activeCount} Active
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] font-bold">
@@ -1056,7 +1369,7 @@ export function OffersAndPromosWorkspace({
       </div>
 
       {/* 1-Click Preset Templates */}
-      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-[#C2A773]/25 p-4 space-y-3 shadow-sm">
+      <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-[#C2A773]/25 p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-bold flex items-center gap-2">
             <Zap className="w-4 h-4 text-[#C2A773]" />
@@ -1071,13 +1384,13 @@ export function OffersAndPromosWorkspace({
               type="button"
               disabled={saving}
               onClick={() => void applyTemplate(tpl)}
-              className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] hover:border-[#C2A773] text-left transition-all group disabled:opacity-50"
+              className="p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] hover:border-[#C2A773] text-left transition-all group disabled:opacity-50"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="px-2 py-0.5 rounded-md bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] font-mono text-[10px] font-bold">
                   {tpl.code}
                 </span>
-                <span className="text-[11px] font-bold text-[#4DA37E] group-hover:translate-x-0.5 transition-transform">
+                <span className="text-[11px] font-bold text-[#089981] group-hover:translate-x-0.5 transition-transform">
                   + Launch
                 </span>
               </div>
@@ -1094,7 +1407,7 @@ export function OffersAndPromosWorkspace({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <form
           onSubmit={handleSaveCampaign}
-          className="xl:col-span-5 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3.5 shadow-sm h-fit"
+          className="xl:col-span-5 rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 space-y-3.5 shadow-sm h-fit"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold flex items-center gap-2">
@@ -1123,7 +1436,7 @@ export function OffersAndPromosWorkspace({
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 placeholder="GOLTREE50"
-                className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs uppercase outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs uppercase outline-none focus:border-[#C2A773]"
               />
             </div>
             <div>
@@ -1134,7 +1447,7 @@ export function OffersAndPromosWorkspace({
                 type="date"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
           </div>
@@ -1149,7 +1462,7 @@ export function OffersAndPromosWorkspace({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="50% Welcome Deposit Bonus"
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+              className="w-full h-9 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
             />
           </div>
 
@@ -1162,7 +1475,7 @@ export function OffersAndPromosWorkspace({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Shown on deposit & promo banners…"
-              className="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+              className="w-full p-2.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
             />
           </div>
 
@@ -1177,7 +1490,7 @@ export function OffersAndPromosWorkspace({
                 max="500"
                 value={bonusPct}
                 onChange={(e) => setBonusPct(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-2.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
             <div>
@@ -1189,7 +1502,7 @@ export function OffersAndPromosWorkspace({
                 min="0"
                 value={maxBonusUsd}
                 onChange={(e) => setMaxBonusUsd(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-2.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
             <div>
@@ -1201,12 +1514,12 @@ export function OffersAndPromosWorkspace({
                 min="0"
                 value={minDepositUsd}
                 onChange={(e) => setMinDepositUsd(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 px-2.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#C2A773]"
               />
             </div>
           </div>
 
-          <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] cursor-pointer">
+          <label className="flex items-center justify-between p-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] cursor-pointer">
             <span className="text-xs font-semibold">Campaign Active Immediately</span>
             <input
               type="checkbox"
@@ -1233,7 +1546,7 @@ export function OffersAndPromosWorkspace({
         {/* Active & Paused Campaigns Grid */}
         <div className="xl:col-span-7 space-y-3">
           {offers.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-12 text-center space-y-2">
+            <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-12 text-center space-y-2">
               <Tag className="w-8 h-8 text-[#C2A773]/60 mx-auto" />
               <div className="text-sm font-bold">No Promo Campaigns Yet</div>
               <p className="text-xs text-zinc-500 max-w-sm mx-auto">
@@ -1244,10 +1557,10 @@ export function OffersAndPromosWorkspace({
             offers.map((offer) => (
               <div
                 key={offer.id}
-                className={`rounded-2xl bg-white dark:bg-[#141418] border p-4 sm:p-5 shadow-sm transition-all ${
+                className={`rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border p-4 sm:p-5 shadow-sm transition-all ${
                   offer.active
                     ? 'border-[#C2A773]/35'
-                    : 'border-zinc-200 dark:border-white/[0.08] opacity-75'
+                    : 'border-stone-300/70 dark:border-white/[0.08] opacity-75'
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1260,7 +1573,7 @@ export function OffersAndPromosWorkspace({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           offer.active
-                            ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                            ? 'bg-[#089981]/15 text-[#089981]'
                             : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-500'
                         }`}
                       >
@@ -1279,14 +1592,14 @@ export function OffersAndPromosWorkspace({
                       </p>
                     )}
                     <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
-                      <span className="px-2.5 py-1 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06] text-[#4DA37E] font-bold inline-flex items-center gap-1">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06] text-[#089981] font-bold inline-flex items-center gap-1">
                         <Percent className="w-3 h-3" />
                         {offer.bonusPct}% Bonus
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06]">
                         Max <b>${offer.maxBonusUsd.toLocaleString()}</b>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06]">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06]">
                         Min Dep <b>${offer.minDepositUsd.toLocaleString()}</b>
                       </span>
                     </div>
@@ -1306,7 +1619,7 @@ export function OffersAndPromosWorkspace({
                         )
                       }
                       className={`relative inline-flex h-6 w-10 items-center rounded-full transition-colors ${
-                        offer.active ? 'bg-[#4DA37E]' : 'bg-zinc-300 dark:bg-zinc-700'
+                        offer.active ? 'bg-[#089981]' : 'bg-zinc-300 dark:bg-zinc-700'
                       }`}
                     >
                       <span
@@ -1322,7 +1635,7 @@ export function OffersAndPromosWorkspace({
                         navigator.clipboard?.writeText(offer.code).catch(() => {});
                         onFlash(`Copied promo code ${offer.code}.`, 'ok');
                       }}
-                      className="h-8 w-8 rounded-lg bg-zinc-100 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]"
+                      className="h-8 w-8 rounded-lg bg-zinc-100 dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]"
                     >
                       <Copy className="w-3.5 h-3.5" />
                     </button>
@@ -1330,7 +1643,7 @@ export function OffersAndPromosWorkspace({
                       type="button"
                       title="Edit campaign"
                       onClick={() => startEdit(offer)}
-                      className="h-8 w-8 rounded-lg bg-zinc-100 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]"
+                      className="h-8 w-8 rounded-lg bg-zinc-100 dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center justify-center hover:border-[#C2A773]"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
@@ -1344,7 +1657,7 @@ export function OffersAndPromosWorkspace({
                           `Deleted campaign ${offer.code}.`
                         )
                       }
-                      className="h-8 w-8 rounded-lg bg-[#C9626A]/10 border border-[#C9626A]/25 text-[#C9626A] flex items-center justify-center hover:bg-[#C9626A] hover:text-white transition-colors"
+                      className="h-8 w-8 rounded-lg bg-[#F23645]/10 border border-[#F23645]/25 text-[#F23645] flex items-center justify-center hover:bg-[#F23645] hover:text-white transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1382,9 +1695,57 @@ export function SystemTelemetryWorkspace({
   const [testReceipt, setTestReceipt] = useState<{ to: string; at: string } | null>(null);
   const [urls, setUrls] = useState(() => getAppUrls(''));
 
+  // Mobile App Fleet Registry state
+  const [fleet, setFleet] = useState<MobileDevicesResponse | null>(null);
+  const [fleetLoading, setFleetLoading] = useState(false);
+  const [fleetError, setFleetError] = useState<string | null>(null);
+  const [deviceSearch, setDeviceSearch] = useState('');
+  const [platformFilter, setPlatformFilter] = useState<'ALL' | 'android' | 'ios'>('ALL');
+
+  const loadFleet = React.useCallback(async () => {
+    setFleetLoading(true);
+    try {
+      const res = await apiFetch<MobileDevicesResponse>('/api/mobile/devices');
+      setFleet({
+        total: typeof res.total === 'number' ? res.total : 0,
+        androidCount: typeof res.androidCount === 'number' ? res.androidCount : 0,
+        iosCount: typeof res.iosCount === 'number' ? res.iosCount : 0,
+        pushReadyCount: typeof res.pushReadyCount === 'number' ? res.pushReadyCount : 0,
+        devices: Array.isArray(res.devices) ? res.devices : [],
+      });
+      setFleetError(null);
+    } catch (err) {
+      setFleetError(err instanceof Error ? err.message : 'Unable to load mobile app fleet.');
+    } finally {
+      setFleetLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     setUrls(getAppUrls());
-  }, []);
+    void loadFleet();
+  }, [loadFleet]);
+
+  const filteredDevices = useMemo(() => {
+    const list = fleet?.devices ?? [];
+    const q = deviceSearch.trim().toLowerCase();
+    return list.filter((d) => {
+      const plat = String(d.platform || '').toLowerCase();
+      if (platformFilter !== 'ALL' && plat !== platformFilter) return false;
+      if (!q) return true;
+      return (
+        plat.includes(q) ||
+        String(d.deviceModel || '').toLowerCase().includes(q) ||
+        String(d.osVersion || '').toLowerCase().includes(q) ||
+        String(d.appVersion || '').toLowerCase().includes(q) ||
+        String(d.userEmail || '').toLowerCase().includes(q) ||
+        String(d.deviceId || '').toLowerCase().includes(q)
+      );
+    });
+  }, [fleet, deviceSearch, platformFilter]);
+
+  const pushReadyPct =
+    fleet && fleet.total > 0 ? Math.round((fleet.pushReadyCount / fleet.total) * 100) : 0;
 
   useEffect(() => {
     if (!testEmail && adminEmail) setTestEmail(adminEmail);
@@ -1433,37 +1794,37 @@ export function SystemTelemetryWorkspace({
     {
       domain: 'goltree.com',
       role: 'Public Landing & CMS',
-      desc: 'Marketing storefront, dynamic CMS content, legal & offers feed',
+      desc: 'Marketing storefront, dynamic CMS content, theme & offers synced',
       href: urls.landing,
       icon: Globe,
-      badge: 'EDGE WEB',
+      badge: 'SYNCED · WEB',
       accent: 'text-[#C2A773] bg-[#C2A773]/15',
     },
     {
       domain: 'dash.goltree.com',
       role: 'Client Personal Area',
-      desc: 'Trader wallets, deposits/withdrawals, KYC uploads, IB portal',
+      desc: 'Trader wallets, deposits/withdrawals, KYC uploads & synced theme',
       href: urls.dashboard,
       icon: Monitor,
-      badge: 'CLIENT APP',
-      accent: 'text-[#4DA37E] bg-[#4DA37E]/15',
+      badge: 'SYNCED · APP',
+      accent: 'text-[#089981] bg-[#089981]/15',
     },
     {
       domain: 'tv.goltree.com',
       role: 'Web Trading Terminal',
-      desc: 'Dedicated real-time execution terminal, charts & live quotes',
+      desc: 'Dedicated real-time execution terminal, charts & synced theme',
       href: urls.terminal,
       icon: Terminal,
-      badge: 'EXECUTION',
-      accent: 'text-[#5E88C7] bg-[#5E88C7]/15',
+      badge: 'SYNCED · EXEC',
+      accent: 'text-[#089981] bg-[#089981]/15',
     },
     {
       domain: 'admin.goltree.com',
       role: 'Admin Command Center',
-      desc: 'Current container — dealing desk, treasury, KYC & telemetry',
+      desc: 'Current node — dealing desk, mobile fleet, treasury & telemetry',
       href: urls.admin,
       icon: ShieldCheck,
-      badge: 'CURRENT NODE',
+      badge: 'SYNCED · NODE',
       accent: 'text-[#C2A773] bg-[#C2A773]/20',
     },
   ];
@@ -1476,16 +1837,16 @@ export function SystemTelemetryWorkspace({
   }[] = [
     { key: 'users', label: 'Users', icon: Users, tone: 'text-[#C2A773]' },
     { key: 'accounts', label: 'Trading Accounts', icon: Layers },
-    { key: 'openPositions', label: 'Open Positions', icon: Activity, tone: 'text-[#4DA37E]' },
+    { key: 'openPositions', label: 'Open Positions', icon: Activity, tone: 'text-[#089981]' },
     { key: 'closedPositions', label: 'Closed Trades', icon: CheckCircle2 },
     { key: 'pendingOrders', label: 'Pending Orders', icon: Clock, tone: 'text-[#C2A773]' },
     { key: 'transactions', label: 'Transactions', icon: Database },
-    { key: 'instruments', label: 'Instruments', icon: Zap, tone: 'text-[#4DA37E]' },
+    { key: 'instruments', label: 'Instruments', icon: Zap, tone: 'text-[#089981]' },
     { key: 'sessions', label: 'Total Sessions', icon: Server },
-    { key: 'activeSessions', label: 'Active Sessions', icon: Activity, tone: 'text-[#4DA37E]' },
+    { key: 'activeSessions', label: 'Active Sessions', icon: Activity, tone: 'text-[#089981]' },
     { key: 'kycDocuments', label: 'KYC Documents', icon: ShieldCheck },
     { key: 'supportTickets', label: 'Support Tickets', icon: Ticket },
-    { key: 'openTickets', label: 'Open Tickets', icon: Ticket, tone: 'text-[#C9626A]' },
+    { key: 'openTickets', label: 'Open Tickets', icon: Ticket, tone: 'text-[#F23645]' },
     { key: 'notifications', label: 'Notifications', icon: Bell },
     { key: 'auditLogs', label: 'Audit Logs', icon: HardDrive },
     { key: 'activeApiKeys', label: 'Active API Keys', icon: Key, tone: 'text-[#C2A773]' },
@@ -1504,17 +1865,20 @@ export function SystemTelemetryWorkspace({
         </div>
         <button
           type="button"
-          onClick={() => void onRefresh()}
+          onClick={() => {
+            void onRefresh();
+            void loadFleet();
+          }}
           className="goltree-gold-btn h-9 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${syncing || fleetLoading ? 'animate-spin' : ''}`} />
           Refresh Telemetry
         </button>
       </div>
 
       {/* 6 Live Runtime Telemetry Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
+        <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="font-semibold">Node.js Runtime</span>
             <Cpu className="w-4 h-4 text-[#C2A773]" />
@@ -1523,12 +1887,12 @@ export function SystemTelemetryWorkspace({
           <div className="text-[11px] text-zinc-500">Next.js Production Server Engine</div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
+        <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="font-semibold">Server Uptime</span>
-            <Clock className="w-4 h-4 text-[#4DA37E]" />
+            <Clock className="w-4 h-4 text-[#089981]" />
           </div>
-          <div className="text-xl font-mono font-bold text-[#4DA37E]">
+          <div className="text-xl font-mono font-bold text-[#089981]">
             {health ? formatUptime(health.uptimeSeconds) : '—'}
           </div>
           <div className="text-[11px] font-mono text-zinc-500">
@@ -1536,7 +1900,7 @@ export function SystemTelemetryWorkspace({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-2 shadow-sm">
+        <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 space-y-2 shadow-sm">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="font-semibold">Memory RSS / Heap</span>
             <HardDrive className="w-4 h-4 text-[#C2A773]" />
@@ -1555,7 +1919,7 @@ export function SystemTelemetryWorkspace({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
+        <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="font-semibold">Service Container Role</span>
             <Server className="w-4 h-4 text-[#C2A773]" />
@@ -1566,14 +1930,14 @@ export function SystemTelemetryWorkspace({
           <div className="text-[11px] text-zinc-500">Railway Multi-Service Topology</div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
+        <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="font-semibold">Resend Email Engine</span>
-            <Mail className="w-4 h-4 text-[#4DA37E]" />
+            <Mail className="w-4 h-4 text-[#089981]" />
           </div>
           <div
             className={`text-xl font-bold ${
-              health?.resendConfigured ? 'text-[#4DA37E]' : 'text-amber-500'
+              health?.resendConfigured ? 'text-[#089981]' : 'text-amber-500'
             }`}
           >
             {health ? (health.resendConfigured ? 'OPERATIONAL' : 'NOT CONFIGURED') : '—'}
@@ -1583,18 +1947,18 @@ export function SystemTelemetryWorkspace({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
+        <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-4 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span className="font-semibold">Cloudflare Zero Trust</span>
             {health?.cfAccessConfigured ? (
-              <ShieldCheck className="w-4 h-4 text-[#4DA37E]" />
+              <ShieldCheck className="w-4 h-4 text-[#089981]" />
             ) : (
               <Lock className="w-4 h-4 text-[#C2A773]" />
             )}
           </div>
           <div
             className={`text-xl font-bold ${
-              health?.cfAccessConfigured ? 'text-[#4DA37E]' : 'text-[#C2A773]'
+              health?.cfAccessConfigured ? 'text-[#089981]' : 'text-[#C2A773]'
             }`}
           >
             {health ? (health.cfAccessConfigured ? 'ENFORCED' : 'SESSION MODE') : '—'}
@@ -1605,8 +1969,251 @@ export function SystemTelemetryWorkspace({
         </div>
       </div>
 
+      {/* Live Mobile App Fleet Registry Card */}
+      <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-[#C2A773]/25 p-4 sm:p-5 space-y-4 shadow-sm min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold flex flex-wrap items-center gap-2">
+              <Smartphone className="w-4 h-4 text-[#C2A773] shrink-0" />
+              <span>Live Mobile App Fleet</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] font-mono text-[10px] font-bold">
+                com.goltree.app
+              </span>
+            </h2>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              Registered Android &amp; iOS devices synced via <code className="font-mono">GET /api/mobile/devices</code> with FCM/APNs push token readiness
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/downloads/Goltree-v1.0.0.apk"
+              download="Goltree-v1.0.0.apk"
+              className="goltree-gold-btn h-8 px-3 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download Android APK
+            </a>
+            <a
+              href="/download"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-8 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] hover:border-[#C2A773] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-[#C2A773]" />
+              App Center
+              <ExternalLink className="w-3 h-3 text-zinc-400" />
+            </a>
+            <a
+              href="/status"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-8 px-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] hover:border-[#089981]/60 text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Activity className="w-3.5 h-3.5 text-[#089981]" />
+              Public Status
+              <ExternalLink className="w-3 h-3 text-zinc-400" />
+            </a>
+            <button
+              type="button"
+              onClick={() => void loadFleet()}
+              disabled={fleetLoading}
+              title="Refresh mobile fleet"
+              className="h-8 w-8 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] hover:border-[#C2A773] flex items-center justify-center transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${fleetLoading ? 'animate-spin text-[#C2A773]' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Mobile Fleet KPI Tiles */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06] space-y-1 min-w-0">
+            <div className="text-[11px] font-semibold text-zinc-500 truncate">Total Registered</div>
+            <div className="text-xl font-mono font-bold tabular-nums">
+              {fleet ? fleet.total.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-zinc-500 truncate">Active fleet records</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06] space-y-1 min-w-0">
+            <div className="text-[11px] font-semibold text-zinc-500 truncate">Android (com.goltree.app)</div>
+            <div className="text-xl font-mono font-bold tabular-nums text-[#089981]">
+              {fleet ? fleet.androidCount.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-zinc-500 truncate">APK / Google Play channel</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06] space-y-1 min-w-0">
+            <div className="text-[11px] font-semibold text-zinc-500 truncate">iOS (com.goltree.app)</div>
+            <div className="text-xl font-mono font-bold tabular-nums text-[#9A8050] dark:text-[#C2A773]">
+              {fleet ? fleet.iosCount.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-zinc-500 truncate">iPhone / iPad builds</div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06] space-y-1 min-w-0">
+            <div className="text-[11px] font-semibold text-zinc-500 truncate">Push-Ready (FCM/APNs)</div>
+            <div className="text-xl font-mono font-bold tabular-nums text-[#089981]">
+              {fleet ? fleet.pushReadyCount.toLocaleString() : '—'}
+            </div>
+            <div className="text-[10px] text-zinc-500 truncate">
+              {fleet ? `${pushReadyPct}% token coverage` : 'Syncing tokens…'}
+            </div>
+          </div>
+        </div>
+
+        {/* Search & Platform Filter */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[190px] max-w-md">
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={deviceSearch}
+              onChange={(e) => setDeviceSearch(e.target.value)}
+              placeholder="Search model, OS, version, or linked email…"
+              className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+            />
+          </div>
+          <div className="inline-flex rounded-xl p-0.5 bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08]">
+            {(
+              [
+                { id: 'ALL', label: 'All' },
+                { id: 'android', label: 'Android' },
+                { id: 'ios', label: 'iOS' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setPlatformFilter(opt.id)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                  platformFilter === opt.id
+                    ? 'bg-[#C2A773] text-[#0C0C0E]'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {fleetError && (
+          <div className="rounded-xl bg-[#F23645]/12 border border-[#F23645]/30 px-4 py-2.5 text-xs text-[#F23645] flex items-center justify-between gap-2">
+            <span>{fleetError}</span>
+            <button
+              type="button"
+              onClick={() => void loadFleet()}
+              className="font-bold underline shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* Live Device Registry Table */}
+        <div className="rounded-xl border border-stone-300/70 dark:border-white/[0.08] overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-[#F2F1EE] dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-stone-300/70 dark:border-white/[0.08]">
+                <tr>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">Platform</th>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">Model</th>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">OS</th>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">App Version</th>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">Linked User Email</th>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">Push Token Ready</th>
+                  <th className="text-left px-3.5 py-2.5 font-semibold whitespace-nowrap">Last Seen</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200/80 dark:divide-white/[0.06]">
+                {fleetLoading && !fleet ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                      Loading registered mobile devices…
+                    </td>
+                  </tr>
+                ) : filteredDevices.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                      {deviceSearch.trim() || platformFilter !== 'ALL'
+                        ? 'No mobile devices match the current filters.'
+                        : 'No mobile devices registered yet. Install Goltree-v1.0.0.apk to register the first device.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDevices.map((d, idx) => {
+                    const plat = String(d.platform || 'unknown').toLowerCase();
+                    const isAndroid = plat === 'android';
+                    const isIos = plat === 'ios';
+                    return (
+                      <tr
+                        key={d.deviceId || `device-${idx}`}
+                        className="hover:bg-[#F2F1EE]/70 dark:hover:bg-white/[0.04] transition-colors"
+                      >
+                        <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              isAndroid
+                                ? 'bg-[#089981]/15 text-[#089981]'
+                                : isIos
+                                ? 'bg-[#C2A773]/18 text-[#9A8050] dark:text-[#C2A773]'
+                                : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-500'
+                            }`}
+                          >
+                            {plat}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
+                          {d.deviceModel || '—'}
+                        </td>
+                        <td className="px-3.5 py-2.5 font-mono text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                          {d.osVersion || '—'}
+                        </td>
+                        <td className="px-3.5 py-2.5 font-mono whitespace-nowrap">
+                          {d.appVersion ? `v${d.appVersion.replace(/^v/i, '')}` : '—'}
+                        </td>
+                        <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          {d.userEmail ? (
+                            <span className="font-mono text-zinc-900 dark:text-[#F2F1EE]">
+                              {d.userEmail}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-400">Unlinked</span>
+                          )}
+                        </td>
+                        <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              d.hasPushToken
+                                ? 'bg-[#089981]/15 text-[#089981]'
+                                : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-500'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                d.hasPushToken ? 'bg-[#089981]' : 'bg-zinc-400'
+                              }`}
+                            />
+                            {d.hasPushToken ? 'Ready' : 'Pending'}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-2.5 font-mono text-zinc-500 dark:text-zinc-400 whitespace-nowrap tabular-nums">
+                          {formatUtcTimestamp(d.updatedAt)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       {/* Multi-Subdomain Service Architecture Map */}
-      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+      <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold flex items-center gap-2">
@@ -1614,7 +2221,7 @@ export function SystemTelemetryWorkspace({
               Multi-Subdomain Service Architecture Map
             </h2>
             <p className="text-[11px] text-zinc-500">
-              Isolated Goltree production surfaces with instant cross-service launch links
+              Synced <code className="font-mono">.goltree.com</code> theme &amp; session topology across all 4 production surfaces
             </p>
           </div>
         </div>
@@ -1625,7 +2232,7 @@ export function SystemTelemetryWorkspace({
             return (
               <div
                 key={node.domain}
-                className="rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] p-4 flex flex-col justify-between gap-3 hover:border-[#C2A773]/50 transition-colors"
+                className="rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] p-4 flex flex-col justify-between gap-3 hover:border-[#C2A773]/50 transition-colors"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -1650,7 +2257,7 @@ export function SystemTelemetryWorkspace({
                   href={node.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-8 px-3 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.1] hover:border-[#C2A773] text-[11px] font-bold inline-flex items-center justify-between transition-colors"
+                  className="h-8 px-3 rounded-lg bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.1] hover:border-[#C2A773] text-[11px] font-bold inline-flex items-center justify-between transition-colors"
                 >
                   <span>Launch Surface</span>
                   <ExternalLink className="w-3 h-3 text-[#C2A773]" />
@@ -1662,7 +2269,7 @@ export function SystemTelemetryWorkspace({
       </div>
 
       {/* Live PostgreSQL Database Inspector (16-card live record counts grid) */}
-      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+      <div className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold flex items-center gap-2">
@@ -1685,7 +2292,7 @@ export function SystemTelemetryWorkspace({
             return (
               <div
                 key={card.key}
-                className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.06] space-y-1.5"
+                className="p-3 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.06] space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-1">
                   <Icon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
@@ -1712,7 +2319,7 @@ export function SystemTelemetryWorkspace({
       {/* 1-Click Resend Email Deliverability Tester */}
       <form
         onSubmit={handleTestEmail}
-        className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-[#C2A773]/30 p-5 space-y-4 shadow-sm"
+        className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-[#C2A773]/30 p-5 space-y-4 shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1725,7 +2332,7 @@ export function SystemTelemetryWorkspace({
             </p>
           </div>
           {testReceipt && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4DA37E]/15 text-[#4DA37E] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#089981]/15 text-[#089981] text-[11px] font-bold">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Sent to {testReceipt.to} · {testReceipt.at}
             </span>
@@ -1739,7 +2346,7 @@ export function SystemTelemetryWorkspace({
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
             placeholder="recipient@goltree.com"
-            className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs font-mono outline-none focus:border-[#C2A773]"
+            className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-[#F2F1EE] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.1] text-xs font-mono outline-none focus:border-[#C2A773]"
           />
           <button
             type="submit"

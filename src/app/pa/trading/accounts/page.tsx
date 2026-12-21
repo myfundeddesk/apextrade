@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import {
   Activity,
+  AlertCircle,
   ArrowDownCircle,
   ArrowLeftRight,
   ArrowUpRight,
@@ -21,11 +22,14 @@ import {
   History,
   LayoutGrid,
   List,
+  Mail,
   Plus,
+  Radio,
   Search,
   Settings,
   ShieldCheck,
   Sliders,
+  Smartphone,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -138,6 +142,8 @@ interface AuthMePayload {
     lastName: string;
     email: string;
     kycStatus: string;
+    emailVerified?: boolean;
+    totpEnabled?: boolean;
   } | null;
   wallet?: {
     balanceCents: number;
@@ -178,7 +184,7 @@ const EMPTY_KPIS: DashboardKpis = {
 };
 
 const SURFACE =
-  'bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/75 dark:border-white/[0.075] rounded-2xl shadow-[0_1px_2px_rgba(24,23,21,0.04),0_8px_24px_-18px_rgba(24,23,21,0.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_12px_28px_-18px_rgba(0,0,0,0.65)]';
+  'bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.075] rounded-2xl shadow-[0_1px_2px_rgba(24,23,21,0.04),0_8px_24px_-18px_rgba(24,23,21,0.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_12px_28px_-18px_rgba(0,0,0,0.65)]';
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60';
@@ -296,6 +302,10 @@ export default function AccountsDashboardPage() {
   // User & Wallet
   const [firstName, setFirstName] = useState<string>('Trader');
   const [kycStatus, setKycStatus] = useState<string>('NONE');
+  const [emailVerified, setEmailVerified] = useState<boolean>(true);
+  const [totpEnabled, setTotpEnabled] = useState<boolean>(false);
+  const [profileLoaded, setProfileLoaded] = useState<boolean>(false);
+  const [profileStripDismissed, setProfileStripDismissed] = useState<boolean>(false);
   const [walletCents, setWalletCents] = useState<number>(0);
 
   // Core Data
@@ -337,6 +347,13 @@ export default function AccountsDashboardPage() {
   useEffect(() => {
     setUrls(getAppUrls());
     setNow(new Date());
+    try {
+      if (sessionStorage.getItem('goltree_hide_profile_strip') === '1') {
+        setProfileStripDismissed(true);
+      }
+    } catch {
+      /* ignore storage errors */
+    }
     const clock = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(clock);
   }, []);
@@ -367,8 +384,13 @@ export default function AccountsDashboardPage() {
     void loadCore();
     apiFetch<AuthMePayload>('/api/auth/me')
       .then((res) => {
-        if (res.user?.firstName) setFirstName(res.user.firstName);
-        if (res.user?.kycStatus) setKycStatus(res.user.kycStatus);
+        if (res.user) {
+          if (res.user.firstName) setFirstName(res.user.firstName);
+          if (res.user.kycStatus) setKycStatus(res.user.kycStatus);
+          setEmailVerified(Boolean(res.user.emailVerified));
+          setTotpEnabled(Boolean(res.user.totpEnabled));
+          setProfileLoaded(true);
+        }
         if (typeof res.wallet?.balanceCents === 'number') setWalletCents(res.wallet.balanceCents);
       })
       .catch(() => {});
@@ -597,6 +619,34 @@ export default function AccountsDashboardPage() {
     return quotes.filter((q) => q.category === watchlistCat.toUpperCase()).slice(0, 8);
   }, [quotes, marketTab, watchlistCat]);
 
+  // Market Mood / Breadth across all live quotes
+  const marketBreadth = useMemo(() => {
+    let rising = 0;
+    let falling = 0;
+    let sumPct = 0;
+    for (const q of quotes) {
+      const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
+      if (chg > 0) rising += 1;
+      else if (chg < 0) falling += 1;
+      sumPct += chg;
+    }
+    const total = quotes.length;
+    const directional = rising + falling;
+    const flat = Math.max(0, total - directional);
+    const risingPct = directional > 0 ? Math.round((rising / directional) * 100) : 50;
+    const fallingPct = directional > 0 ? 100 - risingPct : 50;
+    const avgMovePct = total > 0 ? sumPct / total : 0;
+    const moodLabel =
+      total === 0
+        ? 'Syncing'
+        : rising > falling
+        ? 'Bullish Breadth'
+        : falling > rising
+        ? 'Bearish Breadth'
+        : 'Balanced Breadth';
+    return { rising, falling, flat, total, risingPct, fallingPct, avgMovePct, moodLabel };
+  }, [quotes]);
+
   const filteredCalendar = useMemo(() => {
     return calendarEvents
       .filter((ev) => {
@@ -640,6 +690,25 @@ export default function AccountsDashboardPage() {
 
   const settingsModalAcc = accounts.find((a) => a.id === settingsAccountId) || null;
 
+  const landingBase = urls.isMultiSubdomain ? 'https://goltree.com' : '';
+  const downloadUrl = `${landingBase}/download`;
+  const statusUrl = `${landingBase}/status`;
+
+  const showProfileStrip =
+    profileLoaded && !profileStripDismissed && (!emailVerified || kycStatus !== 'APPROVED');
+  const kycApproved = kycStatus === 'APPROVED';
+  const profileCompletedCount = (emailVerified ? 1 : 0) + (kycApproved ? 1 : 0);
+  const profileProgressPct = Math.round((profileCompletedCount / 2) * 100);
+
+  const dismissProfileStrip = () => {
+    setProfileStripDismissed(true);
+    try {
+      sessionStorage.setItem('goltree_hide_profile_strip', '1');
+    } catch {
+      /* ignore storage errors */
+    }
+  };
+
   // KPI ratios
   const equityBalanceRatio =
     liveBalanceCents > 0 ? Math.min(140, Math.max(0, (liveEquityCents / liveBalanceCents) * 100)) : 100;
@@ -647,12 +716,12 @@ export default function AccountsDashboardPage() {
     liveBalanceCents > 0 ? (liveFloatingCents / liveBalanceCents) * 100 : 0;
   const marginHealthTone =
     accountSummary.aggregateMarginLevel === null
-      ? 'text-[#347D5F] dark:text-[#6AB896]'
+      ? 'text-[#067663] dark:text-[#089981]'
       : accountSummary.aggregateMarginLevel >= 300
-      ? 'text-[#347D5F] dark:text-[#6AB896]'
+      ? 'text-[#067663] dark:text-[#089981]'
       : accountSummary.aggregateMarginLevel >= 120
       ? 'text-[#856D41] dark:text-[#C2A773]'
-      : 'text-[#A1454D] dark:text-[#D98289]';
+      : 'text-[#C82836] dark:text-[#F23645]';
 
   return (
     <div className="w-full max-w-[1440px] mx-auto space-y-6 overflow-x-clip">
@@ -666,7 +735,7 @@ export default function AccountsDashboardPage() {
           className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-100"
           style={{
             background:
-              'radial-gradient(ellipse 55% 75% at 0% 0%, rgba(194,167,115,0.13), transparent 65%), radial-gradient(ellipse 45% 65% at 100% 100%, rgba(77,163,126,0.08), transparent 60%)',
+              'radial-gradient(ellipse 55% 75% at 0% 0%, rgba(194,167,115,0.13), transparent 65%), radial-gradient(ellipse 45% 65% at 100% 100%, rgba(8,153,129,0.08), transparent 60%)',
           }}
         />
 
@@ -687,7 +756,7 @@ export default function AccountsDashboardPage() {
                   </span>
                 </span>
                 {kycStatus === 'APPROVED' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896] border border-[#4DA37E]/25">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#089981]/14 text-[#067663] dark:text-[#089981] border border-[#089981]/25">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Verified</span>
                   </span>
@@ -723,7 +792,7 @@ export default function AccountsDashboardPage() {
 
               <Link
                 href="/pa/payments/deposit"
-                className={`min-h-[40px] px-3.5 rounded-xl bg-[#4DA37E]/15 hover:bg-[#4DA37E]/22 text-[#286C50] dark:text-[#6AB896] border border-[#4DA37E]/30 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[40px] px-3.5 rounded-xl bg-[#089981]/14 hover:bg-[#089981]/22 text-[#067663] dark:text-[#089981] border border-[#089981]/30 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
                 <ArrowDownCircle className="w-3.5 h-3.5" />
                 <span>Deposit</span>
@@ -752,6 +821,14 @@ export default function AccountsDashboardPage() {
                 <Plus className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
                 <span>New Account</span>
               </Link>
+
+              <TerminalLink
+                href={downloadUrl}
+                className={`min-h-[40px] px-3.5 rounded-xl bg-stone-200/70 dark:bg-[#141418] hover:bg-[#9A8050]/12 text-stone-800 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-[#C2A773]/30 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+              >
+                <Smartphone className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
+                <span>Get Goltree App</span>
+              </TerminalLink>
             </div>
           </div>
 
@@ -763,12 +840,12 @@ export default function AccountsDashboardPage() {
                   key={s.id}
                   className={`rounded-xl px-3 py-2 border flex items-center justify-between gap-2 min-w-0 transition-colors ${
                     s.open
-                      ? 'bg-[#4DA37E]/[0.08] border-[#4DA37E]/28 dark:bg-[#4DA37E]/[0.09]'
+                      ? 'bg-[#089981]/[0.08] border-[#089981]/28 dark:bg-[#089981]/[0.09]'
                       : 'bg-stone-100/75 dark:bg-[#17171D] border-stone-200/80 dark:border-white/[0.06]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
+                    <div className="text-xs font-bold text-stone-900 dark:text-[#F2F1EE] truncate">
                       {s.name}
                     </div>
                     <div className="text-[10px] text-stone-500 dark:text-[#8E8C86] tabular-nums truncate">
@@ -778,14 +855,14 @@ export default function AccountsDashboardPage() {
                   <span
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wide shrink-0 ${
                       s.open
-                        ? 'bg-[#4DA37E]/20 text-[#266A4E] dark:text-[#6AB896]'
+                        ? 'bg-[#089981]/18 text-[#067663] dark:text-[#089981]'
                         : 'bg-stone-200/90 dark:bg-white/[0.06] text-stone-500 dark:text-[#7E7C76]'
                     }`}
                   >
                     {s.open && (
                       <span className="relative flex h-1.5 w-1.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4DA37E] opacity-75" />
-                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#4DA37E]" />
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#089981] opacity-75" />
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#089981]" />
                       </span>
                     )}
                     <span>{s.open ? 'OPEN' : 'CLOSED'}</span>
@@ -809,9 +886,116 @@ export default function AccountsDashboardPage() {
         </div>
       </section>
 
+      {/* Profile Completion Strip (MyFundedDesk Parity) */}
+      {showProfileStrip && (
+        <section
+          aria-label="Finish your profile"
+          className="relative rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-[#C2A773]/40 shadow-[0_1px_2px_rgba(24,23,21,0.04),0_8px_24px_-18px_rgba(154,128,80,0.28)] overflow-hidden"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 50% 100% at 0% 50%, rgba(194,167,115,0.12), transparent 68%)',
+            }}
+          />
+          <div className="relative p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <span className="h-10 w-10 rounded-xl bg-[#9A8050]/15 border border-[#C2A773]/35 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center shrink-0 mt-0.5">
+                <AlertCircle className="w-5 h-5" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-extrabold tracking-tight text-stone-900 dark:text-[#F2F1EE]">
+                    Finish your profile
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-[#9A8050]/15 text-[#856D41] dark:text-[#C2A773] border border-[#C2A773]/30">
+                    {profileCompletedCount}/2 complete
+                  </span>
+                  {totpEnabled && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#089981]/14 text-[#067663] dark:text-[#089981] border border-[#089981]/25">
+                      <ShieldCheck className="w-3 h-3" />
+                      <span>2FA active</span>
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-stone-600 dark:text-[#B5B2AA] leading-relaxed">
+                  Verify your email and complete identity verification (KYC) to unlock full real-account funding and faster withdrawals.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <Link
+                    href="/pa/settings/security"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${FOCUS_RING} ${
+                      emailVerified
+                        ? 'bg-[#089981]/12 border-[#089981]/25 text-[#067663] dark:text-[#089981]'
+                        : 'bg-stone-100/80 dark:bg-[#1C1C22] border-stone-300/75 dark:border-white/[0.08] text-stone-800 dark:text-[#ECEAE4] hover:border-[#C2A773]/60'
+                    }`}
+                  >
+                    {emailVerified ? <Check className="w-3 h-3" /> : <Mail className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />}
+                    <span>{emailVerified ? 'Email verified' : 'Verify email'}</span>
+                  </Link>
+                  <Link
+                    href="/pa/settings/verification"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${FOCUS_RING} ${
+                      kycApproved
+                        ? 'bg-[#089981]/12 border-[#089981]/25 text-[#067663] dark:text-[#089981]'
+                        : 'bg-stone-100/80 dark:bg-[#1C1C22] border-stone-300/75 dark:border-white/[0.08] text-stone-800 dark:text-[#ECEAE4] hover:border-[#C2A773]/60'
+                    }`}
+                  >
+                    {kycApproved ? <Check className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />}
+                    <span>
+                      {kycApproved
+                        ? 'KYC approved'
+                        : kycStatus === 'PENDING'
+                        ? 'KYC under review'
+                        : kycStatus === 'REJECTED'
+                        ? 'Resubmit KYC'
+                        : 'Complete KYC'}
+                    </span>
+                  </Link>
+                  <div className="hidden sm:flex items-center gap-2 ml-1">
+                    <div className="w-24 h-1.5 rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#9A8050] dark:bg-[#C2A773] transition-all duration-300"
+                        style={{ width: `${Math.max(12, profileProgressPct)}%` }}
+                      />
+                    </div>
+                    <span className="text-[10.5px] font-semibold tabular-nums text-stone-500 dark:text-[#98968F]">
+                      {profileProgressPct}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 self-start lg:self-center">
+              <Link
+                href={!kycApproved ? '/pa/settings/verification' : '/pa/settings/security'}
+                className={`min-h-[38px] px-4 rounded-xl goltree-gold-btn inline-flex items-center gap-1.5 text-xs font-bold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+              >
+                <span>{!kycApproved ? 'Verify Identity' : 'Security & Email'}</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={dismissProfileStrip}
+                aria-label="Dismiss profile completion notice"
+                title="Dismiss for this session"
+                className={`h-9 w-9 rounded-xl bg-stone-200/75 dark:bg-white/[0.06] border border-stone-300/70 dark:border-white/[0.08] text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F2F1EE] inline-flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Inline Feedback Banners */}
       {actionError && (
-        <div className="rounded-xl border border-[#C9626A]/35 bg-[#C9626A]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#A1454D] dark:text-[#D98289]">
+        <div className="rounded-xl border border-[#F23645]/35 bg-[#F23645]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#C82836] dark:text-[#F23645]">
           <span>{actionError}</span>
           <button
             type="button"
@@ -824,7 +1008,7 @@ export default function AccountsDashboardPage() {
         </div>
       )}
       {actionNotice && (
-        <div className="rounded-xl border border-[#4DA37E]/35 bg-[#4DA37E]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#347D5F] dark:text-[#6AB896]">
+        <div className="rounded-xl border border-[#089981]/35 bg-[#089981]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#067663] dark:text-[#089981]">
           <span>{actionNotice}</span>
           <button
             type="button"
@@ -884,9 +1068,9 @@ export default function AccountsDashboardPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
               Live Equity &amp; Floating
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#347D5F] dark:text-[#6AB896]">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#067663] dark:text-[#089981]">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${sseLive ? 'bg-[#4DA37E] animate-pulse' : 'bg-[#C2A773]'}`}
+                className={`h-1.5 w-1.5 rounded-full ${sseLive ? 'bg-[#089981] animate-pulse' : 'bg-[#C2A773]'}`}
               />
               <span>{sseLive ? 'Live' : 'Sync'}</span>
             </span>
@@ -901,8 +1085,8 @@ export default function AccountsDashboardPage() {
             <span
               className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${
                 liveFloatingCents >= 0
-                  ? 'bg-[#4DA37E]/15 text-[#347D5F] dark:text-[#6AB896]'
-                  : 'bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289]'
+                  ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
+                  : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
               }`}
             >
               {formatUsdCents(liveFloatingCents, { hide: hideBalance, sign: true })}
@@ -917,8 +1101,8 @@ export default function AccountsDashboardPage() {
                 <span
                   className={
                     floatingPctOfBal >= 0
-                      ? 'text-[#347D5F] dark:text-[#6AB896]'
-                      : 'text-[#A1454D] dark:text-[#D98289]'
+                      ? 'text-[#067663] dark:text-[#089981]'
+                      : 'text-[#C82836] dark:text-[#F23645]'
                   }
                 >
                   ({floatingPctOfBal >= 0 ? '+' : ''}
@@ -929,7 +1113,7 @@ export default function AccountsDashboardPage() {
             <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  liveFloatingCents >= 0 ? 'bg-[#4DA37E]' : 'bg-[#C9626A]'
+                  liveFloatingCents >= 0 ? 'bg-[#089981]' : 'bg-[#F23645]'
                 }`}
                 style={{ width: `${Math.min(100, Math.max(8, (equityBalanceRatio / 120) * 100))}%` }}
               />
@@ -946,8 +1130,8 @@ export default function AccountsDashboardPage() {
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
                 kpis.todayPnlCents >= 0
-                  ? 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896]'
-                  : 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289]'
+                  ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
+                  : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
               }`}
             >
               Today {formatUsdCents(kpis.todayPnlCents, { hide: hideBalance, sign: true })}
@@ -957,8 +1141,8 @@ export default function AccountsDashboardPage() {
           <div
             className={`mt-2.5 text-2xl sm:text-[26px] font-extrabold tracking-tight tabular-nums truncate ${
               kpis.totalRealizedCents >= 0
-                ? 'text-[#347D5F] dark:text-[#6AB896]'
-                : 'text-[#A1454D] dark:text-[#D98289]'
+                ? 'text-[#067663] dark:text-[#089981]'
+                : 'text-[#C82836] dark:text-[#F23645]'
             }`}
           >
             {formatUsdCents(kpis.totalRealizedCents, { hide: hideBalance, sign: true })}
@@ -967,22 +1151,22 @@ export default function AccountsDashboardPage() {
           <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/[0.06] space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-stone-500 dark:text-[#98968F] tabular-nums">
-                Win Rate <strong className="text-stone-900 dark:text-[#F1F0EC]">{kpis.winRate.toFixed(1)}%</strong>
+                Win Rate <strong className="text-stone-900 dark:text-[#F2F1EE]">{kpis.winRate.toFixed(1)}%</strong>
               </span>
               <span className="text-stone-500 dark:text-[#98968F] tabular-nums">
                 PF <strong className="text-[#856D41] dark:text-[#C2A773]">{kpis.profitFactor.toFixed(2)}</strong> · Exp{' '}
-                <strong className="text-stone-900 dark:text-[#F1F0EC]">
+                <strong className="text-stone-900 dark:text-[#F2F1EE]">
                   {formatUsdCents(kpis.expectancyCents, { hide: hideBalance, sign: true })}
                 </strong>
               </span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden flex">
               <div
-                className="h-full bg-[#4DA37E]"
+                className="h-full bg-[#089981]"
                 style={{ width: `${kpis.totalTrades > 0 ? kpis.winRate : 50}%` }}
               />
               <div
-                className="h-full bg-[#C9626A]"
+                className="h-full bg-[#F23645]"
                 style={{ width: `${kpis.totalTrades > 0 ? Math.max(0, 100 - kpis.winRate) : 50}%` }}
               />
             </div>
@@ -1014,7 +1198,7 @@ export default function AccountsDashboardPage() {
           <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/[0.06] space-y-1.5 text-[11px]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-stone-500 dark:text-[#98968F]">Used / Free Margin</span>
-              <span className="font-semibold tabular-nums text-stone-900 dark:text-[#F1F0EC] truncate">
+              <span className="font-semibold tabular-nums text-stone-900 dark:text-[#F2F1EE] truncate">
                 {formatUsdCents(accountSummary.totalUsedMarginCents, { hide: hideBalance })} /{' '}
                 {formatUsdCents(accountSummary.totalFreeMarginCents, { hide: hideBalance })}
               </span>
@@ -1023,10 +1207,10 @@ export default function AccountsDashboardPage() {
               <div
                 className={`h-full rounded-full transition-all ${
                   kpis.maxDrawdownPct >= 15
-                    ? 'bg-[#C9626A]'
+                    ? 'bg-[#F23645]'
                     : kpis.maxDrawdownPct >= 7
                     ? 'bg-[#C2A773]'
-                    : 'bg-[#4DA37E]'
+                    : 'bg-[#089981]'
                 }`}
                 style={{ width: `${Math.min(100, Math.max(4, kpis.maxDrawdownPct * 3))}%` }}
               />
@@ -1231,7 +1415,7 @@ export default function AccountsDashboardPage() {
                         >
                           <span>#{acc.number}</span>
                           {copiedId === acc.id ? (
-                            <Check className="w-3.5 h-3.5 text-[#4DA37E]" />
+                            <Check className="w-3.5 h-3.5 text-[#089981]" />
                           ) : (
                             <Copy className="w-3.5 h-3.5 opacity-60" />
                           )}
@@ -1265,7 +1449,7 @@ export default function AccountsDashboardPage() {
                         {acc.nickname && <span>·</span>}
                         <span className="font-mono text-[10.5px]">{serverLabel}</span>
                         {acc.status === 'ARCHIVED' && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289] text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645] text-[10px] font-bold">
                             ARCHIVED
                           </span>
                         )}
@@ -1309,9 +1493,9 @@ export default function AccountsDashboardPage() {
                       <div
                         className={`text-xs sm:text-sm font-extrabold tabular-nums truncate mt-0.5 ${
                           todayPnl > 0
-                            ? 'text-[#347D5F] dark:text-[#6AB896]'
+                            ? 'text-[#067663] dark:text-[#089981]'
                             : todayPnl < 0
-                            ? 'text-[#A1454D] dark:text-[#D98289]'
+                            ? 'text-[#C82836] dark:text-[#F23645]'
                             : 'text-stone-700 dark:text-[#C4C1B8]'
                         }`}
                       >
@@ -1343,10 +1527,10 @@ export default function AccountsDashboardPage() {
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
                             marginUtilPct >= 70
-                              ? 'bg-[#C9626A]'
+                              ? 'bg-[#F23645]'
                               : marginUtilPct >= 35
                               ? 'bg-[#C2A773]'
-                              : 'bg-[#4DA37E]'
+                              : 'bg-[#089981]'
                           }`}
                           style={{ width: `${Math.max(marginUtilPct > 0 ? 4 : 0, marginUtilPct)}%` }}
                         />
@@ -1361,9 +1545,9 @@ export default function AccountsDashboardPage() {
                         <span
                           className={`font-bold tabular-nums ${
                             fltCents > 0
-                              ? 'text-[#347D5F] dark:text-[#6AB896]'
+                              ? 'text-[#067663] dark:text-[#089981]'
                               : fltCents < 0
-                              ? 'text-[#A1454D] dark:text-[#D98289]'
+                              ? 'text-[#C82836] dark:text-[#F23645]'
                               : 'text-stone-500 dark:text-[#98968F]'
                           }`}
                         >
@@ -1373,7 +1557,7 @@ export default function AccountsDashboardPage() {
                       <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
-                            fltCents >= 0 ? 'bg-[#4DA37E]' : 'bg-[#C9626A]'
+                            fltCents >= 0 ? 'bg-[#089981]' : 'bg-[#F23645]'
                           }`}
                           style={{ width: `${fltCents !== 0 ? Math.max(6, fltRatioPct) : 0}%` }}
                         />
@@ -1394,7 +1578,7 @@ export default function AccountsDashboardPage() {
 
                     <Link
                       href="/pa/payments/deposit"
-                      className={`min-h-[34px] px-2.5 rounded-xl bg-[#4DA37E]/14 hover:bg-[#4DA37E]/22 text-[#286C50] dark:text-[#6AB896] border border-[#4DA37E]/25 inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
+                      className={`min-h-[34px] px-2.5 rounded-xl bg-[#089981]/14 hover:bg-[#089981]/22 text-[#067663] dark:text-[#089981] border border-[#089981]/25 inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
                     >
                       <ArrowDownCircle className="w-3.5 h-3.5" />
                       <span>Deposit</span>
@@ -1468,7 +1652,7 @@ export default function AccountsDashboardPage() {
                             >
                               <span>#{acc.number}</span>
                               {copiedId === acc.id ? (
-                                <Check className="w-3 h-3 text-[#4DA37E]" />
+                                <Check className="w-3 h-3 text-[#089981]" />
                               ) : (
                                 <Copy className="w-3 h-3 opacity-50" />
                               )}
@@ -1506,8 +1690,8 @@ export default function AccountsDashboardPage() {
                         <td
                           className={`px-4 py-3 font-bold tabular-nums ${
                             todayPnl >= 0
-                              ? 'text-[#347D5F] dark:text-[#6AB896]'
-                              : 'text-[#A1454D] dark:text-[#D98289]'
+                              ? 'text-[#067663] dark:text-[#089981]'
+                              : 'text-[#C82836] dark:text-[#F23645]'
                           }`}
                         >
                           {formatUsdCents(todayPnl, { hide: hideBalance, sign: true })}
@@ -1527,7 +1711,7 @@ export default function AccountsDashboardPage() {
                             <Link
                               href="/pa/payments/deposit"
                               title="Deposit"
-                              className="h-7 w-7 rounded-lg bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896] inline-flex items-center justify-center hover:bg-[#4DA37E]/25"
+                              className="h-7 w-7 rounded-lg bg-[#089981]/14 text-[#067663] dark:text-[#089981] inline-flex items-center justify-center hover:bg-[#089981]/25"
                             >
                               <ArrowDownCircle className="w-3.5 h-3.5" />
                             </Link>
@@ -1598,14 +1782,14 @@ export default function AccountsDashboardPage() {
             <span
               className={`font-extrabold tabular-nums ${
                 liveFloatingCents >= 0
-                  ? 'text-[#347D5F] dark:text-[#6AB896]'
-                  : 'text-[#A1454D] dark:text-[#D98289]'
+                  ? 'text-[#067663] dark:text-[#089981]'
+                  : 'text-[#C82836] dark:text-[#F23645]'
               }`}
             >
               Net Floating: {formatUsdCents(liveFloatingCents, { hide: hideBalance, sign: true })}
             </span>
             <span className="inline-flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-[#98968F]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#089981] animate-pulse" />
               <span>Real-time</span>
             </span>
           </div>
@@ -1672,8 +1856,8 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                                   pos.side === 'BUY'
-                                    ? 'bg-[#4DA37E]/15 text-[#347D5F] dark:text-[#6AB896]'
-                                    : 'bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289]'
+                                    ? 'bg-[#089981]/15 text-[#067663] dark:text-[#089981]'
+                                    : 'bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645]'
                                 }`}
                               >
                                 {pos.side}
@@ -1697,7 +1881,7 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-1.5 py-0.5 rounded border ${
                                   pos.stopLoss
-                                    ? 'bg-[#C9626A]/10 text-[#A1454D] dark:text-[#D98289] border-[#C9626A]/25'
+                                    ? 'bg-[#F23645]/10 text-[#C82836] dark:text-[#F23645] border-[#F23645]/25'
                                     : 'bg-stone-200/60 dark:bg-white/[0.04] text-stone-400 dark:text-[#6E6C66] border-transparent'
                                 }`}
                               >
@@ -1706,7 +1890,7 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-1.5 py-0.5 rounded border ${
                                   pos.takeProfit
-                                    ? 'bg-[#4DA37E]/10 text-[#347D5F] dark:text-[#6AB896] border-[#4DA37E]/25'
+                                    ? 'bg-[#089981]/10 text-[#067663] dark:text-[#089981] border-[#089981]/25'
                                     : 'bg-stone-200/60 dark:bg-white/[0.04] text-stone-400 dark:text-[#6E6C66] border-transparent'
                                 }`}
                               >
@@ -1717,8 +1901,8 @@ export default function AccountsDashboardPage() {
                           <td
                             className={`px-4 py-3 font-extrabold tabular-nums ${
                               pnl >= 0
-                                ? 'text-[#347D5F] dark:text-[#6AB896]'
-                                : 'text-[#A1454D] dark:text-[#D98289]'
+                                ? 'text-[#067663] dark:text-[#089981]'
+                                : 'text-[#C82836] dark:text-[#F23645]'
                             }`}
                           >
                             {formatUsdCents(pnl, { hide: hideBalance, sign: true })}
@@ -1746,7 +1930,7 @@ export default function AccountsDashboardPage() {
                                 type="button"
                                 disabled={closingPosId === pos.id}
                                 onClick={() => void handleClosePosition(pos.id, pos.symbol)}
-                                className={`px-2.5 py-1.5 rounded-lg bg-[#C9626A]/14 hover:bg-[#C9626A]/24 text-[#A1454D] dark:text-[#D98289] border border-[#C9626A]/25 font-bold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
+                                className={`px-2.5 py-1.5 rounded-lg bg-[#F23645]/14 hover:bg-[#F23645]/24 text-[#C82836] dark:text-[#F23645] border border-[#F23645]/25 font-bold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                               >
                                 {closingPosId === pos.id ? 'Closing…' : 'Close'}
                               </button>
@@ -1777,8 +1961,8 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
                                   pos.side === 'BUY'
-                                    ? 'bg-[#4DA37E]/15 text-[#347D5F] dark:text-[#6AB896]'
-                                    : 'bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289]'
+                                    ? 'bg-[#089981]/15 text-[#067663] dark:text-[#089981]'
+                                    : 'bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645]'
                                 }`}
                               >
                                 {pos.side} {pos.volume.toFixed(2)}
@@ -1796,8 +1980,8 @@ export default function AccountsDashboardPage() {
                         <div
                           className={`text-sm font-extrabold tabular-nums shrink-0 ${
                             pnl >= 0
-                              ? 'text-[#347D5F] dark:text-[#6AB896]'
-                              : 'text-[#A1454D] dark:text-[#D98289]'
+                              ? 'text-[#067663] dark:text-[#089981]'
+                              : 'text-[#C82836] dark:text-[#F23645]'
                           }`}
                         >
                           {formatUsdCents(pnl, { hide: hideBalance, sign: true })}
@@ -1833,7 +2017,7 @@ export default function AccountsDashboardPage() {
                           type="button"
                           disabled={closingPosId === pos.id}
                           onClick={() => void handleClosePosition(pos.id, pos.symbol)}
-                          className={`min-h-[34px] rounded-lg bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289] border border-[#C9626A]/28 text-[11px] font-bold disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
+                          className={`min-h-[34px] rounded-lg bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645] border border-[#F23645]/28 text-[11px] font-bold disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                         >
                           {closingPosId === pos.id ? '...' : 'Close'}
                         </button>
@@ -1856,8 +2040,8 @@ export default function AccountsDashboardPage() {
             <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
               Live Markets Pulse
             </h2>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896] border border-[#4DA37E]/25">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4DA37E] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#089981]/14 text-[#067663] dark:text-[#089981] border border-[#089981]/25">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#089981] animate-pulse" />
               <span>{quotes.length} Instruments</span>
             </span>
           </div>
@@ -1892,6 +2076,76 @@ export default function AccountsDashboardPage() {
         </div>
 
         <div className={`${SURFACE} overflow-hidden`}>
+          {/* Live Market Mood / Breadth Bar (MyFundedDesk Parity) */}
+          <div className="px-4 py-3 border-b border-stone-200/80 dark:border-white/[0.065] bg-stone-100/55 dark:bg-[#111116]">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
+                  Market Mood
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                    marketBreadth.total === 0
+                      ? 'bg-stone-200/75 dark:bg-white/[0.06] border-stone-300/70 dark:border-white/[0.08] text-stone-600 dark:text-[#98968F]'
+                      : marketBreadth.rising > marketBreadth.falling
+                      ? 'bg-[#089981]/14 border-[#089981]/30 text-[#067663] dark:text-[#089981]'
+                      : marketBreadth.falling > marketBreadth.rising
+                      ? 'bg-[#F23645]/14 border-[#F23645]/30 text-[#C82836] dark:text-[#F23645]'
+                      : 'bg-[#9A8050]/14 border-[#C2A773]/30 text-[#856D41] dark:text-[#C2A773]'
+                  }`}
+                >
+                  {marketBreadth.moodLabel}
+                </span>
+                <span className="text-[11px] font-semibold tabular-nums text-stone-500 dark:text-[#98968F]">
+                  {marketBreadth.total} tracked
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold tabular-nums">
+                <span className="inline-flex items-center gap-1 text-[#067663] dark:text-[#089981]">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  <span>{marketBreadth.rising} Rising</span>
+                  <span className="font-semibold opacity-75">({marketBreadth.risingPct}%)</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[#C82836] dark:text-[#F23645]">
+                  <TrendingDown className="w-3.5 h-3.5" />
+                  <span>{marketBreadth.falling} Falling</span>
+                  <span className="font-semibold opacity-75">({marketBreadth.fallingPct}%)</span>
+                </span>
+                {marketBreadth.flat > 0 && (
+                  <span className="text-stone-500 dark:text-[#8E8C86] font-semibold">
+                    {marketBreadth.flat} Flat
+                  </span>
+                )}
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold ${
+                    marketBreadth.avgMovePct >= 0
+                      ? 'bg-[#089981]/12 text-[#067663] dark:text-[#089981]'
+                      : 'bg-[#F23645]/12 text-[#C82836] dark:text-[#F23645]'
+                  }`}
+                >
+                  Avg {marketBreadth.avgMovePct >= 0 ? '+' : ''}
+                  {marketBreadth.avgMovePct.toFixed(2)}%
+                </span>
+              </div>
+            </div>
+
+            <div
+              className="h-2 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden flex"
+              role="img"
+              aria-label={`Market breadth: ${marketBreadth.rising} rising, ${marketBreadth.falling} falling`}
+            >
+              <div
+                className="h-full bg-[#089981] transition-all duration-500"
+                style={{ width: `${marketBreadth.risingPct}%` }}
+              />
+              <div
+                className="h-full bg-[#F23645] transition-all duration-500"
+                style={{ width: `${marketBreadth.fallingPct}%` }}
+              />
+            </div>
+          </div>
+
           {/* Category sub-pills for Watchlist */}
           {marketTab === 'watchlist' && (
             <div className="px-4 py-3 border-b border-stone-200/80 dark:border-white/[0.06] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -1955,7 +2209,7 @@ export default function AccountsDashboardPage() {
                     const imp = (ev.impact || '').toLowerCase();
                     const impStyle =
                       imp === 'high'
-                        ? 'bg-[#C9626A]/15 text-[#A1454D] dark:text-[#D98289] border-[#C9626A]/30'
+                        ? 'bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645] border-[#F23645]/30'
                         : imp === 'medium'
                         ? 'bg-[#9E8453]/18 text-[#856D41] dark:text-[#C2A773] border-[#9E8453]/30'
                         : 'bg-stone-200/75 dark:bg-white/[0.07] text-stone-600 dark:text-[#98968F] border-stone-300/70 dark:border-white/[0.08]';
@@ -2063,8 +2317,8 @@ export default function AccountsDashboardPage() {
                                 <span
                                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
                                     up
-                                      ? 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896]'
-                                      : 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289]'
+                                      ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
+                                      : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
                                   }`}
                                 >
                                   {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -2077,12 +2331,12 @@ export default function AccountsDashboardPage() {
                               <td className="px-4 py-3">
                                 <div className="w-40 space-y-1">
                                   <div className="flex items-center justify-between text-[10px] font-bold tabular-nums">
-                                    <span className="text-[#347D5F] dark:text-[#6AB896]">{sent.longPct}% L</span>
-                                    <span className="text-[#A1454D] dark:text-[#D98289]">{sent.shortPct}% S</span>
+                                    <span className="text-[#067663] dark:text-[#089981]">{sent.longPct}% L</span>
+                                    <span className="text-[#C82836] dark:text-[#F23645]">{sent.shortPct}% S</span>
                                   </div>
                                   <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden flex">
-                                    <div className="h-full bg-[#4DA37E]" style={{ width: `${sent.longPct}%` }} />
-                                    <div className="h-full bg-[#C9626A]" style={{ width: `${sent.shortPct}%` }} />
+                                    <div className="h-full bg-[#089981]" style={{ width: `${sent.longPct}%` }} />
+                                    <div className="h-full bg-[#F23645]" style={{ width: `${sent.shortPct}%` }} />
                                   </div>
                                 </div>
                               </td>
@@ -2125,8 +2379,8 @@ export default function AccountsDashboardPage() {
                             <span
                               className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${
                                 up
-                                  ? 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896]'
-                                  : 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289]'
+                                  ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
+                                  : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
                               }`}
                             >
                               {up ? '+' : ''}
@@ -2147,12 +2401,12 @@ export default function AccountsDashboardPage() {
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex-1 space-y-1">
                               <div className="flex items-center justify-between text-[9.5px] font-bold tabular-nums">
-                                <span className="text-[#347D5F] dark:text-[#6AB896]">{sent.longPct}% Long</span>
-                                <span className="text-[#A1454D] dark:text-[#D98289]">{sent.shortPct}% Short</span>
+                                <span className="text-[#067663] dark:text-[#089981]">{sent.longPct}% Long</span>
+                                <span className="text-[#C82836] dark:text-[#F23645]">{sent.shortPct}% Short</span>
                               </div>
                               <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden flex">
-                                <div className="h-full bg-[#4DA37E]" style={{ width: `${sent.longPct}%` }} />
-                                <div className="h-full bg-[#C9626A]" style={{ width: `${sent.shortPct}%` }} />
+                                <div className="h-full bg-[#089981]" style={{ width: `${sent.longPct}%` }} />
+                                <div className="h-full bg-[#F23645]" style={{ width: `${sent.shortPct}%` }} />
                               </div>
                             </div>
                             <TerminalLink
@@ -2175,7 +2429,34 @@ export default function AccountsDashboardPage() {
       </section>
 
       {/* =====================================================================
-          7. MODALS & ACCOUNT SETTINGS DRAWER
+          7. UNIFIED ECOSYSTEM FOOTER STRIP
+         ===================================================================== */}
+      <footer className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.075] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-stone-600 dark:text-[#98968F]">
+          <span className="font-semibold text-stone-900 dark:text-[#F2F1EE]">Goltree Ecosystem</span>
+          <span className="hidden sm:inline text-stone-300 dark:text-white/15">·</span>
+          <span>Same account, synced theme &amp; real-time execution across web and mobile.</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <TerminalLink
+            href={downloadUrl}
+            className={`px-3 py-1.5 rounded-xl bg-[#9A8050]/12 hover:bg-[#9A8050]/20 border border-[#C2A773]/30 text-[#856D41] dark:text-[#C2A773] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>Get Goltree App</span>
+          </TerminalLink>
+          <TerminalLink
+            href={statusUrl}
+            className={`px-3 py-1.5 rounded-xl bg-stone-200/70 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#23232C] border border-stone-300/75 dark:border-white/[0.08] text-stone-700 dark:text-[#ECEAE4] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
+          >
+            <Radio className="w-3.5 h-3.5 text-[#067663] dark:text-[#089981]" />
+            <span>System Status</span>
+          </TerminalLink>
+        </div>
+      </footer>
+
+      {/* =====================================================================
+          8. MODALS & ACCOUNT SETTINGS DRAWER
          ===================================================================== */}
       <DailyResultsModal
         open={Boolean(dailyModalAcc)}

@@ -24,12 +24,35 @@ export interface ChartPendingOrder {
   price: number;
 }
 
+export interface TradingViewChartApi {
+  openIndicators: () => void;
+  openSettings: () => void;
+  openCompare: () => void;
+  openSymbolSearch: () => void;
+  undo: () => void;
+  redo: () => void;
+  resetView: () => void;
+  setChartType: (type: number) => void;
+  getChartType: () => number;
+  setResolution: (resolution: string) => void;
+  getResolution: () => string;
+  takeScreenshot: (symbolLabel?: string) => Promise<boolean>;
+}
+
 interface TradingViewChartProps {
   symbol: string;
-  interval?: string; // '1' | '5' | '15' | '60' | '240' | '1D'
+  interval?: string; // '1' | '3' | '5' | '15' | '30' | '60' | '120' | '240' | '1D' | '1W' | '1M'
+  chartType?: number; // TradingView SeriesType enum (1 = Candles)
   theme: 'light' | 'dark';
   accountType?: string;
+  isMobile?: boolean;
+  isMulti?: boolean;
   onSymbolChange?: (symbol: string) => void;
+  onIntervalChange?: (interval: string) => void;
+  onChartTypeChange?: (chartType: number) => void;
+  onUndoRedoChange?: (state: { enableUndo: boolean; enableRedo: boolean }) => void;
+  onPointerActivate?: () => void;
+  onReady?: (api: TradingViewChartApi) => void;
   positions?: ChartPosition[];
   pendingOrders?: ChartPendingOrder[];
   onClosePosition?: (positionId: string) => void;
@@ -100,43 +123,88 @@ interface TVOrderLine extends TVLineBase {
   setCancelButtonIconColor?: (value: string) => TVOrderLine;
 }
 
+interface TVUndoRedoState {
+  enableUndo?: boolean;
+  enableRedo?: boolean;
+}
+
 interface TVActiveChart {
-  setSymbol: (symbol: string, cb?: () => void) => void;
-  setResolution?: (resolution: string, cb?: () => void) => void;
+  setSymbol: (symbol: string, cb?: () => void) => void | Promise<void>;
+  setResolution?: (resolution: string, cb?: () => void) => void | Promise<boolean>;
   resolution?: () => string;
+  setChartType?: (type: number) => void | Promise<void>;
+  chartType?: () => number;
+  executeActionById?: (actionId: string) => void;
   onSymbolChanged: () => { subscribe: (ctx: null, cb: () => void) => void };
+  onIntervalChanged?: () => { subscribe: (ctx: null, cb: (res: string) => void) => void };
+  onChartTypeChanged?: () => { subscribe: (ctx: null, cb: (type: number) => void) => void };
   symbol: () => string;
+  symbolExt?: () => { ticker?: string; symbol?: string } | null;
   createPositionLine?: () => Promise<TVPositionLine> | TVPositionLine;
   createOrderLine?: () => Promise<TVOrderLine> | TVOrderLine;
 }
 
 interface TVWidgetInstance {
   onChartReady: (cb: () => void) => void;
-  changeTheme: (theme: 'light' | 'dark') => void;
+  changeTheme: (theme: 'light' | 'dark', options?: { disableUndo?: boolean }) => void | Promise<void>;
   applyOverrides?: (overrides: Record<string, unknown>) => void;
   activeChart: () => TVActiveChart;
+  subscribe?: (event: string, cb: (...args: unknown[]) => void) => void;
+  undoRedoState?: () => TVUndoRedoState;
+  takeClientScreenshot?: () => Promise<HTMLCanvasElement>;
   remove: () => void;
 }
 
+const SUPPORTED_RESOLUTIONS = ['1', '3', '5', '15', '30', '60', '120', '240', '1D', '1W', '1M'];
+
 const RES_TO_TF: Record<string, string> = {
   '1': '1m',
+  '3': '3m',
   '5': '5m',
   '15': '15m',
+  '30': '30m',
   '60': '1H',
+  '120': '2H',
   '240': '4H',
   '1D': '1D',
   D: '1D',
+  '1W': '1W',
+  W: '1W',
+  '1M': '1M',
+  M: '1M',
 };
 
 const RES_SECONDS: Record<string, number> = {
   '1': 60,
+  '3': 180,
   '5': 300,
   '15': 900,
+  '30': 1800,
   '60': 3600,
+  '120': 7200,
   '240': 14400,
   '1D': 86400,
   D: 86400,
+  '1W': 604800,
+  W: 604800,
+  '1M': 2592000,
+  M: 2592000,
 };
+
+const BULL_COLOR = '#089981';
+const BEAR_COLOR = '#F23645';
+const DARK_BG = '#0C0C0E';
+const LIGHT_BG = '#FAF9F7';
+const DARK_GOLD = '#C2A773';
+const LIGHT_GOLD = '#9A8050';
+
+function normalizeResolution(res?: string): string {
+  if (!res) return '15';
+  if (res === 'D') return '1D';
+  if (res === 'W') return '1W';
+  if (res === 'M') return '1M';
+  return res;
+}
 
 declare global {
   interface Window {
@@ -175,19 +243,55 @@ function formatPnlLabel(profitCents: number): string {
 
 function getThemeOverrides(theme: 'light' | 'dark'): Record<string, unknown> {
   const isDark = theme === 'dark';
+  const gold = isDark ? DARK_GOLD : LIGHT_GOLD;
   return {
-    'paneProperties.background': isDark ? '#141418' : '#FAF9F7',
+    'paneProperties.background': isDark ? DARK_BG : LIGHT_BG,
     'paneProperties.backgroundType': 'solid',
-    'paneProperties.vertGridProperties.color': isDark ? 'rgba(255,255,255,0.035)' : 'rgba(24,23,21,0.045)',
-    'paneProperties.horzGridProperties.color': isDark ? 'rgba(255,255,255,0.035)' : 'rgba(24,23,21,0.045)',
-    'scalesProperties.textColor': isDark ? '#98968F' : '#57534E',
-    'scalesProperties.lineColor': isDark ? 'rgba(255,255,255,0.08)' : 'rgba(24,23,21,0.1)',
-    'mainSeriesProperties.candleStyle.upColor': '#10B981',
-    'mainSeriesProperties.candleStyle.downColor': '#E11D48',
-    'mainSeriesProperties.candleStyle.borderUpColor': '#10B981',
-    'mainSeriesProperties.candleStyle.borderDownColor': '#E11D48',
-    'mainSeriesProperties.candleStyle.wickUpColor': '#10B981',
-    'mainSeriesProperties.candleStyle.wickDownColor': '#E11D48',
+    'paneProperties.vertGridProperties.color': isDark
+      ? 'rgba(255,255,255,0.032)'
+      : 'rgba(24,23,21,0.045)',
+    'paneProperties.horzGridProperties.color': isDark
+      ? 'rgba(255,255,255,0.032)'
+      : 'rgba(24,23,21,0.045)',
+    'paneProperties.crossHairProperties.color': gold,
+    'paneProperties.crossHairProperties.width': 1,
+    'paneProperties.crossHairProperties.style': 2,
+    'paneProperties.crossHairProperties.labelBackgroundColor': gold,
+    'scalesProperties.backgroundColor': isDark ? DARK_BG : LIGHT_BG,
+    'scalesProperties.textColor': isDark ? '#8C8A83' : '#625F58',
+    'scalesProperties.lineColor': isDark ? '#23232A' : '#E5E3DC',
+    'mainSeriesProperties.candleStyle.upColor': BULL_COLOR,
+    'mainSeriesProperties.candleStyle.downColor': BEAR_COLOR,
+    'mainSeriesProperties.candleStyle.borderUpColor': BULL_COLOR,
+    'mainSeriesProperties.candleStyle.borderDownColor': BEAR_COLOR,
+    'mainSeriesProperties.candleStyle.wickUpColor': BULL_COLOR,
+    'mainSeriesProperties.candleStyle.wickDownColor': BEAR_COLOR,
+    'mainSeriesProperties.hollowCandleStyle.upColor': BULL_COLOR,
+    'mainSeriesProperties.hollowCandleStyle.downColor': BEAR_COLOR,
+    'mainSeriesProperties.hollowCandleStyle.borderUpColor': BULL_COLOR,
+    'mainSeriesProperties.hollowCandleStyle.borderDownColor': BEAR_COLOR,
+    'mainSeriesProperties.hollowCandleStyle.wickUpColor': BULL_COLOR,
+    'mainSeriesProperties.hollowCandleStyle.wickDownColor': BEAR_COLOR,
+    'mainSeriesProperties.haStyle.upColor': BULL_COLOR,
+    'mainSeriesProperties.haStyle.downColor': BEAR_COLOR,
+    'mainSeriesProperties.haStyle.borderUpColor': BULL_COLOR,
+    'mainSeriesProperties.haStyle.borderDownColor': BEAR_COLOR,
+    'mainSeriesProperties.haStyle.wickUpColor': BULL_COLOR,
+    'mainSeriesProperties.haStyle.wickDownColor': BEAR_COLOR,
+    'mainSeriesProperties.barStyle.upColor': BULL_COLOR,
+    'mainSeriesProperties.barStyle.downColor': BEAR_COLOR,
+    'mainSeriesProperties.lineStyle.color': gold,
+    'mainSeriesProperties.lineStyle.linewidth': 2,
+    'mainSeriesProperties.areaStyle.color1': isDark
+      ? 'rgba(194,167,115,0.22)'
+      : 'rgba(154,128,80,0.18)',
+    'mainSeriesProperties.areaStyle.color2': isDark
+      ? 'rgba(194,167,115,0.01)'
+      : 'rgba(154,128,80,0.01)',
+    'mainSeriesProperties.areaStyle.linecolor': gold,
+    'mainSeriesProperties.areaStyle.linewidth': 2,
+    'mainSeriesProperties.baselineStyle.topLineColor': BULL_COLOR,
+    'mainSeriesProperties.baselineStyle.bottomLineColor': BEAR_COLOR,
   };
 }
 
@@ -196,7 +300,7 @@ function safeRemoveLine(line: { remove: () => void } | null | undefined) {
   try {
     line.remove();
   } catch {
-    /* ignore stale line removal error */
+    /* ignore stale line removal */
   }
 }
 
@@ -208,8 +312,8 @@ function applyPositionLineProps(
   onCloseRef: React.MutableRefObject<((positionId: string) => void) | undefined>
 ) {
   const isBuy = pos.side === 'BUY';
-  const color = isBuy ? '#10B981' : '#E11D48';
-  const panelBg = isDark ? '#141418' : '#FAF9F7';
+  const color = isBuy ? BULL_COLOR : BEAR_COLOR;
+  const panelBg = isDark ? DARK_BG : LIGHT_BG;
   const pnlText = formatPnlLabel(pos.profitCents);
 
   try {
@@ -230,7 +334,9 @@ function applyPositionLineProps(
     line.setCloseButtonBorderColor?.(color);
     line.setCloseButtonIconColor?.(color);
     line.setCloseTooltip?.(`Close #${pos.ticket} (${pos.side} ${pos.volume.toFixed(2)})`);
-    line.setTooltip?.(`#${pos.ticket} ${pos.side} ${pos.volume.toFixed(2)} @ ${pos.openPrice} (${pnlText})`);
+    line.setTooltip?.(
+      `#${pos.ticket} ${pos.side} ${pos.volume.toFixed(2)} @ ${pos.openPrice} (${pnlText})`
+    );
     if (bindCallback && onCloseRef.current && typeof line.onClose === 'function') {
       line.onClose(() => {
         onCloseRef.current?.(pos.id);
@@ -241,20 +347,25 @@ function applyPositionLineProps(
   }
 }
 
-function applySlLineProps(line: TVOrderLine, pos: ChartPosition, stopLoss: number, isDark: boolean) {
+function applySlLineProps(
+  line: TVOrderLine,
+  pos: ChartPosition,
+  stopLoss: number,
+  isDark: boolean
+) {
   try {
     line.setPrice?.(stopLoss);
     line.setText?.(`SL #${pos.ticket}`);
     line.setQuantity?.(pos.volume.toFixed(2));
-    line.setLineColor?.('#E11D48');
+    line.setLineColor?.(BEAR_COLOR);
     line.setLineWidth?.(1);
     line.setLineStyle?.(2);
     line.setExtendLeft?.(true);
-    line.setBodyBackgroundColor?.(isDark ? '#2A1219' : '#FFF1F2');
-    line.setBodyBorderColor?.('#E11D48');
-    line.setBodyTextColor?.('#E11D48');
-    line.setQuantityBackgroundColor?.('#E11D48');
-    line.setQuantityBorderColor?.('#E11D48');
+    line.setBodyBackgroundColor?.(isDark ? '#261317' : '#FFF1F2');
+    line.setBodyBorderColor?.(BEAR_COLOR);
+    line.setBodyTextColor?.(BEAR_COLOR);
+    line.setQuantityBackgroundColor?.(BEAR_COLOR);
+    line.setQuantityBorderColor?.(BEAR_COLOR);
     line.setQuantityTextColor?.('#FFFFFF');
     line.setCancellable?.(false);
     line.setEditable?.(false);
@@ -264,20 +375,25 @@ function applySlLineProps(line: TVOrderLine, pos: ChartPosition, stopLoss: numbe
   }
 }
 
-function applyTpLineProps(line: TVOrderLine, pos: ChartPosition, takeProfit: number, isDark: boolean) {
+function applyTpLineProps(
+  line: TVOrderLine,
+  pos: ChartPosition,
+  takeProfit: number,
+  isDark: boolean
+) {
   try {
     line.setPrice?.(takeProfit);
     line.setText?.(`TP #${pos.ticket}`);
     line.setQuantity?.(pos.volume.toFixed(2));
-    line.setLineColor?.('#10B981');
+    line.setLineColor?.(BULL_COLOR);
     line.setLineWidth?.(1);
     line.setLineStyle?.(2);
     line.setExtendLeft?.(true);
-    line.setBodyBackgroundColor?.(isDark ? '#0D261E' : '#ECFDF5');
-    line.setBodyBorderColor?.('#10B981');
-    line.setBodyTextColor?.('#10B981');
-    line.setQuantityBackgroundColor?.('#10B981');
-    line.setQuantityBorderColor?.('#10B981');
+    line.setBodyBackgroundColor?.(isDark ? '#0D231F' : '#ECFDF5');
+    line.setBodyBorderColor?.(BULL_COLOR);
+    line.setBodyTextColor?.(BULL_COLOR);
+    line.setQuantityBackgroundColor?.(BULL_COLOR);
+    line.setQuantityBorderColor?.(BULL_COLOR);
     line.setQuantityTextColor?.('#FFFFFF');
     line.setCancellable?.(false);
     line.setEditable?.(false);
@@ -295,8 +411,8 @@ function applyPendingOrderLineProps(
   onCancelRef: React.MutableRefObject<((orderId: string) => void) | undefined>
 ) {
   const isBuy = ord.side === 'BUY';
-  const color = isBuy ? '#10B981' : '#E11D48';
-  const panelBg = isDark ? '#141418' : '#FAF9F7';
+  const color = isBuy ? BULL_COLOR : BEAR_COLOR;
+  const panelBg = isDark ? DARK_BG : LIGHT_BG;
 
   try {
     line.setPrice?.(ord.price);
@@ -359,8 +475,11 @@ function areChartPropsEqual(prev: TradingViewChartProps, next: TradingViewChartP
   if (
     prev.symbol !== next.symbol ||
     prev.interval !== next.interval ||
+    prev.chartType !== next.chartType ||
     prev.theme !== next.theme ||
-    prev.accountType !== next.accountType
+    prev.accountType !== next.accountType ||
+    prev.isMobile !== next.isMobile ||
+    prev.isMulti !== next.isMulti
   ) {
     return false;
   }
@@ -370,12 +489,30 @@ function areChartPropsEqual(prev: TradingViewChartProps, next: TradingViewChartP
   );
 }
 
+function readCleanSymbol(chart: TVActiveChart): string {
+  try {
+    const ext = chart.symbolExt?.();
+    const raw = (ext && (ext.ticker || ext.symbol)) || chart.symbol() || '';
+    return raw.replace(/^GOLTREE:/i, '').toUpperCase();
+  } catch {
+    return '';
+  }
+}
+
 function TradingViewChartBase({
   symbol,
   interval = '15',
+  chartType = 1,
   theme,
   accountType = 'STANDARD',
+  isMobile,
+  isMulti = false,
   onSymbolChange,
+  onIntervalChange,
+  onChartTypeChange,
+  onUndoRedoChange,
+  onPointerActivate,
+  onReady,
   positions = [],
   pendingOrders = [],
   onClosePosition,
@@ -394,17 +531,34 @@ function TradingViewChartBase({
   const drawGenRef = useRef(0);
   const lastFullContextRef = useRef<string>('');
 
+  const [isLoading, setIsLoading] = useState(true);
   const [chartReadyTick, setChartReadyTick] = useState(0);
 
   const symbolRef = useRef(symbol);
   symbolRef.current = symbol;
-  const intervalRef = useRef(interval);
-  intervalRef.current = interval;
+  const intervalRef = useRef(normalizeResolution(interval));
+  intervalRef.current = normalizeResolution(interval);
+  const chartTypeRef = useRef(chartType);
+  chartTypeRef.current = chartType;
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const isMobileRef = useRef(isMobile);
+  isMobileRef.current = isMobile;
+  const isMultiRef = useRef(isMulti);
+  isMultiRef.current = isMulti;
 
   const onSymbolChangeRef = useRef(onSymbolChange);
   onSymbolChangeRef.current = onSymbolChange;
+  const onIntervalChangeRef = useRef(onIntervalChange);
+  onIntervalChangeRef.current = onIntervalChange;
+  const onChartTypeChangeRef = useRef(onChartTypeChange);
+  onChartTypeChangeRef.current = onChartTypeChange;
+  const onUndoRedoChangeRef = useRef(onUndoRedoChange);
+  onUndoRedoChangeRef.current = onUndoRedoChange;
+  const onPointerActivateRef = useRef(onPointerActivate);
+  onPointerActivateRef.current = onPointerActivate;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
   const onClosePositionRef = useRef(onClosePosition);
   onClosePositionRef.current = onClosePosition;
   const onCancelOrderRef = useRef(onCancelOrder);
@@ -426,6 +580,7 @@ function TradingViewChartBase({
   useEffect(() => {
     unmountedRef.current = false;
     let disposed = false;
+    setIsLoading(true);
 
     const lastBarsCache = new Map<string, TVBar>();
     const subscribers = new Map<
@@ -457,7 +612,7 @@ function TradingViewChartBase({
         setTimeout(
           () =>
             cb({
-              supported_resolutions: ['1', '5', '15', '60', '240', '1D'],
+              supported_resolutions: SUPPORTED_RESOLUTIONS,
               exchanges: [{ value: 'GOLTREE', name: 'Goltree', desc: 'Goltree Live Feed' }],
               symbols_types: [
                 { name: 'All', value: '' },
@@ -521,8 +676,8 @@ function TradingViewChartBase({
             pricescale: Math.pow(10, digits),
             has_intraday: true,
             has_daily: true,
-            has_weekly_and_monthly: false,
-            supported_resolutions: ['1', '5', '15', '60', '240', '1D'],
+            has_weekly_and_monthly: true,
+            supported_resolutions: SUPPORTED_RESOLUTIONS,
             volume_precision: 2,
             data_status: 'streaming',
           });
@@ -539,11 +694,16 @@ function TradingViewChartBase({
         onError: (reason: string) => void
       ) => {
         try {
-          const sym = (symbolInfo.ticker || symbolInfo.name).replace(/^GOLTREE:/i, '').toUpperCase();
-          const tf = RES_TO_TF[resolution] || '15m';
+          if (disposed) return;
+          const normRes = normalizeResolution(resolution);
+          const sym = (symbolInfo.ticker || symbolInfo.name)
+            .replace(/^GOLTREE:/i, '')
+            .toUpperCase();
+          const tf = RES_TO_TF[normRes] || '15m';
           const res = await fetch(
             `/api/market/candles?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(tf)}`
           );
+          if (disposed) return;
           if (!res.ok) {
             onHistory([], { noData: true });
             return;
@@ -556,7 +716,9 @@ function TradingViewChartBase({
                 Number.isFinite(c.open) &&
                 Number.isFinite(c.high) &&
                 Number.isFinite(c.low) &&
-                Number.isFinite(c.close)
+                Number.isFinite(c.close) &&
+                c.open > 0 &&
+                c.close > 0
             )
             .sort((a, b) => a.time - b.time);
 
@@ -569,10 +731,10 @@ function TradingViewChartBase({
             return;
           }
 
-          // Deduplicate strictly monotonic bar timestamps
+          // Strictly monotonic ascending bars
           const bars: TVBar[] = [];
           for (const c of filtered) {
-            const timeMs = c.time * 1000;
+            const timeMs = Math.floor(c.time) * 1000;
             const prev = bars[bars.length - 1];
             const bar: TVBar = {
               time: timeMs,
@@ -584,13 +746,18 @@ function TradingViewChartBase({
             };
             if (prev && prev.time === timeMs) {
               bars[bars.length - 1] = bar;
-            } else {
+            } else if (!prev || timeMs > prev.time) {
               bars.push(bar);
             }
           }
 
+          if (!bars.length) {
+            onHistory([], { noData: true });
+            return;
+          }
+
           const latest = bars[bars.length - 1];
-          const cacheKey = `${sym}::${resolution}`;
+          const cacheKey = `${sym}::${normRes}`;
           const prevCached = lastBarsCache.get(cacheKey);
           if (!prevCached || latest.time >= prevCached.time) {
             lastBarsCache.set(cacheKey, { ...latest });
@@ -598,7 +765,7 @@ function TradingViewChartBase({
 
           // Seed any active subscriber for this symbol/resolution
           for (const sub of subscribers.values()) {
-            if (sub.symbol === sym && sub.resolution === resolution) {
+            if (sub.symbol === sym && sub.resolution === normRes) {
               if (!sub.lastBar || latest.time >= sub.lastBar.time) {
                 sub.lastBar = { ...latest };
               }
@@ -607,7 +774,9 @@ function TradingViewChartBase({
 
           onHistory(bars, { noData: false });
         } catch (err) {
-          onError(err instanceof Error ? err.message : 'Failed to load candles');
+          if (!disposed) {
+            onError(err instanceof Error ? err.message : 'Failed to load candles');
+          }
         }
       },
 
@@ -617,18 +786,23 @@ function TradingViewChartBase({
         onRealtime: (bar: TVBar) => void,
         subscriberUID: string
       ) => {
-        const sym = (symbolInfo.ticker || symbolInfo.name).replace(/^GOLTREE:/i, '').toUpperCase();
-        const cacheKey = `${sym}::${resolution}`;
+        const normRes = normalizeResolution(resolution);
+        const sym = (symbolInfo.ticker || symbolInfo.name)
+          .replace(/^GOLTREE:/i, '')
+          .toUpperCase();
+        const cacheKey = `${sym}::${normRes}`;
         const seeded = lastBarsCache.get(cacheKey);
         subscribers.set(subscriberUID, {
           symbol: sym,
-          resolution,
+          resolution: normRes,
           lastBar: seeded ? { ...seeded } : null,
           callback: onRealtime,
         });
 
         if (!sse) {
-          sse = new EventSource(`/api/market/stream?accountType=${encodeURIComponent(accountType)}`);
+          sse = new EventSource(
+            `/api/market/stream?accountType=${encodeURIComponent(accountType)}`
+          );
           sse.onmessage = (ev) => {
             if (disposed) return;
             try {
@@ -667,7 +841,6 @@ function TradingViewChartBase({
                 const barTime = Math.max(rawBucketMs, sub.lastBar.time);
 
                 if (barTime > sub.lastBar.time) {
-                  // Seamless candle open from previous close on contiguous bar rollover
                   const contiguous = barTime - sub.lastBar.time <= resSec * 1000;
                   const open = contiguous ? sub.lastBar.close : price;
                   const nextBar: TVBar = {
@@ -684,7 +857,6 @@ function TradingViewChartBase({
                 } else {
                   const nextHigh = Math.max(sub.lastBar.high, price);
                   const nextLow = Math.min(sub.lastBar.low, price);
-                  // Skip redundant repaints if OHLC did not change
                   if (
                     price === sub.lastBar.close &&
                     nextHigh === sub.lastBar.high &&
@@ -724,7 +896,43 @@ function TradingViewChartBase({
     loadChartingLibrary()
       .then(() => {
         if (disposed || !containerRef.current || !window.TradingView?.widget) return;
+
         const initTheme = themeRef.current;
+        const phone =
+          typeof isMobileRef.current === 'boolean'
+            ? isMobileRef.current
+            : typeof window !== 'undefined' && window.innerWidth < 768;
+
+        const enabledFeatures: string[] = [
+          'study_templates',
+          'timeframes_toolbar',
+          'display_market_status',
+          'countdown',
+          'items_favoriting',
+          'side_toolbar_in_fullscreen_mode',
+          'volume_force_overlay',
+        ];
+        if (phone || isMultiRef.current) {
+          enabledFeatures.push('hide_left_toolbar_by_default');
+        }
+
+        // Disable TradingView's duplicate header completely — our single 40px top toolbar drives everything
+        const disabledFeatures: string[] = [
+          'header_widget',
+          'use_localstorage_for_settings',
+          'popup_hints',
+          'header_saveload',
+          'header_symbol_search',
+          'header_compare',
+          'header_fullscreen_button',
+          'header_screenshot',
+          'header_undo_redo',
+          'header_settings',
+        ];
+        if (phone) {
+          disabledFeatures.push('left_toolbar');
+        }
+
         const w = new window.TradingView.widget({
           symbol: symbolRef.current,
           interval: intervalRef.current,
@@ -732,33 +940,207 @@ function TradingViewChartBase({
           datafeed,
           library_path: '/charting_library/',
           locale: 'en',
+          timezone: 'Etc/UTC',
           autosize: true,
+          fullscreen: false,
           theme: initTheme === 'dark' ? 'dark' : 'light',
-          disabled_features: ['use_localstorage_for_settings', 'header_saveload'],
+          // Omit toolbar_bg intentionally so changeTheme() updates every surface seamlessly
+          loading_screen: {
+            backgroundColor: initTheme === 'dark' ? DARK_BG : LIGHT_BG,
+            foregroundColor: DARK_GOLD,
+          },
+          disabled_features: disabledFeatures,
+          enabled_features: enabledFeatures,
+          time_frames: [
+            { text: '1d', resolution: '5', description: '1 Day' },
+            { text: '5d', resolution: '15', description: '5 Days' },
+            { text: '1m', resolution: '60', description: '1 Month' },
+            { text: '3m', resolution: '240', description: '3 Months' },
+            { text: '6m', resolution: '1D', description: '6 Months' },
+            { text: '1y', resolution: '1D', description: '1 Year' },
+            { text: 'all', resolution: '1W', description: 'All' },
+          ],
           overrides: getThemeOverrides(initTheme),
         });
         widgetRef.current = w;
+
+        const buildApi = (): TradingViewChartApi => ({
+          openIndicators: () => {
+            try {
+              w.activeChart().executeActionById?.('insertIndicator');
+            } catch {
+              /* ignore */
+            }
+          },
+          openSettings: () => {
+            try {
+              w.activeChart().executeActionById?.('chartProperties');
+            } catch {
+              /* ignore */
+            }
+          },
+          openCompare: () => {
+            try {
+              w.activeChart().executeActionById?.('compareOrAdd');
+            } catch {
+              /* ignore */
+            }
+          },
+          openSymbolSearch: () => {
+            try {
+              w.activeChart().executeActionById?.('symbolSearch');
+            } catch {
+              /* ignore */
+            }
+          },
+          undo: () => {
+            try {
+              w.activeChart().executeActionById?.('undo');
+            } catch {
+              /* ignore */
+            }
+          },
+          redo: () => {
+            try {
+              w.activeChart().executeActionById?.('redo');
+            } catch {
+              /* ignore */
+            }
+          },
+          resetView: () => {
+            try {
+              w.activeChart().executeActionById?.('chartReset');
+            } catch {
+              /* ignore */
+            }
+          },
+          setChartType: (type: number) => {
+            try {
+              void Promise.resolve(w.activeChart().setChartType?.(type)).catch(() => {});
+            } catch {
+              /* ignore */
+            }
+          },
+          getChartType: () => {
+            try {
+              return w.activeChart().chartType?.() ?? 1;
+            } catch {
+              return 1;
+            }
+          },
+          setResolution: (res: string) => {
+            try {
+              const target = normalizeResolution(res);
+              void Promise.resolve(w.activeChart().setResolution?.(target)).catch(() => {});
+            } catch {
+              /* ignore */
+            }
+          },
+          getResolution: () => {
+            try {
+              return normalizeResolution(w.activeChart().resolution?.() ?? intervalRef.current);
+            } catch {
+              return intervalRef.current;
+            }
+          },
+          takeScreenshot: async (symbolLabel?: string) => {
+            if (typeof w.takeClientScreenshot !== 'function') return false;
+            try {
+              const canvas = await w.takeClientScreenshot();
+              await new Promise<void>((resolve) => {
+                canvas.toBlob((blob) => {
+                  if (blob) {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    const safeSym = (symbolLabel || readCleanSymbol(w.activeChart()) || 'chart').replace(
+                      /\s+/g,
+                      '_'
+                    );
+                    const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+                    a.download = `goltree-${safeSym}-${ts}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                  }
+                  resolve();
+                }, 'image/png');
+              });
+              return true;
+            } catch {
+              return false;
+            }
+          },
+        });
+
         w.onChartReady(() => {
           if (disposed) return;
           chartReadyRef.current = true;
-          setChartReadyTick((n) => n + 1);
+          setIsLoading(false);
+
           try {
-            w.activeChart()
-              .onSymbolChanged()
-              .subscribe(null, () => {
-                if (disposed) return;
-                clearAllLines();
-                const s = w.activeChart().symbol().replace(/^GOLTREE:/i, '').toUpperCase();
-                onSymbolChangeRef.current?.(s);
-                setChartReadyTick((n) => n + 1);
+            const chart = w.activeChart();
+
+            // Re-apply theme overrides explicitly so every surface matches cleanly
+            void Promise.resolve(
+              w.changeTheme(themeRef.current === 'dark' ? 'dark' : 'light', { disableUndo: true })
+            ).catch(() => {});
+            w.applyOverrides?.(getThemeOverrides(themeRef.current));
+
+            // Apply initial chartType if non-default
+            if (chartTypeRef.current !== 1 && typeof chart.setChartType === 'function') {
+              void Promise.resolve(chart.setChartType(chartTypeRef.current)).catch(() => {});
+            }
+
+            chart.onSymbolChanged().subscribe(null, () => {
+              if (disposed) return;
+              clearAllLines();
+              const s = readCleanSymbol(chart);
+              if (s) onSymbolChangeRef.current?.(s);
+              setChartReadyTick((n) => n + 1);
+            });
+
+            chart.onIntervalChanged?.().subscribe(null, (res) => {
+              if (disposed) return;
+              const norm = normalizeResolution(res);
+              onIntervalChangeRef.current?.(norm);
+            });
+
+            chart.onChartTypeChanged?.().subscribe(null, (type) => {
+              if (disposed) return;
+              onChartTypeChangeRef.current?.(type);
+            });
+
+            w.subscribe?.('mouse_down', () => {
+              if (!disposed) onPointerActivateRef.current?.();
+            });
+
+            w.subscribe?.('undo_redo_state_changed', (rawState) => {
+              if (disposed) return;
+              const st = rawState as TVUndoRedoState | undefined;
+              onUndoRedoChangeRef.current?.({
+                enableUndo: Boolean(st?.enableUndo),
+                enableRedo: Boolean(st?.enableRedo),
               });
+            });
+
+            const initialUr = w.undoRedoState?.();
+            if (initialUr) {
+              onUndoRedoChangeRef.current?.({
+                enableUndo: Boolean(initialUr.enableUndo),
+                enableRedo: Boolean(initialUr.enableRedo),
+              });
+            }
           } catch {
-            /* ignore */
+            /* ignore optional subscriptions */
           }
+
+          onReadyRef.current?.(buildApi());
+          setChartReadyTick((n) => n + 1);
         });
       })
       .catch(() => {
-        /* ignore load rejection */
+        if (!disposed) setIsLoading(false);
       });
 
     return () => {
@@ -786,42 +1168,79 @@ function TradingViewChartBase({
     const w = widgetRef.current;
     if (!w || !chartReadyRef.current) return;
     try {
-      const current = w.activeChart().symbol().replace(/^GOLTREE:/i, '').toUpperCase();
+      const chart = w.activeChart();
+      const current = readCleanSymbol(chart);
       const target = symbol.toUpperCase();
       if (current !== target) {
         clearAllLines();
-        w.activeChart().setSymbol(target, () => {
+        void Promise.resolve(
+          chart.setSymbol(target, () => {
+            if (!unmountedRef.current) {
+              setChartReadyTick((n) => n + 1);
+            }
+          })
+        ).then(() => {
           if (!unmountedRef.current) {
             setChartReadyTick((n) => n + 1);
           }
-        });
+        }).catch(() => {});
       }
     } catch {
       /* ignore */
     }
   }, [symbol]);
 
-  // Sync interval if prop changes
+  // Sync interval live without destroying the widget
   useEffect(() => {
     const w = widgetRef.current;
     if (!w || !chartReadyRef.current) return;
     try {
       const chart = w.activeChart();
-      const currentRes = chart.resolution?.();
-      if (currentRes && currentRes !== interval && typeof chart.setResolution === 'function') {
-        chart.setResolution(interval);
+      const target = normalizeResolution(interval);
+      const currentRes = normalizeResolution(chart.resolution?.());
+      if (currentRes && currentRes !== target && typeof chart.setResolution === 'function') {
+        void Promise.resolve(chart.setResolution(target)).catch(() => {});
       }
     } catch {
       /* ignore */
     }
   }, [interval]);
 
-  // Sync Light/Dark theme live
+  // Sync chartType live without destroying the widget
   useEffect(() => {
     const w = widgetRef.current;
     if (!w || !chartReadyRef.current) return;
     try {
-      w.changeTheme(theme === 'dark' ? 'dark' : 'light');
+      const chart = w.activeChart();
+      const currentType = chart.chartType?.();
+      if (
+        typeof currentType === 'number' &&
+        currentType !== chartType &&
+        typeof chart.setChartType === 'function'
+      ) {
+        void Promise.resolve(chart.setChartType(chartType)).catch(() => {});
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [chartType]);
+
+  // Sync Light/Dark theme live without destroying the widget
+  useEffect(() => {
+    const w = widgetRef.current;
+    if (!w || !chartReadyRef.current) return;
+    try {
+      void Promise.resolve(
+        w.changeTheme(theme === 'dark' ? 'dark' : 'light', { disableUndo: true })
+      )
+        .then(() => {
+          if (!unmountedRef.current) {
+            w.applyOverrides?.(getThemeOverrides(theme));
+          }
+        })
+        .catch(() => {
+          w.applyOverrides?.(getThemeOverrides(theme));
+        });
       w.applyOverrides?.(getThemeOverrides(theme));
     } catch {
       /* ignore */
@@ -837,7 +1256,6 @@ function TradingViewChartBase({
     const isDark = theme === 'dark';
     const contextKey = `${targetSym}::${theme}::${chartReadyTick}`;
 
-    // Full reset only when symbol, theme, or chart readiness changed
     if (lastFullContextRef.current !== contextKey) {
       clearAllLines();
       lastFullContextRef.current = contextKey;
@@ -856,7 +1274,6 @@ function TradingViewChartBase({
     );
     const activeOrdIds = new Set(matchingPending.map((o) => o.id));
 
-    // 1. Synchronously prune removed lines (zero orphaned handles)
     for (const [id, line] of posLinesRef.current.entries()) {
       if (!activePosIds.has(id)) {
         safeRemoveLine(line);
@@ -887,19 +1304,16 @@ function TradingViewChartBase({
     let chart: TVActiveChart;
     try {
       chart = w.activeChart();
-      // Guard against creating lines while TradingView is mid-symbol transition
-      const chartSym = chart.symbol().replace(/^GOLTREE:/i, '').toUpperCase();
+      const chartSym = readCleanSymbol(chart);
       if (chartSym && chartSym !== targetSym) return;
     } catch {
       return;
     }
 
     const syncOverlays = async () => {
-      // 2. Open positions + attached SL/TP
       for (const pos of matchingPositions) {
         if (gen !== drawGenRef.current || unmountedRef.current || !chartReadyRef.current) return;
 
-        // Position entry line
         const existingPos = posLinesRef.current.get(pos.id);
         if (existingPos) {
           applyPositionLineProps(existingPos, pos, isDark, false, onClosePositionRef);
@@ -919,7 +1333,6 @@ function TradingViewChartBase({
           }
         }
 
-        // Stop Loss line
         if (pos.stopLoss !== null && pos.stopLoss > 0) {
           const existingSl = slLinesRef.current.get(pos.id);
           if (existingSl) {
@@ -941,7 +1354,6 @@ function TradingViewChartBase({
           }
         }
 
-        // Take Profit line
         if (pos.takeProfit !== null && pos.takeProfit > 0) {
           const existingTp = tpLinesRef.current.get(pos.id);
           if (existingTp) {
@@ -964,7 +1376,6 @@ function TradingViewChartBase({
         }
       }
 
-      // 3. Pending Limit / Stop orders
       for (const ord of matchingPending) {
         if (gen !== drawGenRef.current || unmountedRef.current || !chartReadyRef.current) return;
 
@@ -992,7 +1403,20 @@ function TradingViewChartBase({
     void syncOverlays();
   }, [symbol, positions, pendingOrders, theme, chartReadyTick]);
 
-  return <div ref={containerRef} className="w-full h-full min-h-0" />;
+  return (
+    <div className="relative w-full h-full min-h-0 min-w-0 overflow-hidden bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+      <div ref={containerRef} className="absolute inset-0" />
+      {isLoading && (
+        <div
+          aria-live="polite"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#FAF9F7] dark:bg-[#0C0C0E] text-[#625F58] dark:text-[#8C8A83] pointer-events-none"
+        >
+          <span className="w-6 h-6 rounded-full border-2 border-[#E5E3DC] dark:border-[#23232A] border-t-[#9A8050] dark:border-t-[#C2A773] animate-spin" />
+          <span className="text-[11px] font-medium tracking-wide">Loading {symbol}…</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export const TradingViewChart = React.memo(TradingViewChartBase, areChartPropsEqual);

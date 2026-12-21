@@ -29,10 +29,12 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Radio,
   Send,
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Sun,
   Ticket,
@@ -111,7 +113,7 @@ export function GoltreeLogo({ compact = false }: { compact?: boolean }) {
       />
       {!compact && (
         <span className="text-[19px] font-bold tracking-tight leading-none">
-          <span className="text-stone-900 dark:text-[#F1F0EC]">Gol</span>
+          <span className="text-stone-900 dark:text-[#F2F1EE]">Gol</span>
           <span className="text-[#C2A773]">tree</span>
         </span>
       )}
@@ -122,7 +124,7 @@ export function GoltreeLogo({ compact = false }: { compact?: boolean }) {
 export function PAShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
 
   const [urls, setUrls] = useState(() => getAppUrls(''));
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -246,6 +248,9 @@ export function PAShell({ children }: { children: React.ReactNode }) {
 
   const unreadCount = notifications.filter((n) => !n.readAt).length;
   const totalBalanceCents = walletCents + accountsEquityCents;
+  const landingBase = urls.isMultiSubdomain ? 'https://goltree.com' : '';
+  const downloadUrl = `${landingBase}/download`;
+  const statusUrl = `${landingBase}/status`;
 
   const openAccessibilityPanel = () => {
     setMobileMenuOpen(false);
@@ -546,6 +551,58 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             <Globe className="w-3.5 h-3.5 text-stone-500 dark:text-[#98968F]" />
             <span>Accessibility &amp; Language</span>
           </button>
+          <SmartLink
+            href={downloadUrl}
+            onClick={() => setPopover(null)}
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-stone-800 dark:text-[#ECEAE4] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] transition-colors ${FOCUS_RING}`}
+          >
+            <span className="flex items-center gap-2">
+              <Smartphone className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
+              <span>Mobile App (iOS &amp; Android)</span>
+            </span>
+            <ArrowRight className="w-3 h-3 text-stone-400 dark:text-[#98968F]" />
+          </SmartLink>
+          <SmartLink
+            href={statusUrl}
+            onClick={() => setPopover(null)}
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-stone-800 dark:text-[#ECEAE4] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] transition-colors ${FOCUS_RING}`}
+          >
+            <span className="flex items-center gap-2">
+              <Radio className="w-3.5 h-3.5 text-[#067663] dark:text-[#089981]" />
+              <span>System Status</span>
+            </span>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#089981] shrink-0" aria-hidden="true" />
+          </SmartLink>
+          <div className="px-3 py-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-medium text-stone-500 dark:text-[#98968F]">Theme</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-[#7B7973]">
+                {resolvedTheme}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-stone-200/75 dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.075]">
+              {(
+                [
+                  { id: 'light', label: 'Light' },
+                  { id: 'dark', label: 'Dark' },
+                  { id: 'system', label: 'Auto' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTheme(opt.id)}
+                  className={`py-1 rounded-lg text-[11px] font-semibold transition-colors ${FOCUS_RING} ${
+                    theme === opt.id
+                      ? 'bg-[#FAF9F7] dark:bg-[#1C1C22] text-stone-900 dark:text-[#F2F1EE] shadow-sm'
+                      : 'text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F2F1EE]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           {user.role === 'ADMIN' && (
             <SmartLink
               href={urls.admin}
@@ -561,11 +618,11 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        <div className="pt-1.5 border-t border-stone-200/80 dark:border-white/[0.08]">
+        <div className="pt-1.5 border-t border-stone-200/80 dark:border-white/[0.075]">
           <button
             type="button"
             onClick={handleSignOut}
-            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-[#B8545C] dark:text-[#D98289] hover:bg-[#C9626A]/12 font-semibold transition-colors ${FOCUS_RING}`}
+            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-[#C82836] dark:text-[#F23645] hover:bg-[#F23645]/10 font-semibold transition-colors ${FOCUS_RING}`}
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign out</span>
@@ -912,15 +969,44 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        {/* Bottom Accessibility & Settings Footer */}
-        <div className="p-2.5 border-t border-stone-200/80 dark:border-white/[0.065] space-y-1">
+        {/* Bottom App, Status, Accessibility & Settings Footer */}
+        <div className="p-2.5 border-t border-stone-200/80 dark:border-white/[0.075] space-y-1">
+          <SmartLink
+            href={downloadUrl}
+            onClick={() => setMobileMenuOpen(false)}
+            title="Mobile App (iOS & Android)"
+            className={`flex items-center ${
+              compact ? 'justify-center px-2' : 'justify-between px-3'
+            } py-2 rounded-xl text-stone-700 dark:text-[#ECEAE4] hover:text-stone-950 dark:hover:text-[#F2F1EE] bg-[#9A8050]/[0.08] hover:bg-[#9A8050]/[0.14] border border-[#C2A773]/25 text-xs font-semibold transition-colors ${FOCUS_RING}`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Smartphone className="w-4 h-4 shrink-0 text-[#9A8050] dark:text-[#C2A773]" />
+              {!compact && <span className="truncate">Mobile App (iOS &amp; Android)</span>}
+            </span>
+          </SmartLink>
+          <SmartLink
+            href={statusUrl}
+            onClick={() => setMobileMenuOpen(false)}
+            title="System Status"
+            className={`flex items-center ${
+              compact ? 'justify-center px-2' : 'justify-between px-3'
+            } py-2 rounded-xl text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F2F1EE] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] text-xs font-medium transition-colors ${FOCUS_RING}`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Radio className="w-4 h-4 shrink-0 text-[#067663] dark:text-[#089981]" />
+              {!compact && <span className="truncate">System Status</span>}
+            </span>
+            {!compact && (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#089981] shrink-0" aria-hidden="true" />
+            )}
+          </SmartLink>
           <button
             type="button"
             onClick={openAccessibilityPanel}
             title="Accessibility & Language (Alt + A)"
             className={`w-full flex items-center ${
               compact ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F1F0EC] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] text-xs font-medium transition-colors ${FOCUS_RING}`}
+            } py-2 rounded-xl text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F2F1EE] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] text-xs font-medium transition-colors ${FOCUS_RING}`}
           >
             <Globe className="w-4 h-4 shrink-0 text-[#9A8050] dark:text-[#C2A773]" />
             {!compact && <span className="truncate">Accessibility &amp; Language</span>}
@@ -930,7 +1016,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             title={compact ? 'Settings' : undefined}
             className={`flex items-center ${
               compact ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] text-xs font-medium transition-colors ${FOCUS_RING}`}
+            } py-2 rounded-xl text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F2F1EE] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] text-xs font-medium transition-colors ${FOCUS_RING}`}
           >
             <Settings className="w-4 h-4 shrink-0" />
             {!compact && <span>Settings</span>}
@@ -944,7 +1030,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex bg-[#F2F1EE] dark:bg-[#0C0C0E] text-stone-900 dark:text-[#F1F0EC]">
       {/* Desktop Left Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-stone-200/80 dark:border-white/[0.07] sticky top-0 h-screen transition-all duration-200 ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-stone-300/70 dark:border-white/[0.075] sticky top-0 h-screen transition-all duration-200 ${
           collapsed ? 'w-[68px]' : 'w-[232px]'
         }`}
       >
@@ -1021,7 +1107,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         {/* Goltree Top Bar */}
         <header
           ref={headerRef}
-          className="sticky top-0 z-30 h-14 bg-[#FAF9F7]/92 dark:bg-[#0C0C0E]/92 backdrop-blur-md border-b border-stone-300/70 dark:border-white/[0.065] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3"
+          className="sticky top-0 z-30 h-14 bg-[#FAF9F7]/92 dark:bg-[#0C0C0E]/92 backdrop-blur-md border-b border-stone-300/70 dark:border-white/[0.075] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3"
         >
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -1113,8 +1199,9 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleTheme}
+              title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               className={`h-9 w-9 rounded-full bg-stone-200/75 dark:bg-[#141418] border border-stone-300/75 dark:border-white/[0.08] flex items-center justify-center text-stone-700 dark:text-[#D5D2CA] hover:border-[#C2A773]/60 transition-colors ${FOCUS_RING}`}
-              aria-label="Toggle theme"
+              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -1213,22 +1300,22 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 <ArrowRight className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773] shrink-0" />
               </SmartLink>
 
-              <Link
-                href="/pa/settings/terminals"
+              <SmartLink
+                href={downloadUrl}
                 onClick={() => setPlatformModalOpen(false)}
-                className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-stone-100/60 dark:bg-[#16161C] border border-stone-300/70 dark:border-white/[0.08] hover:border-stone-400 dark:hover:border-white/20 transition-colors ${FOCUS_RING}`}
+                className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-stone-100/60 dark:bg-[#16161C] border border-stone-300/70 dark:border-white/[0.075] hover:border-[#C2A773]/50 transition-colors ${FOCUS_RING}`}
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <Monitor className="w-4 h-4 text-stone-500 dark:text-[#98968F]" />
-                    <span className="font-semibold text-sm">Goltree Android app</span>
+                    <Smartphone className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
+                    <span className="font-semibold text-sm">Mobile App (iOS &amp; Android)</span>
                   </div>
                   <p className="text-xs text-stone-500 dark:text-[#98968F] mt-1.5">
-                    Install the app on Android — same login, same account.
+                    Install Goltree on iOS or Android — same login, same account.
                   </p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-stone-400 dark:text-[#98968F] shrink-0" />
-              </Link>
+              </SmartLink>
 
               <SmartLink
                 href={urls.terminal}
