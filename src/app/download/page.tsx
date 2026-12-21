@@ -24,8 +24,8 @@ import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
 import { getAppUrls } from '@/lib/urls';
 
-const APK_RELATIVE_PATH = '/downloads/Goltree-v1.0.0.apk';
-const APK_CANONICAL_URL = 'https://goltree.com/downloads/Goltree-v1.0.0.apk';
+const APK_RELATIVE_PATH = '/downloads/Goltree-v2.0.0.apk';
+const APK_CANONICAL_URL = 'https://goltree.com/downloads/Goltree-v2.0.0.apk';
 const APK_SHA256 =
   '1F:04:24:7D:36:D1:E7:C1:0D:77:BF:16:A0:A7:99:67:9D:DA:8E:88:75:BD:03:32:7C:21:BD:15:C1:0B:40:39';
 const IOS_CI_URL = 'https://github.com/myfundeddesk/apextrade/actions/runs/50733300285';
@@ -159,7 +159,7 @@ export default function DownloadPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
           <div className="max-w-3xl space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="amber">Release v1.0.0</Badge>
+              <Badge tone="amber">Release v2.0.0</Badge>
               <Badge tone="green">SHA-256 Verified</Badge>
               <Badge tone="neutral">com.goltree.app</Badge>
             </div>
@@ -175,11 +175,11 @@ export default function DownloadPage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
                 href={APK_RELATIVE_PATH}
-                download="Goltree-v1.0.0.apk"
+                download="Goltree-v2.0.0.apk"
                 className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full goltree-gold-btn font-semibold text-sm transition-colors"
               >
                 <AndroidIcon className="w-5 h-5" />
-                <span>Download Android APK (1.5 MB)</span>
+                <span>Download Android APK (1.53 MB)</span>
               </a>
               <a
                 href="#ios"
@@ -210,7 +210,7 @@ export default function DownloadPage() {
                         Goltree for Android
                       </h2>
                       <p className="text-xs sm:text-sm text-stone-500 dark:text-[#98968F]">
-                        Signed release APK · Android 8.0+ · Version 1.0.0 (Build 1)
+                        Signed release APK · Android 7.0+ · Version 2.0.0 (Build 2)
                       </p>
                     </div>
                   </div>
@@ -220,11 +220,11 @@ export default function DownloadPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-stone-100/80 dark:bg-[#191920] border border-stone-200/80 dark:border-white/[0.06]">
                     <div className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Package</div>
-                    <div className="font-mono font-bold mt-0.5 truncate">Goltree-v1.0.0.apk</div>
+                    <div className="font-mono font-bold mt-0.5 truncate">Goltree-v2.0.0.apk</div>
                   </div>
                   <div className="p-3 rounded-xl bg-stone-100/80 dark:bg-[#191920] border border-stone-200/80 dark:border-white/[0.06]">
                     <div className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">File Size</div>
-                    <div className="font-mono font-bold mt-0.5">1.5 MB</div>
+                    <div className="font-mono font-bold mt-0.5">1.53 MB</div>
                   </div>
                   <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-stone-100/80 dark:bg-[#191920] border border-stone-200/80 dark:border-white/[0.06]">
                     <div className="text-[10.5px] text-stone-500 dark:text-[#8E8C84]">Bundle ID</div>
@@ -289,11 +289,11 @@ export default function DownloadPage() {
             <div className="px-6 sm:px-8 py-5 border-t border-stone-200/80 dark:border-white/[0.06] bg-stone-100/60 dark:bg-[#111115] flex flex-wrap items-center justify-between gap-3">
               <a
                 href={APK_RELATIVE_PATH}
-                download="Goltree-v1.0.0.apk"
+                download="Goltree-v2.0.0.apk"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full goltree-gold-btn font-semibold text-sm"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Goltree-v1.0.0.apk</span>
+                <span>Download Goltree-v2.0.0.apk</span>
               </a>
               <button
                 type="button"
@@ -312,7 +312,7 @@ export default function DownloadPage() {
               <Badge tone="amber">Scan with Phone</Badge>
               <h3 className="text-lg font-bold tracking-tight">Instant QR Download</h3>
               <p className="text-xs text-stone-500 dark:text-[#98968F] max-w-[26ch] mx-auto">
-                Point your Android camera here to download <span className="font-mono">Goltree-v1.0.0.apk</span> directly.
+                Point your Android camera here to download <span className="font-mono">Goltree-v2.0.0.apk</span> directly.
               </p>
             </div>
 
@@ -320,7 +320,7 @@ export default function DownloadPage() {
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
-                  alt="QR code linking to https://goltree.com/downloads/Goltree-v1.0.0.apk"
+                  alt="QR code linking to https://goltree.com/downloads/Goltree-v2.0.0.apk"
                   width={220}
                   height={220}
                   className="w-52 h-52 sm:w-56 sm:h-56 rounded-xl block"
@@ -352,7 +352,7 @@ export default function DownloadPage() {
                       Goltree for iOS (iPhone &amp; iPad)
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-500 dark:text-[#98968F]">
-                      Native .ipa build pipeline via GitHub Actions macOS · Version 1.0.0 (Build 1)
+                      Native .ipa build pipeline via GitHub Actions macOS · Version 2.0.0 (Build 2)
                     </p>
                   </div>
                 </div>
@@ -447,7 +447,7 @@ export default function DownloadPage() {
         {/* Mobile Feature Parity Grid */}
         <section className="space-y-6">
           <div className="space-y-2">
-            <Badge tone="neutral">Included in v1.0.0</Badge>
+            <Badge tone="neutral">Included in v2.0.0</Badge>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Built for fast execution on mobile.
             </h2>

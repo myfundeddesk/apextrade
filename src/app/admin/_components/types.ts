@@ -1,20 +1,40 @@
 export type AdminSection =
   | 'overview'
+  | 'daily-report'
+  | 'range-report'
+  | 'live-activity'
   | 'analytics'
   | 'users'
-  | 'trading'
-  | 'terminal_controls'
-  | 'treasury'
   | 'kyc'
+  | 'referrals'
+  | 'staff'
+  | 'accounts'
+  | 'positions'
   | 'instruments'
-  | 'partners'
-  | 'support'
+  | 'rules'
+  | 'transactions'
+  | 'treasury'
+  | 'promos'
+  | 'tickets'
   | 'comms'
-  | 'offers'
-  | 'website'
-  | 'accessibility'
+  | 'newsletter'
+  | 'email-templates'
+  | 'cms'
+  | 'a11y'
+  | 'mobile'
+  | 'exports'
   | 'audit'
-  | 'system';
+  | 'system'
+  | 'health';
+
+export interface AdminStaffMe {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  status?: string;
+}
 
 export interface AdminUserAccount {
   id: string;
@@ -311,6 +331,8 @@ export interface AdminAccountRow {
   leverage: number;
   balanceCents: number;
   status: string;
+  nickname?: string | null;
+  createdAt?: string;
   user: { id: string; email: string; firstName: string; lastName: string };
 }
 

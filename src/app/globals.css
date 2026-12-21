@@ -326,3 +326,12 @@ html.a11y-invert picture {
 html.a11y-warm {
   filter: sepia(26%) saturate(96%) contrast(1.03);
 }
+
+/* Native Android / iOS WebView app container overrides (uses native matte obsidian-gold tab bar) */
+html.goltree-native-app .pa-mobile-nav {
+  display: none !important;
+}
+
+html.goltree-native-app .a11y-fab {
+  --a11y-bottom-mobile: 18px;
+}

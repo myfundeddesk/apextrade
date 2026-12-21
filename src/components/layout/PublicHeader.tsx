@@ -33,10 +33,38 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
+function SmartLink({
+  href,
+  className,
+  onClick,
+  'aria-label': ariaLabel,
+  children,
+}: {
+  href: string;
+  className?: string;
+  onClick?: () => void;
+  'aria-label'?: string;
+  children: React.ReactNode;
+}) {
+  if (/^https?:\/\//i.test(href)) {
+    return (
+      <a href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
+      {children}
+    </Link>
+  );
+}
+
 export function PublicHeader() {
   const pathname = usePathname();
   const { theme, resolvedTheme, setTheme, toggleTheme } = useTheme();
   const [urls, setUrls] = useState(() => getAppUrls(''));
+  const [signedIn, setSignedIn] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [btcPrice, setBtcPrice] = useState<number | null>(null);
@@ -45,6 +73,28 @@ export function PublicHeader() {
   useEffect(() => {
     setUrls(getAppUrls(window.location.host));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { id?: string } | null } | null) => {
+        if (active && data?.user) {
+          setSignedIn(true);
+        }
+      })
+      .catch(() => {
+        /* ignore when guest or offline */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const dashboardUrl = urls.isMultiSubdomain
+    ? 'https://dash.goltree.com/pa/trading/accounts'
+    : '/pa/trading/accounts';
+  const terminalUrl = urls.isMultiSubdomain ? 'https://tv.goltree.com/' : '/webtrading';
 
   useEffect(() => {
     setMobileOpen(false);
@@ -118,7 +168,7 @@ export function PublicHeader() {
           }`}
         >
           {/* Left: Brand */}
-          <Link
+          <SmartLink
             href={urls.landing}
             aria-label="Goltree home"
             className="flex items-center gap-2 font-bold tracking-[-0.02em] text-sm sm:text-[15px] shrink-0 pl-0.5"
@@ -131,7 +181,7 @@ export function PublicHeader() {
             <span className="hidden min-[330px]:inline text-stone-900 dark:text-[#F4F3EF]">
               Gol<span className="text-[#947A49] dark:text-[#C2A773]">tree</span>
             </span>
-          </Link>
+          </SmartLink>
 
           {/* Center: Crisp Floating Pill Links (Desktop) */}
           <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5">
@@ -157,7 +207,7 @@ export function PublicHeader() {
           {/* Right: Live Quote Pill + Theme Toggle + Auth Actions + Mobile Trigger */}
           <div className="flex items-center gap-1.5 shrink-0">
             {btcPrice !== null && (
-              <Link
+              <SmartLink
                 href={urls.terminalWith({ symbol: 'BTCUSD' })}
                 className="hidden xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-stone-200/70 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.08] text-[11px] font-mono tabular-nums hover:border-[#9E8453]/50 transition-colors"
               >
@@ -166,11 +216,11 @@ export function PublicHeader() {
                 <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
                   ${btcPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </span>
-              </Link>
+              </SmartLink>
             )}
 
             {xauPrice !== null && (
-              <Link
+              <SmartLink
                 href={urls.terminalWith({ symbol: 'XAUUSD' })}
                 className="hidden 2xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-stone-200/70 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.08] text-[11px] font-mono tabular-nums hover:border-[#9E8453]/50 transition-colors"
               >
@@ -179,7 +229,7 @@ export function PublicHeader() {
                 <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
                   ${xauPrice.toFixed(2)}
                 </span>
-              </Link>
+              </SmartLink>
             )}
 
             <button
@@ -191,22 +241,45 @@ export function PublicHeader() {
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            <Link
-              href={urls.login}
-              className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-stone-700 dark:text-[#D5D2CA] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap"
-            >
-              Log in
-            </Link>
+            {signedIn ? (
+              <>
+                <SmartLink
+                  href={dashboardUrl}
+                  className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-stone-700 dark:text-[#D5D2CA] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap"
+                >
+                  Dashboard
+                </SmartLink>
 
-            <Link href={urls.register} className="shrink-0">
-              <Button
-                variant="gold"
-                size="sm"
-                className="rounded-full min-h-[36px] h-9 px-3.5 sm:px-4 text-xs whitespace-nowrap"
-              >
-                Open Account
-              </Button>
-            </Link>
+                <SmartLink href={terminalUrl} className="shrink-0">
+                  <Button
+                    variant="gold"
+                    size="sm"
+                    className="rounded-full min-h-[36px] h-9 px-3.5 sm:px-4 text-xs whitespace-nowrap"
+                  >
+                    Open Terminal
+                  </Button>
+                </SmartLink>
+              </>
+            ) : (
+              <>
+                <SmartLink
+                  href={urls.login}
+                  className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-stone-700 dark:text-[#D5D2CA] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap"
+                >
+                  Log in
+                </SmartLink>
+
+                <SmartLink href={urls.register} className="shrink-0">
+                  <Button
+                    variant="gold"
+                    size="sm"
+                    className="rounded-full min-h-[36px] h-9 px-3.5 sm:px-4 text-xs whitespace-nowrap"
+                  >
+                    Open Account
+                  </Button>
+                </SmartLink>
+              </>
+            )}
 
             <button
               type="button"
@@ -238,7 +311,7 @@ export function PublicHeader() {
           <div className="relative z-10 w-80 max-w-[88vw] h-full bg-[#FAF9F7] dark:bg-[#111115] border-l border-stone-300/75 dark:border-white/[0.08] flex flex-col shadow-2xl">
             {/* Sheet Top */}
             <div className="flex items-center justify-between px-4 h-16 border-b border-stone-200/90 dark:border-white/[0.07]">
-              <Link
+              <SmartLink
                 href={urls.landing}
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2 font-bold text-sm"
@@ -251,7 +324,7 @@ export function PublicHeader() {
                 <span className="text-stone-900 dark:text-[#F4F3EF]">
                   Gol<span className="text-[#947A49] dark:text-[#C2A773]">tree</span>
                 </span>
-              </Link>
+              </SmartLink>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -268,7 +341,7 @@ export function PublicHeader() {
               {(btcPrice !== null || xauPrice !== null) && (
                 <div className="grid grid-cols-2 gap-2">
                   {btcPrice !== null && (
-                    <Link
+                    <SmartLink
                       href={urls.terminalWith({ symbol: 'BTCUSD' })}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-200/60 dark:bg-[#18181E] border border-stone-300/60 dark:border-white/[0.07]"
@@ -280,10 +353,10 @@ export function PublicHeader() {
                           ${btcPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </div>
                       </div>
-                    </Link>
+                    </SmartLink>
                   )}
                   {xauPrice !== null && (
-                    <Link
+                    <SmartLink
                       href={urls.terminalWith({ symbol: 'XAUUSD' })}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-200/60 dark:bg-[#18181E] border border-stone-300/60 dark:border-white/[0.07]"
@@ -295,7 +368,7 @@ export function PublicHeader() {
                           ${xauPrice.toFixed(2)}
                         </div>
                       </div>
-                    </Link>
+                    </SmartLink>
                   )}
                 </div>
               )}
@@ -330,8 +403,8 @@ export function PublicHeader() {
                     </Link>
                   );
                 })}
-                <Link
-                  href={urls.terminal}
+                <SmartLink
+                  href={terminalUrl}
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-between py-3 text-sm font-semibold text-[#856D41] dark:text-[#D4BA87]"
                 >
@@ -340,7 +413,7 @@ export function PublicHeader() {
                     Web Terminal
                   </span>
                   <ChevronRight className="w-4 h-4 opacity-70" />
-                </Link>
+                </SmartLink>
               </div>
 
               {/* Theme Segmented Control (Light | Dark | System) */}
@@ -390,16 +463,33 @@ export function PublicHeader() {
 
               {/* Auth Actions */}
               <div className="pt-1 space-y-2">
-                <Link href={urls.login} onClick={() => setMobileOpen(false)} className="block">
-                  <Button variant="secondary" className="w-full rounded-xl">
-                    Log in
-                  </Button>
-                </Link>
-                <Link href={urls.register} onClick={() => setMobileOpen(false)} className="block">
-                  <Button variant="gold" className="w-full rounded-xl">
-                    Open Account
-                  </Button>
-                </Link>
+                {signedIn ? (
+                  <>
+                    <SmartLink href={dashboardUrl} onClick={() => setMobileOpen(false)} className="block">
+                      <Button variant="secondary" className="w-full rounded-xl">
+                        Dashboard
+                      </Button>
+                    </SmartLink>
+                    <SmartLink href={terminalUrl} onClick={() => setMobileOpen(false)} className="block">
+                      <Button variant="gold" className="w-full rounded-xl">
+                        Open Terminal
+                      </Button>
+                    </SmartLink>
+                  </>
+                ) : (
+                  <>
+                    <SmartLink href={urls.login} onClick={() => setMobileOpen(false)} className="block">
+                      <Button variant="secondary" className="w-full rounded-xl">
+                        Log in
+                      </Button>
+                    </SmartLink>
+                    <SmartLink href={urls.register} onClick={() => setMobileOpen(false)} className="block">
+                      <Button variant="gold" className="w-full rounded-xl">
+                        Open Account
+                      </Button>
+                    </SmartLink>
+                  </>
+                )}
               </div>
             </div>
           </div>

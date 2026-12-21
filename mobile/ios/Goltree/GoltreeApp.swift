@@ -5,13 +5,81 @@ extension Notification.Name {
     static let goltreeFcmTokenUpdated = Notification.Name("goltreeFcmTokenUpdated")
 }
 
+enum GoltreeTab: String, CaseIterable, Identifiable {
+    case dashboard
+    case chart
+    case markets
+    case wallet
+    case account
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .dashboard: return "Dashboard"
+        case .chart: return "TV Chart"
+        case .markets: return "Markets"
+        case .wallet: return "Wallet"
+        case .account: return "Account"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .dashboard: return "square.grid.2x2.fill"
+        case .chart: return "chart.xyaxis.line"
+        case .markets: return "chart.bar.xaxis"
+        case .wallet: return "creditcard.fill"
+        case .account: return "person.crop.circle.fill"
+        }
+    }
+
+    var urlString: String {
+        switch self {
+        case .dashboard: return GoltreeConfig.dashboardURL
+        case .chart: return GoltreeConfig.terminalURL
+        case .markets: return GoltreeConfig.marketsURL
+        case .wallet: return GoltreeConfig.walletURL
+        case .account: return GoltreeConfig.accountURL
+        }
+    }
+
+    var url: URL? { URL(string: urlString) }
+
+    static func resolve(for url: URL?, fallback: GoltreeTab = .dashboard) -> GoltreeTab {
+        guard let url = url else { return fallback }
+        let host = (url.host ?? "").lowercased()
+        let path = url.path.lowercased()
+
+        if host.contains("tv.goltree.com") || path.contains("/webtrading") {
+            return .chart
+        }
+        if path.contains("/pa/payments") || path.contains("/wallet") || path.contains("/deposit") || path.contains("/withdraw") {
+            return .wallet
+        }
+        if path.contains("/pa/insights") || path.contains("/signals") || path.contains("/markets") {
+            return .markets
+        }
+        if path.contains("/pa/settings") || path.contains("/security") || path.contains("/profile") || path.contains("/kyc") {
+            return .account
+        }
+        if path.contains("/pa/trading") || path.hasPrefix("/pa") {
+            return .dashboard
+        }
+        return fallback
+    }
+}
+
 enum GoltreeConfig {
     static let baseURL = "https://dash.goltree.com"
     static let dashboardURL = "https://dash.goltree.com/pa/trading/accounts"
-    static let terminalURL = "https://tv.goltree.com"
+    static let terminalURL = "https://tv.goltree.com/"
+    static let marketsURL = "https://dash.goltree.com/pa/insights/signals"
+    static let walletURL = "https://dash.goltree.com/pa/payments/deposit"
+    static let accountURL = "https://dash.goltree.com/pa/settings/security"
     static let marketingURL = "https://goltree.com"
     static let registerDeviceEndpoint = "https://dash.goltree.com/api/mobile/register-device"
-    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0"
 
     static func isInternalHost(_ host: String) -> Bool {
         let h = host.lowercased()
@@ -26,6 +94,14 @@ enum GoltreeConfig {
     static func isNoSwipeURL(_ url: URL?) -> Bool {
         guard let str = url?.absoluteString.lowercased() else { return false }
         return str.contains("tv.goltree.com") || str.contains("/webtrading")
+    }
+
+    static func shouldHideBottomNav(for url: URL?) -> Bool {
+        guard let path = url?.path.lowercased() else { return false }
+        return path == "/login" || path.hasPrefix("/login/") ||
+            path == "/register" || path.hasPrefix("/register/") ||
+            path.hasPrefix("/auth/login") || path.hasPrefix("/auth/register") ||
+            path.hasPrefix("/forgot-password") || path.hasPrefix("/reset-password")
     }
 
     static func resolveURL(from raw: String?) -> URL? {

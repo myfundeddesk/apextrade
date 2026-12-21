@@ -65,8 +65,12 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Goltree uses your camera so you can capture ID documents and verification selfies for KYC.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Goltree uses your microphone for live KYC verification and audio support sessions.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Goltree needs access to your photos so you can upload KYC verification documents.</string>
+	<string>Goltree needs access to your photos so you can save chart snapshots and upload KYC verification documents.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Goltree saves TradingView chart snapshots directly to your Photos library.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to quickly and securely unlock your Goltree trading account.</string>
 	<key>CFBundleURLTypes</key>

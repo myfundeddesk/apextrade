@@ -206,7 +206,7 @@ export function User360Drawer({
   const askImpersonate = () => {
     setDangerModal({
       title: `Login as ${user.firstName} ${user.lastName}?`,
-      description: `Switches your browser session to impersonate ${user.email} and navigates directly to their Personal Area. Every impersonation is recorded in the admin audit log.`,
+      description: `Opens ${user.email}'s Personal Area in a new tab without disrupting your isolated Admin Console session. Every impersonation is recorded in the admin audit log.`,
       confirmLabel: 'Impersonate User',
       tone: 'gold',
       defaultReason: 'Support & troubleshooting investigation',
@@ -223,8 +223,17 @@ export function User360Drawer({
               }),
             }
           );
-          onFlash(`Impersonating ${user.email}…`, 'ok');
-          window.location.assign(res.redirectTo || '/pa/trading/accounts');
+          const isLocal =
+            typeof window !== 'undefined' &&
+            (window.location.hostname === 'localhost' ||
+              window.location.hostname === '127.0.0.1' ||
+              window.location.hostname.endsWith('.local'));
+          const targetUrl =
+            res.redirectTo ||
+            (isLocal ? '/pa/trading/accounts' : 'https://dash.goltree.com/pa/trading/accounts');
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          onFlash(`Opened impersonation tab for ${user.email} (admin session preserved).`, 'ok');
+          await onRefresh();
         } catch (err) {
           onFlash(err instanceof Error ? err.message : 'Impersonation failed.', 'err');
         }

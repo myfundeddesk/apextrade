@@ -7,4 +7,8 @@
     <color name="goltree_text">#F5F4F0</color>
     <color name="goltree_muted">#8D8A82</color>
     <color name="goltree_border">#26262E</color>
+    <color name="goltree_nav_bg">#141418</color>
+    <color name="goltree_nav_border">#23232A</color>
+    <color name="goltree_nav_active">#C2A773</color>
+    <color name="goltree_nav_inactive">#8C8A83</color>
 </resources>

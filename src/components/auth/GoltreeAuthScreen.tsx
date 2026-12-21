@@ -17,7 +17,31 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
 
   useEffect(() => {
     setUrls(getAppUrls());
-  }, []);
+    // If already signed in via cross-subdomain .goltree.com session, never ask to login again
+    let active = true;
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.user) return;
+        const safeNext =
+          nextUrl.startsWith('https://tv.goltree.com') ||
+          nextUrl.startsWith('https://dash.goltree.com') ||
+          nextUrl.startsWith('https://goltree.com')
+            ? nextUrl
+            : nextUrl.startsWith('/') && !nextUrl.startsWith('/admin')
+              ? nextUrl
+              : '/pa/trading/accounts';
+        if (safeNext.startsWith('http')) {
+          window.location.replace(safeNext);
+        } else {
+          router.replace(safeNext);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [nextUrl, router]);
 
   const landingBase = urls.isMultiSubdomain ? 'https://goltree.com' : '';
   const downloadUrl = `${landingBase}/download`;
@@ -55,13 +79,16 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
       }
       if (
         nextUrl.startsWith('https://tv.goltree.com') ||
-        nextUrl.startsWith('https://admin.goltree.com') ||
         nextUrl.startsWith('https://dash.goltree.com') ||
         nextUrl.startsWith('https://goltree.com')
       ) {
         window.location.href = nextUrl;
       } else {
-        router.replace(nextUrl);
+        const safePath =
+          nextUrl.startsWith('/') && !nextUrl.startsWith('/admin')
+            ? nextUrl
+            : '/pa/trading/accounts';
+        router.replace(safePath);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');

@@ -249,6 +249,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   const unreadCount = notifications.filter((n) => !n.readAt).length;
   const totalBalanceCents = walletCents + accountsEquityCents;
   const landingBase = urls.isMultiSubdomain ? 'https://goltree.com' : '';
+  const terminalUrl = urls.isMultiSubdomain ? 'https://tv.goltree.com/' : '/webtrading';
   const downloadUrl = `${landingBase}/download`;
   const statusUrl = `${landingBase}/status`;
 
@@ -262,11 +263,10 @@ export function PAShell({ children }: { children: React.ReactNode }) {
     if (/^https?:\/\//i.test(rawLink)) return rawLink;
     if (rawLink.startsWith('/webtrading')) {
       const qIdx = rawLink.indexOf('?');
-      return qIdx >= 0 ? `${urls.terminal}${rawLink.slice(qIdx)}` : urls.terminal;
+      return qIdx >= 0 ? `${terminalUrl}${rawLink.slice(qIdx)}` : terminalUrl;
     }
     if (rawLink.startsWith('/admin')) {
-      const suffix = rawLink.slice('/admin'.length);
-      return `${urls.admin}${suffix}`;
+      return '/pa/trading/accounts';
     }
     return rawLink;
   };
@@ -603,19 +603,6 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               ))}
             </div>
           </div>
-          {user.role === 'ADMIN' && (
-            <SmartLink
-              href={urls.admin}
-              onClick={() => setPopover(null)}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#9A8050] dark:text-[#C2A773] hover:bg-[#9A8050]/12 font-semibold transition-colors ${FOCUS_RING}`}
-            >
-              <span className="flex items-center gap-2">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Admin Console</span>
-              </span>
-              <ArrowRight className="w-3.5 h-3.5 opacity-75" />
-            </SmartLink>
-          )}
         </div>
 
         <div className="pt-1.5 border-t border-stone-200/80 dark:border-white/[0.075]">
@@ -952,21 +939,6 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </div>
-
-          {user?.role === 'ADMIN' && (
-            <div className="pt-2">
-              <SmartLink
-                href={urls.admin}
-                title={compact ? 'Admin Console' : undefined}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold goltree-gold-btn shadow-[0_1px_2px_rgba(0,0,0,0.16)] transition-all ${FOCUS_RING} ${
-                  compact ? 'justify-center px-2' : ''
-                }`}
-              >
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                {!compact && <span>Admin Console</span>}
-              </SmartLink>
-            </div>
-          )}
         </div>
 
         {/* Bottom App, Status, Accessibility & Settings Footer */}
@@ -1236,10 +1208,10 @@ export function PAShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile Bottom Tab Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF9F7]/95 dark:bg-[#0C0C0E]/95 backdrop-blur-md border-t border-stone-300/75 dark:border-white/[0.08] px-1 pt-1 pb-[env(safe-area-inset-bottom,0px)] grid grid-cols-5">
+      <nav className="pa-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FAF9F7]/95 dark:bg-[#0C0C0E]/95 backdrop-blur-md border-t border-stone-300/75 dark:border-white/[0.08] px-1 pt-1 pb-[env(safe-area-inset-bottom,0px)] grid grid-cols-5">
         {[
           { label: 'Accounts', href: '/pa/trading/accounts', icon: Wallet },
-          { label: 'Trade', href: urls.terminal, icon: LineChart },
+          { label: 'Trade', href: terminalUrl, icon: LineChart },
           { label: 'Markets', href: '/pa/insights/signals', icon: Activity },
           { label: 'Performance', href: '/pa/trading/performance', icon: BarChart2 },
           { label: 'Profile', href: '/pa/settings/verification', icon: User },
@@ -1282,7 +1254,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="py-4 space-y-3">
               <SmartLink
-                href={urls.terminal}
+                href={terminalUrl}
                 onClick={() => setPlatformModalOpen(false)}
                 className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-stone-100/90 dark:bg-[#18181F] border border-[#9A8050]/70 hover:border-[#C2A773] transition-colors ${FOCUS_RING}`}
               >
@@ -1318,7 +1290,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               </SmartLink>
 
               <SmartLink
-                href={urls.terminal}
+                href={terminalUrl}
                 onClick={() => setPlatformModalOpen(false)}
                 className={`w-full min-h-[44px] py-3 rounded-xl goltree-gold-btn shadow-[0_1px_2px_rgba(0,0,0,0.16)] flex items-center justify-center gap-2 text-sm font-semibold mt-2 ${FOCUS_RING}`}
               >

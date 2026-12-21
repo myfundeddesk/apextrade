@@ -19,6 +19,14 @@ export const POST = handle(async (req: Request) => {
   if (!user) throw new ApiError(401, 'Invalid email or password.');
   if (user.status !== 'ACTIVE') throw new ApiError(403, 'This account has been suspended.');
 
+  // Strictly separate Admin login from User website — staff must sign in at admin.goltree.com
+  if (user.role === 'ADMIN') {
+    throw new ApiError(
+      403,
+      'Administrator accounts cannot sign in on the client portal. Please use the dedicated Admin Console login.'
+    );
+  }
+
   const valid = await verifyPassword(data.password, user.passwordHash);
   if (!valid) throw new ApiError(401, 'Invalid email or password.');
 

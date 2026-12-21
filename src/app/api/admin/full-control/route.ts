@@ -5,9 +5,11 @@ import { db, type Tx } from '@/lib/db';
 import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { getCookieDomain, getRequestMeta, requireAdmin } from '@/lib/auth/session';
 import {
+  ADMIN_SESSION_COOKIE,
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
   signSessionToken,
+  verifyAdminSessionToken,
   verifySessionToken,
 } from '@/lib/auth/jwt';
 import { generateReferralCode, hashPassword } from '@/lib/auth/password';
@@ -309,14 +311,9 @@ export const POST = handle(async (req: Request) => {
       }
     }
 
-    jar.set(SESSION_COOKIE, origToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isHttps,
-      path: '/',
-      ...(domain ? { domain } : {}),
-      maxAge: SESSION_MAX_AGE_SECONDS,
-    });
+    // Clear the impersonated user session cookie and impersonation marker without
+    // touching or revoking the admin's isolated gt_admin_session cookie.
+    clearCookie(jar, SESSION_COOKIE);
     clearCookie(jar, ADMIN_ORIG_COOKIE);
 
     await audit(
@@ -329,9 +326,11 @@ export const POST = handle(async (req: Request) => {
       meta.ip
     );
 
+    const adminRedirect = domain ? 'https://admin.goltree.com' : '/admin';
     return ok({
       ok: true,
-      redirectTo: domain ? 'https://admin.goltree.com' : '/admin',
+      redirectTo: adminRedirect,
+      redirectUrl: adminRedirect,
     });
   }
 
@@ -485,21 +484,37 @@ export const POST = handle(async (req: Request) => {
       throw new ApiError(400, 'Cannot impersonate a suspended user. Reactivate the user first.');
     }
 
+    // Preserve the admin's isolated gt_admin_session cookie untouched; read it as
+    // the verification anchor for gt_admin_orig so the admin console session stays intact.
     const jar = await cookies();
-    let origAdminToken = jar.get(ADMIN_ORIG_COOKIE)?.value || jar.get(SESSION_COOKIE)?.value;
-    let verifiedAdmin = origAdminToken ? await verifySessionToken(origAdminToken) : null;
+    const adminSessionToken = jar.get(ADMIN_SESSION_COOKIE)?.value;
+    const existingOrigToken = jar.get(ADMIN_ORIG_COOKIE)?.value;
 
-    if (!verifiedAdmin || verifiedAdmin.role !== 'ADMIN') {
-      // Admin may have authenticated via Cloudflare Access without an apx_session cookie.
-      const adminSession = await db.session.create({
-        data: { userId: admin.id, ip: meta.ip, userAgent: `${meta.userAgent} (Admin Impersonation Anchor)` },
+    let origAdminToken: string | undefined;
+    if (adminSessionToken && (await verifyAdminSessionToken(adminSessionToken))) {
+      origAdminToken = adminSessionToken;
+    } else if (existingOrigToken) {
+      const existingClaims = await verifySessionToken(existingOrigToken);
+      if (existingClaims && existingClaims.role === 'ADMIN') {
+        origAdminToken = existingOrigToken;
+      }
+    }
+
+    if (!origAdminToken) {
+      // Admin may have authenticated via Cloudflare Access without a gt_admin_session cookie.
+      const adminAnchorSession = await db.session.create({
+        data: {
+          userId: admin.id,
+          ip: meta.ip,
+          userAgent: `${meta.userAgent} (Admin Impersonation Anchor)`,
+        },
       });
       origAdminToken = await signSessionToken({
-        sid: adminSession.id,
+        sid: adminAnchorSession.id,
         uid: admin.id,
         role: 'ADMIN',
+        scope: 'ADMIN',
       });
-      verifiedAdmin = { sid: adminSession.id, uid: admin.id, role: 'ADMIN' };
     }
 
     const impSession = await db.session.create({
@@ -512,10 +527,11 @@ export const POST = handle(async (req: Request) => {
     const impToken = await signSessionToken({
       sid: impSession.id,
       uid: targetUser.id,
-      role: targetUser.role === 'ADMIN' ? 'ADMIN' : 'USER',
+      role: 'USER',
+      scope: 'USER',
     });
 
-    jar.set(ADMIN_ORIG_COOKIE, origAdminToken!, {
+    jar.set(ADMIN_ORIG_COOKIE, origAdminToken, {
       httpOnly: true,
       sameSite: 'lax',
       secure: isHttps,
@@ -544,9 +560,14 @@ export const POST = handle(async (req: Request) => {
       meta.ip
     );
 
+    const redirectUrl = domain
+      ? 'https://dash.goltree.com/pa/trading/accounts'
+      : '/pa/trading/accounts';
+
     return ok({
       ok: true,
-      redirectTo: domain ? 'https://dash.goltree.com/pa/trading/accounts' : '/pa/trading/accounts',
+      redirectTo: redirectUrl,
+      redirectUrl,
     });
   }
 

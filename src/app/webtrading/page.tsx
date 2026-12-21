@@ -35,7 +35,6 @@ import {
   Rows2,
   Search,
   Settings,
-  ShieldCheck,
   SlidersHorizontal,
   Square,
   Star,
@@ -357,6 +356,33 @@ function playTradeChime(kind: 'ok' | 'err' | 'close' | 'alert') {
   }
 }
 
+function TerminalLink({
+  href,
+  className,
+  onClick,
+  title,
+  children,
+}: {
+  href: string;
+  className?: string;
+  onClick?: () => void;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  if (/^https?:\/\//i.test(href)) {
+    return (
+      <a href={href} className={className} onClick={onClick} title={title}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className} onClick={onClick} title={title}>
+      {children}
+    </Link>
+  );
+}
+
 function WebTradingInner() {
   const searchParams = useSearchParams();
   const urlSymbol = searchParams.get('symbol')?.toUpperCase() || '';
@@ -368,8 +394,12 @@ function WebTradingInner() {
     setUrls(getAppUrls());
   }, []);
 
+  const dashboardUrl = urls.isMultiSubdomain
+    ? 'https://dash.goltree.com/pa/trading/accounts'
+    : '/pa/trading/accounts';
+
   const loginHref = `${urls.login}?next=${encodeURIComponent(
-    urls.isMultiSubdomain ? urls.terminal : '/webtrading'
+    urls.isMultiSubdomain ? 'https://tv.goltree.com/' : '/webtrading'
   )}`;
 
   // Viewport detection
@@ -1721,9 +1751,22 @@ function WebTradingInner() {
           : 'grid-cols-1 md:grid-cols-2 md:grid-rows-2';
 
   const handleTakeScreenshot = async () => {
-    const ok = await getActiveApi()?.takeScreenshot(activeSymbol);
-    if (ok) notifyUser('ok', `Saved ${activeSymbol} snapshot.`, 'ok', 'SYSTEM');
-    else notifyUser('err', 'Chart not ready for snapshot yet.', 'err', 'SYSTEM');
+    const chartApi = getActiveApi();
+    const ok = await chartApi?.takeScreenshot(activeSymbol);
+    if (ok) {
+      const isNativeApp = Boolean(
+        typeof window !== 'undefined' &&
+          (window as unknown as { __GOLTREE_NATIVE_APP__?: boolean }).__GOLTREE_NATIVE_APP__
+      );
+      notifyUser(
+        'ok',
+        isNativeApp ? 'Snapshot saved to Gallery / Photos' : 'Chart snapshot saved as PNG',
+        'ok',
+        'SYSTEM'
+      );
+    } else {
+      notifyUser('err', 'Chart not ready for snapshot yet.', 'err', 'SYSTEM');
+    }
   };
 
   // Day range pointer % for Watchlist detail card
@@ -1769,8 +1812,8 @@ function WebTradingInner() {
         className="flex items-center bg-[#FAF9F7] dark:bg-[#0C0C0E] px-1 md:px-1.5 gap-[2px] min-w-0 overflow-hidden border-b border-[#E5E3DC] dark:border-[#23232A] md:border-b-0 z-30"
       >
         {/* Brand */}
-        <Link
-          href={urls.dashboard}
+        <TerminalLink
+          href={dashboardUrl}
           title="Goltree dashboard"
           className="h-[34px] px-1.5 rounded-[4px] inline-flex items-center gap-1.5 shrink-0 hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] transition-colors"
         >
@@ -1782,7 +1825,7 @@ function WebTradingInner() {
           <span className="hidden xl:inline text-[13.5px] font-bold tracking-tight">
             Gol<span className="text-[#9A8050] dark:text-[#C2A773]">tree</span>
           </span>
-        </Link>
+        </TerminalLink>
 
         <span className="hidden sm:block w-px h-[20px] bg-[#E5E3DC] dark:bg-[#23232A] mx-1 shrink-0" />
 
@@ -1799,7 +1842,7 @@ function WebTradingInner() {
           className="h-[34px] px-1.5 sm:px-2 rounded-[4px] inline-flex items-center gap-1.5 min-w-0 shrink hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] font-semibold text-[13px] transition-colors"
         >
           <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
-          <span className="truncate max-w-[26vw] sm:max-w-none">{activeSymbol}</span>
+          <span className="truncate max-w-[22vw] sm:max-w-none">{activeSymbol}</span>
           <ChevronDown className="w-3 h-3 text-[#625F58] dark:text-[#8C8A83] shrink-0" />
         </button>
 
@@ -2026,22 +2069,22 @@ function WebTradingInner() {
 
         {/* Account Switcher Pill / Clean + Open Account CTA */}
         {authRequired ? (
-          <Link
+          <TerminalLink
             href={loginHref}
             className="h-[30px] px-2.5 rounded-[4px] bg-[#9A8050] hover:bg-[#8A7143] dark:bg-[#C2A773] dark:hover:bg-[#D2B986] text-[#FAF9F6] dark:text-[#0C0C0E] text-[12px] font-bold inline-flex items-center whitespace-nowrap shrink-0 transition-colors"
           >
             Sign in
-          </Link>
+          </TerminalLink>
         ) : !accountsLoaded ? (
           <span className="h-[28px] w-[80px] rounded-[4px] bg-[#ECEAE4] dark:bg-[#1C1C22] animate-pulse shrink-0" />
         ) : accounts.length === 0 ? (
-          <Link
+          <TerminalLink
             href={urls.newAccount}
             className="h-[30px] px-2.5 rounded-[4px] bg-[#9A8050] hover:bg-[#8A7143] dark:bg-[#C2A773] dark:hover:bg-[#D2B986] text-[#FAF9F6] dark:text-[#0C0C0E] text-[11.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Open Account</span>
-          </Link>
+          </TerminalLink>
         ) : (
           <button
             type="button"
@@ -2064,6 +2107,17 @@ function WebTradingInner() {
             <ChevronDown className="w-3 h-3 text-[#625F58] dark:text-[#8C8A83] shrink-0" />
           </button>
         )}
+
+        {/* Mobile / Compact 1-Tap Chart Snapshot Camera Button */}
+        <button
+          type="button"
+          onClick={() => void handleTakeScreenshot()}
+          title="Save chart snapshot"
+          aria-label="Save chart snapshot"
+          className="xl:hidden grid w-[32px] h-[34px] rounded-[4px] place-items-center shrink-0 text-[#9A8050] dark:text-[#C2A773] hover:bg-[#ECEAE4] dark:hover:bg-[#1C1C22] active:scale-95 transition-all"
+        >
+          <Camera className="w-4 h-4" />
+        </button>
 
         {/* More Overflow Menu (compact screens & phone) */}
         <button
@@ -3252,54 +3306,54 @@ function WebTradingInner() {
                 )}
                 <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhoneMoreOpen(false);
+                  void handleTakeScreenshot();
+                }}
+                className="col-span-2 h-[42px] px-3 rounded-[6px] bg-[#9A8050]/14 dark:bg-[#C2A773]/16 border border-[#9A8050]/35 dark:border-[#C2A773]/35 text-[#856D41] dark:text-[#C2A773] flex items-center justify-center gap-2 font-bold active:scale-[0.99] transition-transform"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Chart Snapshot (Save PNG)</span>
+              </button>
             </div>
             <div className="pt-2 border-t border-[#E5E3DC] dark:border-[#23232A] grid grid-cols-2 gap-1.5 text-[12px]">
-              <Link
+              <TerminalLink
                 href={urls.deposit}
                 onClick={() => setPhoneMoreOpen(false)}
                 className="h-[38px] rounded-[6px] bg-[#089981] text-white font-bold flex items-center justify-center gap-1.5"
               >
                 <Wallet className="w-4 h-4" />
                 Deposit
-              </Link>
-              <Link
-                href={urls.dashboard}
+              </TerminalLink>
+              <TerminalLink
+                href={dashboardUrl}
                 onClick={() => setPhoneMoreOpen(false)}
                 className="h-[38px] rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] font-semibold flex items-center justify-center gap-1.5"
               >
                 <LayoutDashboard className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
                 Dashboard
-              </Link>
-              <Link
+              </TerminalLink>
+              <TerminalLink
                 href={urls.newAccount}
                 onClick={() => setPhoneMoreOpen(false)}
                 className="h-[38px] rounded-[6px] bg-[#9A8050]/14 dark:bg-[#C2A773]/16 text-[#856D41] dark:text-[#C2A773] font-bold flex items-center justify-center gap-1"
               >
                 <Plus className="w-4 h-4" />
                 Open Account
-              </Link>
-              {user?.role === 'ADMIN' ? (
-                <Link
-                  href={urls.admin}
-                  onClick={() => setPhoneMoreOpen(false)}
-                  className="h-[38px] rounded-[6px] bg-[#8B78B5]/18 text-[#7B66A8] dark:text-[#B4A3DB] font-bold flex items-center justify-center gap-1.5"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  Admin
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSoundEnabled((s) => !s);
-                    setPhoneMoreOpen(false);
-                  }}
-                  className="h-[38px] rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] font-semibold flex items-center justify-center gap-1.5"
-                >
-                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                  {soundEnabled ? 'Sound On' : 'Muted'}
-                </button>
-              )}
+              </TerminalLink>
+              <button
+                type="button"
+                onClick={() => {
+                  setSoundEnabled((s) => !s);
+                  setPhoneMoreOpen(false);
+                }}
+                className="h-[38px] rounded-[6px] bg-[#ECEAE4] dark:bg-[#1C1C22] font-semibold flex items-center justify-center gap-1.5"
+              >
+                {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                {soundEnabled ? 'Sound On' : 'Muted'}
+              </button>
             </div>
           </div>
         </>
@@ -3476,41 +3530,31 @@ function WebTradingInner() {
 
                 <div className="pt-1.5 mt-1 border-t border-[#E5E3DC] dark:border-[#23232A] px-2 space-y-1">
                   <div className="grid grid-cols-2 gap-1.5">
-                    <Link
+                    <TerminalLink
                       href={urls.deposit}
                       onClick={closeMenu}
                       className="h-[32px] rounded-[4px] bg-[#089981] hover:bg-[#06806B] text-white text-[12px] font-bold flex items-center justify-center gap-1"
                     >
                       <Wallet className="w-3.5 h-3.5" />
                       Deposit
-                    </Link>
-                    <Link
+                    </TerminalLink>
+                    <TerminalLink
                       href={urls.newAccount}
                       onClick={closeMenu}
                       className="h-[32px] rounded-[4px] bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[#856D41] dark:text-[#C2A773] text-[12px] font-bold flex items-center justify-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       New Acc
-                    </Link>
+                    </TerminalLink>
                   </div>
-                  <Link
-                    href={urls.dashboard}
+                  <TerminalLink
+                    href={dashboardUrl}
                     onClick={closeMenu}
                     className="w-full h-[30px] px-2 rounded-[4px] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] flex items-center gap-2 text-[12px]"
                   >
                     <LayoutDashboard className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
                     Personal Area
-                  </Link>
-                  {user?.role === 'ADMIN' && (
-                    <Link
-                      href={urls.admin}
-                      onClick={closeMenu}
-                      className="w-full h-[30px] px-2 rounded-[4px] hover:bg-[#ECEAE4] dark:hover:bg-[#23232A] flex items-center gap-2 text-[12px] font-semibold text-[#8B78B5]"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Admin Console
-                    </Link>
-                  )}
+                  </TerminalLink>
                 </div>
               </div>
             )}
@@ -3613,32 +3657,22 @@ function WebTradingInner() {
                   <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
                 </button>
                 <div className="my-1 border-t border-[#E5E3DC] dark:border-[#23232A]" />
-                <Link
+                <TerminalLink
                   href={urls.deposit}
                   onClick={closeMenu}
                   className="w-full h-[32px] px-3 flex items-center gap-2.5 text-[#089981] font-semibold hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
                   <Wallet className="w-4 h-4" />
                   <span>Deposit Funds</span>
-                </Link>
-                <Link
-                  href={urls.dashboard}
+                </TerminalLink>
+                <TerminalLink
+                  href={dashboardUrl}
                   onClick={closeMenu}
                   className="w-full h-[32px] px-3 flex items-center gap-2.5 hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
                 >
                   <LayoutDashboard className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
                   <span>Dashboard</span>
-                </Link>
-                {user?.role === 'ADMIN' && (
-                  <Link
-                    href={urls.admin}
-                    onClick={closeMenu}
-                    className="w-full h-[32px] px-3 flex items-center gap-2.5 text-[#8B78B5] font-semibold hover:bg-[#ECEAE4] dark:hover:bg-[#23232A]"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Admin Console</span>
-                  </Link>
-                )}
+                </TerminalLink>
               </div>
             )}
           </div>

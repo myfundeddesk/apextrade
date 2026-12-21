@@ -2,11 +2,13 @@ import SwiftUI
 import WebKit
 import SafariServices
 import UserNotifications
+import Photos
 import FirebaseCore
 
 struct GoltreeWebView: UIViewRepresentable {
     let initialURL: URL
     @Binding var pendingURL: URL?
+    @Binding var currentURL: URL?
     @Binding var reloadTrigger: Int
     @Binding var progress: Double
     @Binding var isLoading: Bool
@@ -15,6 +17,7 @@ struct GoltreeWebView: UIViewRepresentable {
 
     var onOpenSafari: (URL) -> Void
     var onShare: ([Any]) -> Void
+    var onToast: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -28,23 +31,68 @@ struct GoltreeWebView: UIViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
 
         let controller = WKUserContentController()
+        controller.add(context.coordinator, name: "goltreeNative")
         controller.add(context.coordinator, name: "GoltreeNativeBridge")
 
         let bridgeScript = """
         (function() {
-          if (window.GoltreeNative) return;
+          try {
+            if (document.documentElement) {
+              document.documentElement.classList.add('goltree-native-app');
+            }
+            document.addEventListener('DOMContentLoaded', function() {
+              if (document.documentElement) {
+                document.documentElement.classList.add('goltree-native-app');
+              }
+            });
+            window.__GOLTREE_NATIVE_APP__ = true;
+          } catch (e) {}
+
           const post = (action, payload) => {
             try {
-              window.webkit.messageHandlers.GoltreeNativeBridge.postMessage(
-                Object.assign({ action: action }, payload || {})
-              );
+              const handler = (window.webkit && window.webkit.messageHandlers &&
+                (window.webkit.messageHandlers.goltreeNative || window.webkit.messageHandlers.GoltreeNativeBridge));
+              if (handler) {
+                handler.postMessage(Object.assign({ action: action }, payload || {}));
+              }
             } catch (e) {}
           };
+
+          if (!window.__GOLTREE_HISTORY_HOOKED__) {
+            window.__GOLTREE_HISTORY_HOOKED__ = true;
+            const notifyRoute = () => {
+              try {
+                if (document.documentElement) {
+                  document.documentElement.classList.add('goltree-native-app');
+                }
+                post('routeChanged', { url: window.location.href });
+              } catch (e) {}
+            };
+            const origPush = history.pushState;
+            history.pushState = function() {
+              const res = origPush.apply(this, arguments);
+              notifyRoute();
+              return res;
+            };
+            const origReplace = history.replaceState;
+            history.replaceState = function() {
+              const res = origReplace.apply(this, arguments);
+              notifyRoute();
+              return res;
+            };
+            window.addEventListener('popstate', notifyRoute);
+          }
+
+          if (window.GoltreeNative) return;
           window.GoltreeNative = {
             getAppVersion: () => '\(GoltreeConfig.appVersion)',
             getPlatform: () => 'ios',
             isFcmEnabled: () => \(FirebaseApp.app() != nil ? "true" : "false"),
             getFcmToken: () => window.__goltreeFcmToken || '',
+            saveSnapshot: (dataUrl, fileName) => {
+              post('saveSnapshot', { dataUrl: dataUrl || '', fileName: fileName || 'goltree-chart.png' });
+              return true;
+            },
             requestNotificationPermission: () => { post('requestNotificationPermission'); return true; },
             openNotificationSettings: () => post('openNotificationSettings'),
             openTerminal: (symbol) => post('openTerminal', { symbol: symbol || '' }),
@@ -82,6 +130,11 @@ struct GoltreeWebView: UIViewRepresentable {
                 self.progress = wv.estimatedProgress
             }
         }
+        context.coordinator.urlObserver = webView.observe(\.url, options: [.new]) { [weak coordinator = context.coordinator] wv, _ in
+            DispatchQueue.main.async {
+                coordinator?.handleURLUpdated(wv.url)
+            }
+        }
 
         context.coordinator.lastReloadTrigger = reloadTrigger
         webView.load(URLRequest(url: initialURL))
@@ -94,6 +147,7 @@ struct GoltreeWebView: UIViewRepresentable {
             DispatchQueue.main.async {
                 self.pendingURL = nil
                 self.isOffline = false
+                context.coordinator.handleURLUpdated(target)
                 webView.load(URLRequest(url: target))
             }
         }
@@ -108,6 +162,7 @@ struct GoltreeWebView: UIViewRepresentable {
         weak var webView: WKWebView?
         weak var refreshControl: UIRefreshControl?
         var progressObserver: NSKeyValueObservation?
+        var urlObserver: NSKeyValueObservation?
         var lastReloadTrigger: Int = 0
         private var lastSyncAt: Date = .distantPast
 
@@ -117,10 +172,19 @@ struct GoltreeWebView: UIViewRepresentable {
 
         deinit {
             progressObserver?.invalidate()
+            urlObserver?.invalidate()
         }
 
         @objc func handleRefresh(_ sender: UIRefreshControl) {
             webView?.reload()
+        }
+
+        func handleURLUpdated(_ url: URL?) {
+            guard let url = url else { return }
+            if parent.currentURL != url {
+                parent.currentURL = url
+            }
+            updateSwipeState(for: url)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -189,17 +253,36 @@ struct GoltreeWebView: UIViewRepresentable {
             return nil
         }
 
+        @available(iOS 15.0, *)
+        func webView(
+            _ webView: WKWebView,
+            requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+            initiatedByFrame frame: WKFrameInfo,
+            type: WKMediaCaptureType,
+            decisionHandler: @escaping (WKPermissionDecision) -> Void
+        ) {
+            if GoltreeConfig.isInternalHost(origin.host) {
+                decisionHandler(.grant)
+            } else {
+                decisionHandler(.deny)
+            }
+        }
+
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             parent.isLoading = true
             parent.isOffline = false
-            updateSwipeState(for: webView.url)
+            handleURLUpdated(webView.url)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             parent.isLoading = false
             parent.hasFinishedInitialLoad = true
             refreshControl?.endRefreshing()
-            updateSwipeState(for: webView.url)
+            handleURLUpdated(webView.url)
+            webView.evaluateJavaScript(
+                "document.documentElement && document.documentElement.classList.add('goltree-native-app'); window.__GOLTREE_NATIVE_APP__ = true;",
+                completionHandler: nil
+            )
             syncDeviceWithBackend(webView: webView)
         }
 
@@ -224,6 +307,7 @@ struct GoltreeWebView: UIViewRepresentable {
             let disable = GoltreeConfig.isNoSwipeURL(url)
             refreshControl?.isEnabled = !disable
             if disable {
+                refreshControl?.endRefreshing()
                 webView?.scrollView.refreshControl = nil
             } else if let rc = refreshControl, webView?.scrollView.refreshControl == nil {
                 webView?.scrollView.refreshControl = rc
@@ -258,11 +342,73 @@ struct GoltreeWebView: UIViewRepresentable {
             webView.evaluateJavaScript(js, completionHandler: nil)
         }
 
+        private func saveSnapshotToPhotos(dataUrl: String) {
+            let base64Part: String
+            if let commaRange = dataUrl.range(of: ",") {
+                base64Part = String(dataUrl[commaRange.upperBound...])
+            } else {
+                base64Part = dataUrl
+            }
+            guard let imageData = Data(base64Encoded: base64Part, options: .ignoreUnknownCharacters),
+                  let image = UIImage(data: imageData) else {
+                DispatchQueue.main.async {
+                    self.parent.onToast("Could not decode chart snapshot")
+                }
+                return
+            }
+
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] status in
+                guard let self = self else { return }
+                switch status {
+                case .authorized, .limited:
+                    DispatchQueue.main.async {
+                        UIImageWriteToSavedPhotosAlbum(
+                            image,
+                            self,
+                            #selector(Coordinator.image(_:didFinishSavingWithError:contextInfo:)),
+                            nil
+                        )
+                    }
+                default:
+                    DispatchQueue.main.async {
+                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                        self.parent.onToast("Allow Photos access in Settings to save snapshots")
+                    }
+                }
+            }
+        }
+
+        @objc private func image(
+            _ image: UIImage,
+            didFinishSavingWithError error: Error?,
+            contextInfo: UnsafeRawPointer?
+        ) {
+            DispatchQueue.main.async {
+                if error == nil {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    self.parent.onToast("Chart snapshot saved to Photos")
+                } else {
+                    UINotificationFeedbackGenerator().notificationOccurred(.error)
+                    self.parent.onToast("Failed to save chart snapshot")
+                }
+            }
+        }
+
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let body = message.body as? [String: Any],
                   let action = body["action"] as? String else { return }
 
             switch action {
+            case "saveSnapshot":
+                if let dataUrl = body["dataUrl"] as? String, !dataUrl.isEmpty {
+                    saveSnapshotToPhotos(dataUrl: dataUrl)
+                }
+            case "routeChanged":
+                if let raw = body["url"] as? String, let u = URL(string: raw) {
+                    DispatchQueue.main.async {
+                        self.handleURLUpdated(u)
+                    }
+                }
             case "vibrate":
                 let gen = UIImpactFeedbackGenerator(style: .medium)
                 gen.impactOccurred()
@@ -270,12 +416,14 @@ struct GoltreeWebView: UIViewRepresentable {
                 let sym = (body["symbol"] as? String) ?? ""
                 let urlStr = sym.isEmpty
                     ? GoltreeConfig.terminalURL
-                    : "\(GoltreeConfig.terminalURL)/?symbol=\(sym.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? sym)"
+                    : "\(GoltreeConfig.terminalURL)?symbol=\(sym.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? sym)"
                 if let u = URL(string: urlStr) {
+                    handleURLUpdated(u)
                     webView?.load(URLRequest(url: u))
                 }
             case "openDashboard":
                 if let u = URL(string: GoltreeConfig.dashboardURL) {
+                    handleURLUpdated(u)
                     webView?.load(URLRequest(url: u))
                 }
             case "openExternal":

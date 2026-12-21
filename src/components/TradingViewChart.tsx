@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { INSTRUMENTS } from '@/lib/market/instruments';
 
 export interface ChartPosition {
   id: string;
@@ -210,6 +211,17 @@ declare global {
   interface Window {
     TradingView?: {
       widget: new (options: Record<string, unknown>) => TVWidgetInstance;
+    };
+    GoltreeNative?: {
+      saveSnapshot?: (dataUrl: string, fileName: string) => boolean | void;
+      openExternal?: (url: string) => void;
+    };
+    webkit?: {
+      messageHandlers?: {
+        goltreeNative?: {
+          postMessage: (payload: Record<string, unknown>) => void;
+        };
+      };
     };
   }
 }
@@ -542,6 +554,8 @@ function TradingViewChartBase({
   chartTypeRef.current = chartType;
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const accountTypeRef = useRef(accountType);
+  accountTypeRef.current = accountType;
   const isMobileRef = useRef(isMobile);
   isMobileRef.current = isMobile;
   const isMultiRef = useRef(isMulti);
@@ -597,14 +611,27 @@ function TradingViewChartBase({
     let cachedQuotes: ApiQuote[] | null = null;
     let cachedQuotesAt = 0;
 
+    // Safety fallback so mobile WebView never stays stuck on the loading overlay
+    const loadingSafetyTimer = setTimeout(() => {
+      if (!disposed) setIsLoading(false);
+    }, 6000);
+
     const getCachedQuotes = async (): Promise<ApiQuote[]> => {
       const now = Date.now();
       if (cachedQuotes && now - cachedQuotesAt < 4000) return cachedQuotes;
-      const res = await fetch(`/api/market/quotes?accountType=${encodeURIComponent(accountType)}`);
-      const data = (await res.json()) as { quotes?: ApiQuote[] };
-      cachedQuotes = data.quotes || [];
-      cachedQuotesAt = now;
-      return cachedQuotes;
+      try {
+        const res = await fetch(
+          `/api/market/quotes?accountType=${encodeURIComponent(accountTypeRef.current)}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) return cachedQuotes || [];
+        const data = (await res.json()) as { quotes?: ApiQuote[] };
+        cachedQuotes = data.quotes || [];
+        cachedQuotesAt = now;
+        return cachedQuotes;
+      } catch {
+        return cachedQuotes || [];
+      }
     };
 
     const datafeed = {
@@ -635,7 +662,7 @@ function TradingViewChartBase({
         onResult: (items: Record<string, unknown>[]) => void
       ) => {
         try {
-          const qs = new URLSearchParams({ accountType });
+          const qs = new URLSearchParams({ accountType: accountTypeRef.current });
           if (symbolType) qs.set('category', symbolType);
           if (userInput) qs.set('q', userInput);
           const res = await fetch(`/api/market/quotes?${qs.toString()}`);
@@ -657,33 +684,35 @@ function TradingViewChartBase({
       resolveSymbol: async (
         symbolName: string,
         onResolve: (info: Record<string, unknown>) => void,
-        onError: (reason: string) => void
+        _onError: (reason: string) => void
       ) => {
         const clean = symbolName.replace(/^GOLTREE:/i, '').toUpperCase();
+        const fallbackInst = INSTRUMENTS.find((i) => i.symbol.toUpperCase() === clean);
+        let q: ApiQuote | undefined;
         try {
           const quotes = await getCachedQuotes();
-          const q = quotes.find((item) => item.symbol.toUpperCase() === clean);
-          const digits = q?.digits ?? 2;
-          onResolve({
-            name: clean,
-            ticker: clean,
-            description: q?.name ?? clean,
-            type: (q?.category ?? 'crypto').toLowerCase(),
-            session: '24x7',
-            timezone: 'Etc/UTC',
-            exchange: 'Goltree',
-            minmov: 1,
-            pricescale: Math.pow(10, digits),
-            has_intraday: true,
-            has_daily: true,
-            has_weekly_and_monthly: true,
-            supported_resolutions: SUPPORTED_RESOLUTIONS,
-            volume_precision: 2,
-            data_status: 'streaming',
-          });
+          q = quotes.find((item) => item.symbol.toUpperCase() === clean);
         } catch {
-          onError('Could not resolve symbol');
+          q = undefined;
         }
+        const digits = q?.digits ?? fallbackInst?.digits ?? (clean.includes('JPY') ? 3 : clean.endsWith('USD') && !clean.startsWith('XAU') && !clean.startsWith('BTC') && !clean.startsWith('ETH') && !clean.startsWith('SOL') && !clean.startsWith('BNB') && !clean.startsWith('LTC') ? 5 : 2);
+        onResolve({
+          name: clean,
+          ticker: clean,
+          description: q?.name ?? fallbackInst?.name ?? clean,
+          type: (q?.category ?? fallbackInst?.category ?? 'crypto').toLowerCase(),
+          session: '24x7',
+          timezone: 'Etc/UTC',
+          exchange: 'Goltree',
+          minmov: 1,
+          pricescale: Math.pow(10, digits),
+          has_intraday: true,
+          has_daily: true,
+          has_weekly_and_monthly: true,
+          supported_resolutions: SUPPORTED_RESOLUTIONS,
+          volume_precision: 2,
+          data_status: 'streaming',
+        });
       },
 
       getBars: async (
@@ -700,16 +729,25 @@ function TradingViewChartBase({
             .replace(/^GOLTREE:/i, '')
             .toUpperCase();
           const tf = RES_TO_TF[normRes] || '15m';
-          const res = await fetch(
-            `/api/market/candles?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(tf)}`
-          );
-          if (disposed) return;
-          if (!res.ok) {
-            onHistory([], { noData: true });
-            return;
+          const fetchCandles = async (): Promise<ApiCandle[]> => {
+            const res = await fetch(
+              `/api/market/candles?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(tf)}`,
+              { cache: 'no-store' }
+            );
+            if (!res.ok) return [];
+            const data = (await res.json()) as { candles?: ApiCandle[] };
+            return data.candles || [];
+          };
+
+          let rawList = await fetchCandles();
+          if (!rawList.length && !disposed) {
+            await new Promise((r) => setTimeout(r, 350));
+            if (disposed) return;
+            rawList = await fetchCandles();
           }
-          const data = (await res.json()) as { candles?: ApiCandle[] };
-          const raw = (data.candles || [])
+          if (disposed) return;
+
+          const raw = rawList
             .filter(
               (c) =>
                 Number.isFinite(c.time) &&
@@ -727,6 +765,27 @@ function TradingViewChartBase({
             : raw.filter((c) => c.time >= periodParams.from && c.time <= periodParams.to);
 
           if (!filtered.length) {
+            // If first request returned zero candles, seed a live quote bar so chart never stalls blank
+            if (periodParams.firstDataRequest) {
+              const quotes = await getCachedQuotes();
+              const liveQ = quotes.find((item) => item.symbol.toUpperCase() === sym);
+              if (liveQ && Number.isFinite(liveQ.bid) && liveQ.bid > 0) {
+                const resSec = RES_SECONDS[normRes] || 900;
+                const nowSec = Math.floor(Date.now() / 1000);
+                const bucketMs = Math.floor(nowSec / resSec) * resSec * 1000;
+                const seedBar: TVBar = {
+                  time: bucketMs,
+                  open: liveQ.bid,
+                  high: liveQ.ask || liveQ.bid,
+                  low: liveQ.bid,
+                  close: liveQ.bid,
+                  volume: 1,
+                };
+                lastBarsCache.set(`${sym}::${normRes}`, { ...seedBar });
+                onHistory([seedBar], { noData: false });
+                return;
+              }
+            }
             onHistory([], { noData: true });
             return;
           }
@@ -801,7 +860,7 @@ function TradingViewChartBase({
 
         if (!sse) {
           sse = new EventSource(
-            `/api/market/stream?accountType=${encodeURIComponent(accountType)}`
+            `/api/market/stream?accountType=${encodeURIComponent(accountTypeRef.current)}`
           );
           sse.onmessage = (ev) => {
             if (disposed) return;
@@ -1047,17 +1106,41 @@ function TradingViewChartBase({
             if (typeof w.takeClientScreenshot !== 'function') return false;
             try {
               const canvas = await w.takeClientScreenshot();
+              const safeSym = (symbolLabel || readCleanSymbol(w.activeChart()) || 'chart').replace(
+                /[^A-Za-z0-9_-]+/g,
+                '_'
+              );
+              const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+              const fileName = `goltree-${safeSym}-${ts}.png`;
+
+              // Native Android bridge -> saves directly into Pictures/Goltree via MediaStore
+              if (typeof window !== 'undefined' && typeof window.GoltreeNative?.saveSnapshot === 'function') {
+                const dataUrl = canvas.toDataURL('image/png');
+                const saved = window.GoltreeNative.saveSnapshot(dataUrl, fileName);
+                return saved !== false;
+              }
+
+              // Native iOS WKWebView bridge -> saves directly into Photos library
+              if (
+                typeof window !== 'undefined' &&
+                window.webkit?.messageHandlers?.goltreeNative
+              ) {
+                const dataUrl = canvas.toDataURL('image/png');
+                window.webkit.messageHandlers.goltreeNative.postMessage({
+                  action: 'saveSnapshot',
+                  dataUrl,
+                  fileName,
+                });
+                return true;
+              }
+
+              // Standard web browser download
               await new Promise<void>((resolve) => {
                 canvas.toBlob((blob) => {
                   if (blob) {
                     const a = document.createElement('a');
                     a.href = URL.createObjectURL(blob);
-                    const safeSym = (symbolLabel || readCleanSymbol(w.activeChart()) || 'chart').replace(
-                      /\s+/g,
-                      '_'
-                    );
-                    const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-                    a.download = `goltree-${safeSym}-${ts}.png`;
+                    a.download = fileName;
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
@@ -1147,6 +1230,7 @@ function TradingViewChartBase({
       disposed = true;
       unmountedRef.current = true;
       chartReadyRef.current = false;
+      clearTimeout(loadingSafetyTimer);
       clearAllLines();
       if (sse) {
         sse.close();
@@ -1161,7 +1245,7 @@ function TradingViewChartBase({
         widgetRef.current = null;
       }
     };
-  }, [accountType]);
+  }, []);
 
   // Switch symbol cleanly without destroying the widget
   useEffect(() => {
