@@ -3355,7 +3355,7 @@ function WebTradingInner() {
                   : 50,
               right: 8,
             }}
-            className="md:hidden fixed z-[740] w-[268px] max-w-[calc(100vw-16px)] max-h-[80vh] overflow-y-auto rounded-2xl bg-[#FCFBFA]/95 dark:bg-[#131317]/95 backdrop-blur-xl border border-[#947840]/25 dark:border-[#C8AC70]/25 shadow-2xl py-1.5 text-[13px] text-[#171614] dark:text-[#F4F2EC]"
+            className="md:hidden fixed z-[740] w-[268px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-186px-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-[#FCFBFA]/92 dark:bg-[#131317]/92 backdrop-blur-xl border border-[#947840]/28 dark:border-[#C8AC70]/28 shadow-2xl py-1 text-[12.5px] text-[#171614] dark:text-[#F4F2EC]"
           >
             {/* Section 1: Chart Controls */}
             <button

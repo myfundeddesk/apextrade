@@ -97,7 +97,7 @@ const DEFAULT_CMS: LandingCmsClient = {
   announceText: 'Raw 0.0-pip spreads, instant UPI / QR & USDT funding, and Goltree Mobile v2.2.0 now live.',
   announceCtaText: 'Open Account',
   announceCtaHref: '/register',
-  heroBadge: 'Institutional Multi-Asset Execution Â· 0.0 Pip Raw Spreads',
+  heroBadge: 'Institutional Multi-Asset Execution · 0.0 Pip Raw Spreads',
   heroTitle: 'Trade Global Markets with',
   heroHighlight: 'Institutional Precision.',
   heroSubtitle:
@@ -209,28 +209,28 @@ const ACCOUNT_TIERS = [
 const FUNDING_RAILS = [
   {
     title: 'UPI & Instant QR',
-    speed: 'Instant Â· 0% Fee',
+    speed: 'Instant · 0% Fee',
     desc: 'Scan verified UPI QR codes at checkout with instant automated wallet settlement and INR-to-USD conversion.',
     icon: QrCode,
     tone: 'blue' as const,
   },
   {
     title: 'Crypto & Stablecoins',
-    speed: '24/7 Â· Automated',
+    speed: '24/7 · Automated',
     desc: 'Deposit and withdraw USDT (TRC20 / ERC20) and Bitcoin around the clock with on-chain tracking.',
     icon: Coins,
     tone: 'indigo' as const,
   },
   {
     title: 'Bank Transfer & Cards',
-    speed: 'Global Â· Segregated',
+    speed: 'Global · Segregated',
     desc: 'Direct local bank rails, international SWIFT/SEPA wire, and instant Visa/Mastercard deposits.',
     icon: Building2,
     tone: 'emerald' as const,
   },
   {
     title: 'Instant Internal Transfers',
-    speed: '< 1 sec Â· $0 Fee',
+    speed: '< 1 sec · $0 Fee',
     desc: 'Move funds between your Funding Wallet and any live Standard, Raw Spread, Zero, or Pro trading account immediately.',
     icon: ArrowLeftRight,
     tone: 'cyan' as const,
@@ -337,7 +337,7 @@ function AppleSvg({ className = 'w-5 h-5' }: { className?: string }) {
 }
 
 function formatPrice(value: number | null | undefined, digits: number): string {
-  if (value == null || !Number.isFinite(value) || value <= 0) return 'â€”';
+  if (value == null || !Number.isFinite(value) || value <= 0) return '—';
   const d = Math.max(0, Math.min(digits, 5));
   if (Math.abs(value) >= 1000) {
     return value.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -346,7 +346,7 @@ function formatPrice(value: number | null | undefined, digits: number): string {
 }
 
 function formatSpread(spread: number, digits: number): string {
-  if (!Number.isFinite(spread)) return 'â€”';
+  if (!Number.isFinite(spread)) return '—';
   if (digits >= 4) return `${(spread * 10000).toFixed(1)} pips`;
   if (digits === 3) return `${(spread * 100).toFixed(1)} pips`;
   return spread.toFixed(Math.min(digits, 2));
@@ -774,7 +774,7 @@ export default function HomePage() {
                     />
                     <div className="min-w-0">
                       <div className="text-[11px] font-semibold text-[#6F6B61] dark:text-[#9E9A90] truncate">
-                        {spotlightQuote?.name || spotlightMeta.short} Â· {spotlightMeta.category}
+                        {spotlightQuote?.name || spotlightMeta.short} · {spotlightMeta.category}
                       </div>
                       <div className="text-2xl sm:text-[28px] font-bold font-mono tabular-nums tracking-tight leading-tight text-[#171614] dark:text-[#F4F2EC]">
                         {formatPrice(spotlightStats.currentPx, spotlightQuote?.digits ?? spotlightMeta.digits)}
@@ -840,11 +840,11 @@ export default function HomePage() {
                   ) : (
                     <div className="h-full w-full flex flex-col items-center justify-center gap-1.5 text-xs text-[#6F6B61] dark:text-[#9E9A90]">
                       <Activity className="w-4 h-4 text-[#947840] animate-pulse" />
-                      <span>{candleLoading ? `Loading ${spotlightSymbol} candlesâ€¦` : 'Awaiting live candlesâ€¦'}</span>
+                      <span>{candleLoading ? `Loading ${spotlightSymbol} candles…` : 'Awaiting live candles…'}</span>
                     </div>
                   )}
                   <span className="absolute top-2.5 left-3 px-2 py-0.5 rounded-md bg-[#FCFBFA]/85 dark:bg-[#131317]/85 border border-[#E2DDD2] dark:border-white/[0.075] text-[10px] font-mono font-semibold text-[#5F5B52] dark:text-[#9E9A90]">
-                    15m Â· Live Feed
+                    15m · Live Feed
                   </span>
                 </div>
 
@@ -971,7 +971,7 @@ export default function HomePage() {
                   <span className="text-[#947840] dark:text-[#D8BE86]">One seamless portal.</span>
                 </h2>
                 <p className="text-sm sm:text-base text-[#5F5B52] dark:text-[#9E9A90]">
-                  Select raw spreads, zero-commission execution, or professional pricing â€” switch or open additional accounts in seconds.
+                  Select raw spreads, zero-commission execution, or professional pricing — switch or open additional accounts in seconds.
                 </p>
               </div>
               <div className="flex items-center gap-1 p-1 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] self-start md:self-auto">
@@ -1118,9 +1118,9 @@ export default function HomePage() {
                 </table>
               </div>
               <div className="px-5 py-3 border-t border-[#E2DDD2] dark:border-white/[0.075] bg-[#F7F5F0] dark:bg-[#0F0F12] text-xs text-[#6F6B61] dark:text-[#9E9A90] flex flex-wrap items-center justify-between gap-2">
-                <span>Margin call 60% Â· Automated stop-out 20% Â· Negative balance protection enabled.</span>
+                <span>Margin call 60% · Automated stop-out 20% · Negative balance protection enabled.</span>
                 <Link href="/rules" className="font-semibold text-[#745B2B] dark:text-[#D8BE86] hover:underline">
-                  Full Trading Rules â†’
+                  Full Trading Rules →
                 </Link>
               </div>
             </details>
@@ -1247,7 +1247,7 @@ export default function HomePage() {
                                       </div>
                                     </div>
                                   ) : (
-                                    <span className="block text-center text-xs text-[#9E9A90]">â€”</span>
+                                    <span className="block text-center text-xs text-[#9E9A90]">—</span>
                                   )}
                                 </td>
                                 <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold tabular-nums">
@@ -1346,7 +1346,7 @@ export default function HomePage() {
                   <p className="text-xs text-[#5F5B52] dark:text-[#9E9A90] leading-relaxed">
                     Across {quotes.length || 32} global Forex, Gold, Crypto, Index, Energy, and US Equity feeds. Average 24h move{' '}
                     <strong className="font-mono text-[#171614] dark:text-[#F4F2EC] tabular-nums">
-                      {quotes.length > 0 ? `${breadth.avgMove >= 0 ? '+' : ''}${breadth.avgMove.toFixed(2)}%` : 'â€”'}
+                      {quotes.length > 0 ? `${breadth.avgMove >= 0 ? '+' : ''}${breadth.avgMove.toFixed(2)}%` : '—'}
                     </strong>
                     .
                   </p>
@@ -1355,7 +1355,7 @@ export default function HomePage() {
                     <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075]">
                       <div className="text-[10.5px] text-[#6F6B61] dark:text-[#9E9A90]">Open now</div>
                       <div className="text-lg font-bold font-mono tabular-nums text-[#171614] dark:text-[#F4F2EC] mt-0.5">
-                        {quotes.length > 0 ? breadth.openCount : 'â€”'}
+                        {quotes.length > 0 ? breadth.openCount : '—'}
                       </div>
                     </div>
                     <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075]">
@@ -1372,7 +1372,7 @@ export default function HomePage() {
                       System status
                     </Link>
                     <Link href="/markets" className="font-semibold text-[#745B2B] dark:text-[#D8BE86] hover:underline">
-                      All markets â†’
+                      All markets →
                     </Link>
                   </div>
                 </Card>
@@ -1541,7 +1541,7 @@ export default function HomePage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   </div>
                   <div className="px-3 py-1 rounded-full bg-[#0A0A0C] border border-white/[0.08] text-[11px] font-mono text-[#9E9A90] truncate max-w-[65%]">
-                    tv.goltree.com Â· Live Execution Terminal
+                    tv.goltree.com · Live Execution Terminal
                   </div>
                   <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#34D399]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
@@ -1593,7 +1593,7 @@ export default function HomePage() {
             <div className="space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C8AC70]/14 border border-[#C8AC70]/30 text-[11px] font-semibold text-[#D8BE86]">
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>Goltree Mobile Â· v2.2.0 Native Release</span>
+                <span>Goltree Mobile · v2.2.0 Native Release</span>
               </div>
 
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-[#F4F2EC]">
@@ -1635,7 +1635,7 @@ export default function HomePage() {
                 >
                   <AndroidSvg className="w-5 h-5" />
                   <span className="text-left leading-tight">
-                    <span className="block text-[10px] uppercase tracking-wider text-[#0B0B0E]/75 font-semibold">Direct APK Â· v2.2.0</span>
+                    <span className="block text-[10px] uppercase tracking-wider text-[#0B0B0E]/75 font-semibold">Direct APK · v2.2.0</span>
                     <span className="block text-sm font-bold">Download Android</span>
                   </span>
                 </a>
@@ -1658,7 +1658,7 @@ export default function HomePage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-bold text-[#F4F2EC]">Verified Distribution</div>
-                  <div className="text-[11px] text-[#9E9A90] font-mono">com.goltree.app Â· signed</div>
+                  <div className="text-[11px] text-[#9E9A90] font-mono">com.goltree.app · signed</div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[10.5px] font-semibold text-[#34D399]">
                   SHA-256 OK

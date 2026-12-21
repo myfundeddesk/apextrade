@@ -163,7 +163,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
               {/* Prominent Android & iOS App Download Badges */}
               <div className="space-y-2.5">
                 <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
-                  Mobile Apps Â· Trade Anywhere
+                  Mobile Apps · Trade Anywhere
                 </div>
                 <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 max-w-md">
                   <a
@@ -179,7 +179,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                         Download for Android
                       </span>
                       <span className="block text-[10px] text-[#9E9A90] font-mono truncate">
-                        Direct APK Â· v2.2.0
+                        Direct APK · v2.2.0
                       </span>
                     </span>
                   </a>
@@ -196,7 +196,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                         Download for iOS
                       </span>
                       <span className="block text-[10px] text-[#6F6B61] dark:text-[#9E9A90] font-mono truncate">
-                        iPhone &amp; iPad Â· v2.2.0
+                        iPhone &amp; iPad · v2.2.0
                       </span>
                     </span>
                   </Link>
@@ -238,7 +238,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                     disabled={submitting}
                     className="h-10 px-4 rounded-xl shrink-0 goltree-gold-btn text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    {submitting ? 'Sendingâ€¦' : 'Subscribe'}
+                    {submitting ? 'Sending…' : 'Subscribe'}
                   </button>
                 </div>
                 {feedback && (
@@ -401,7 +401,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#6F6B61] dark:text-[#9E9A90]">
               <span>
-                Â© 2024â€“{new Date().getFullYear()} {cms.companyName}. All rights reserved.
+                © 2024–{new Date().getFullYear()} {cms.companyName}. All rights reserved.
               </span>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {cms.socialTwitter && (

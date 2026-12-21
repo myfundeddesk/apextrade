@@ -461,7 +461,7 @@ export function PublicHeader() {
               >
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#F4F2EC]">Goltree Mobile v2.2.0</div>
-                  <div className="text-[11px] text-[#9E9A90] truncate">Direct Android APK Â· Signed release</div>
+                  <div className="text-[11px] text-[#9E9A90] truncate">Direct Android APK · Signed release</div>
                 </div>
                 <Download className="w-4 h-4 text-[#D8BE86] shrink-0" />
               </a>

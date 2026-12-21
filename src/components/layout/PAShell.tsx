@@ -1072,7 +1072,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               onClick={() => void handleStopImpersonation()}
               className={`px-3 py-1.5 rounded-lg goltree-gold-btn text-xs font-bold transition-all shrink-0 disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
             >
-              {stoppingImpersonation ? 'Returningâ€¦' : 'Return to Admin Console'}
+              {stoppingImpersonation ? 'Returning…' : 'Return to Admin Console'}
             </button>
           </div>
         )}
@@ -1311,7 +1311,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                     <span className="font-semibold text-sm">Mobile App (iOS &amp; Android)</span>
                   </div>
                   <p className="text-xs text-[#6F6B61] dark:text-[#9E9A90] mt-1.5">
-                    Install Goltree v2.2.0 on iOS or Android â€” same login, same account.
+                    Install Goltree v2.2.0 on iOS or Android — same login, same account.
                   </p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-[#9E9A90] shrink-0" />
