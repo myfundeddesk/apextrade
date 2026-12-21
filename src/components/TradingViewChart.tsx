@@ -194,11 +194,11 @@ const RES_SECONDS: Record<string, number> = {
 };
 
 const BULL_COLOR = '#089981';
-const BEAR_COLOR = '#E11D48';
-const DARK_BG = '#0B1120';
-const LIGHT_BG = '#FFFFFF';
-const DARK_GOLD = '#3B82F6';
-const LIGHT_GOLD = '#2563EB';
+const BEAR_COLOR = '#F23645';
+const DARK_BG = '#0A0A0C';
+const LIGHT_BG = '#FCFBFA';
+const DARK_GOLD = '#C8AC70';
+const LIGHT_GOLD = '#947840';
 
 function normalizeResolution(res?: string): string {
   if (!res) return '15';
@@ -271,8 +271,8 @@ function getThemeOverrides(theme: 'light' | 'dark'): Record<string, unknown> {
     'paneProperties.crossHairProperties.style': 2,
     'paneProperties.crossHairProperties.labelBackgroundColor': gold,
     'scalesProperties.backgroundColor': isDark ? DARK_BG : LIGHT_BG,
-    'scalesProperties.textColor': isDark ? '#94A3B8' : '#475569',
-    'scalesProperties.lineColor': isDark ? '#1E293B' : '#E2E8F0',
+    'scalesProperties.textColor': isDark ? '#9E9A90' : '#5F5B52',
+    'scalesProperties.lineColor': isDark ? '#24242C' : '#E2DDD2',
     'mainSeriesProperties.candleStyle.upColor': BULL_COLOR,
     'mainSeriesProperties.candleStyle.downColor': BEAR_COLOR,
     'mainSeriesProperties.candleStyle.borderUpColor': BULL_COLOR,
@@ -296,11 +296,11 @@ function getThemeOverrides(theme: 'light' | 'dark'): Record<string, unknown> {
     'mainSeriesProperties.lineStyle.color': gold,
     'mainSeriesProperties.lineStyle.linewidth': 2,
     'mainSeriesProperties.areaStyle.color1': isDark
-      ? 'rgba(59,130,246,0.22)'
-      : 'rgba(37,99,235,0.16)',
+      ? 'rgba(200,172,112,0.22)'
+      : 'rgba(148,120,64,0.18)',
     'mainSeriesProperties.areaStyle.color2': isDark
-      ? 'rgba(59,130,246,0.01)'
-      : 'rgba(37,99,235,0.01)',
+      ? 'rgba(200,172,112,0.01)'
+      : 'rgba(148,120,64,0.01)',
     'mainSeriesProperties.areaStyle.linecolor': gold,
     'mainSeriesProperties.areaStyle.linewidth': 2,
     'mainSeriesProperties.baselineStyle.topLineColor': BULL_COLOR,
@@ -1489,14 +1489,14 @@ function TradingViewChartBase({
   }, [symbol, positions, pendingOrders, theme, chartReadyTick]);
 
   return (
-    <div className="relative w-full h-full min-h-0 min-w-0 overflow-hidden bg-white dark:bg-[#0B1120]">
+    <div className="relative w-full h-full min-h-0 min-w-0 overflow-hidden bg-[#FCFBFA] dark:bg-[#0A0A0C]">
       <div ref={containerRef} className="absolute inset-0" />
       {isLoading && (
         <div
           aria-live="polite"
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] pointer-events-none"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#FCFBFA] dark:bg-[#0A0A0C] text-[#5F5B52] dark:text-[#9E9A90] pointer-events-none"
         >
-          <span className="w-6 h-6 rounded-full border-2 border-[#DDE5F2] dark:border-[#1E293B] border-t-[#2563EB] dark:border-t-[#3B82F6] animate-spin" />
+          <span className="w-6 h-6 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
           <span className="text-[11px] font-medium tracking-wide">Loading {symbol}…</span>
         </div>
       )}

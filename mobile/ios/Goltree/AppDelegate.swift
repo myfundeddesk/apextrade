@@ -99,6 +99,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("GoltreeiOS/\(GoltreeConfig.appVersion) GoltreeApp/\(GoltreeConfig.appVersion)", forHTTPHeaderField: "User-Agent")
         request.httpBody = body
         URLSession.shared.dataTask(with: request).resume()
     }

@@ -24,22 +24,22 @@ function goltreeEmailHtml(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
 </head>
-<body style="margin:0;padding:0;background-color:#F4F7FC;color:#0B1528;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F7FC;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#0A0A0C;color:#F4F2EC;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0A0A0C;padding:32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border:1px solid #DDE5F2;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(11,21,40,0.06);">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#131317;border:1px solid #24242C;border-radius:16px;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,0.55);">
           <tr>
-            <td style="height:4px;background-color:#2563EB;font-size:0;line-height:0;">&nbsp;</td>
+            <td style="height:3px;background:linear-gradient(90deg,#947840,#C8AC70,#D8BE86,#C8AC70,#947840);background-color:#C8AC70;font-size:0;line-height:0;">&nbsp;</td>
           </tr>
           <tr>
-            <td style="padding:22px 28px;border-bottom:1px solid #DDE5F2;background-color:#FFFFFF;">
+            <td style="padding:22px 28px;border-bottom:1px solid #24242C;background-color:#0E0E12;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="font-size:20px;font-weight:800;letter-spacing:-0.03em;color:#0B1528;">
-                    Gol<span style="color:#2563EB;">tree</span>
+                  <td style="font-size:20px;font-weight:800;letter-spacing:-0.03em;color:#F4F2EC;">
+                    Gol<span style="color:#C8AC70;">tree</span>
                   </td>
-                  <td align="right" style="font-size:11px;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:0.12em;">
+                  <td align="right" style="font-size:11px;font-weight:700;color:#C8AC70;text-transform:uppercase;letter-spacing:0.14em;">
                     Treasury Desk
                   </td>
                 </tr>
@@ -48,17 +48,17 @@ function goltreeEmailHtml(
           </tr>
           <tr>
             <td style="padding:28px;">
-              <h1 style="margin:0 0 14px;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.02em;color:#0B1528;">${escHtml(title)}</h1>
-              <div style="font-size:14px;line-height:1.65;color:#334155;">${bodyHtml}</div>
+              <h1 style="margin:0 0 14px;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.02em;color:#F4F2EC;">${escHtml(title)}</h1>
+              <div style="font-size:14px;line-height:1.65;color:#A6A298;">${bodyHtml}</div>
               ${
                 cta
-                  ? `<div style="margin-top:24px;"><a href="${escHtml(cta.url)}" style="display:inline-block;padding:12px 24px;background-color:#2563EB;color:#FFFFFF;font-weight:600;font-size:13px;text-decoration:none;border-radius:10px;">${escHtml(cta.label)}</a></div>`
+                  ? `<div style="margin-top:24px;"><a href="${escHtml(cta.url)}" style="display:inline-block;padding:12px 24px;background-color:#C8AC70;color:#0B0B0E;font-weight:700;font-size:13px;text-decoration:none;border-radius:10px;letter-spacing:-0.01em;">${escHtml(cta.label)}</a></div>`
                   : ''
               }
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 28px;background-color:#F8FAFD;border-top:1px solid #DDE5F2;font-size:11px;line-height:1.5;color:#64748B;">
+            <td style="padding:16px 28px;background-color:#0E0E12;border-top:1px solid #24242C;font-size:11px;line-height:1.5;color:#78746B;">
               Goltree Capital Markets · Institutional Treasury Receipt · Automated notification
             </td>
           </tr>
@@ -264,7 +264,7 @@ export const POST = handle(async (req: Request) => {
       ? 'Withdrawal Processed'
       : 'Withdrawal Rejected & Refunded';
 
-  const statusColor = approved ? '#059669' : '#E11D48';
+  const statusColor = approved ? '#10B981' : '#F43F5E';
   const statusLabel = approved ? 'COMPLETED' : 'REJECTED';
 
   const receiptRows: Array<[string, string]> = [
@@ -286,19 +286,19 @@ export const POST = handle(async (req: Request) => {
   }
   receiptRows.push(['Status', statusLabel]);
 
-  const receiptTableHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border-collapse:collapse;background-color:#F4F7FC;border:1px solid #DDE5F2;border-radius:10px;overflow:hidden;">
+  const receiptTableHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border-collapse:collapse;background-color:#0E0E12;border:1px solid #24242C;border-radius:10px;overflow:hidden;">
     ${receiptRows
       .map(
         ([label, val], i) => `<tr>
-          <td style="padding:10px 14px;${i > 0 ? 'border-top:1px solid #DDE5F2;' : ''}font-size:12px;color:#64748B;font-weight:600;">${escHtml(label)}</td>
-          <td align="right" style="padding:10px 14px;${i > 0 ? 'border-top:1px solid #DDE5F2;' : ''}font-size:13px;font-weight:700;font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace;color:${label === 'Status' ? statusColor : '#0B1528'};">${escHtml(val)}</td>
+          <td style="padding:10px 14px;${i > 0 ? 'border-top:1px solid #24242C;' : ''}font-size:12px;color:#78746B;font-weight:600;">${escHtml(label)}</td>
+          <td align="right" style="padding:10px 14px;${i > 0 ? 'border-top:1px solid #24242C;' : ''}font-size:13px;font-weight:700;font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,Menlo,monospace;color:${label === 'Status' ? statusColor : '#F4F2EC'};">${escHtml(val)}</td>
         </tr>`
       )
       .join('')}
   </table>`;
 
   const noteHtml = adminNote
-    ? `<div style="margin-top:14px;padding:12px 14px;background-color:#F8FAFD;border-left:3px solid #2563EB;border-radius:6px;font-size:13px;color:#334155;"><strong>Desk Note:</strong> ${escHtml(adminNote)}</div>`
+    ? `<div style="margin-top:14px;padding:12px 14px;background-color:#1A1A20;border-left:3px solid #C8AC70;border-radius:6px;font-size:13px;color:#F4F2EC;"><strong style="color:#D8BE86;">Desk Note:</strong> ${escHtml(adminNote)}</div>`
     : '';
 
   const introHtml = isDeposit

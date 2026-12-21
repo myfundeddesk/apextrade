@@ -7,6 +7,7 @@ import FirebaseCore
 
 struct GoltreeWebView: UIViewRepresentable {
     let initialURL: URL
+    let currentTheme: String
     @Binding var pendingURL: URL?
     @Binding var currentURL: URL?
     @Binding var reloadTrigger: Int
@@ -15,6 +16,8 @@ struct GoltreeWebView: UIViewRepresentable {
     @Binding var isOffline: Bool
     @Binding var hasFinishedInitialLoad: Bool
 
+    var onThemeChange: (String) -> Void
+    var onThemeSyncedFromCookie: (String) -> Void
     var onOpenSafari: (URL) -> Void
     var onShare: ([Any]) -> Void
     var onToast: (String) -> Void
@@ -34,9 +37,11 @@ struct GoltreeWebView: UIViewRepresentable {
         controller.add(context.coordinator, name: "goltreeNative")
         controller.add(context.coordinator, name: "GoltreeNativeBridge")
 
+        let safeInitialTheme = currentTheme == "light" ? "light" : "dark"
         let bridgeScript = """
         (function() {
           try {
+            window.__goltreeTheme = '\(safeInitialTheme)';
             if (document.documentElement) {
               document.documentElement.classList.add('goltree-native-app');
             }
@@ -89,6 +94,12 @@ struct GoltreeWebView: UIViewRepresentable {
             getPlatform: () => 'ios',
             isFcmEnabled: () => \(FirebaseApp.app() != nil ? "true" : "false"),
             getFcmToken: () => window.__goltreeFcmToken || '',
+            getTheme: () => window.__goltreeTheme || '\(safeInitialTheme)',
+            setTheme: (theme) => {
+              const t = theme === 'light' ? 'light' : 'dark';
+              window.__goltreeTheme = t;
+              post('setTheme', { theme: t });
+            },
             saveSnapshot: (dataUrl, fileName) => {
               post('saveSnapshot', { dataUrl: dataUrl || '', fileName: fileName || 'goltree-chart.png' });
               return true;
@@ -108,18 +119,28 @@ struct GoltreeWebView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(source: bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         config.userContentController = controller
 
+        let palette = GoltreePalette(isDark: currentTheme != "light")
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
-        webView.backgroundColor = UIColor(named: "SplashBackground") ?? UIColor(red: 0.047, green: 0.047, blue: 0.055, alpha: 1)
+        webView.backgroundColor = palette.uiBg
         webView.isOpaque = false
-        webView.scrollView.backgroundColor = webView.backgroundColor
+        webView.scrollView.backgroundColor = palette.uiBg
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.customUserAgent = "\(webView.value(forKey: "userAgent") as? String ?? "") GoltreeiOS/\(GoltreeConfig.appVersion)"
+
+        let baseUA = (webView.value(forKey: "userAgent") as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var uaParts: [String] = baseUA.isEmpty ? [] : [baseUA]
+        if !baseUA.contains("GoltreeiOS/") {
+            uaParts.append("GoltreeiOS/\(GoltreeConfig.appVersion)")
+        }
+        if !baseUA.contains("GoltreeApp/") {
+            uaParts.append("GoltreeApp/\(GoltreeConfig.appVersion)")
+        }
+        webView.customUserAgent = uaParts.joined(separator: " ")
 
         let refreshControl = UIRefreshControl()
-        refreshControl.tintColor = UIColor(red: 0.76, green: 0.655, blue: 0.45, alpha: 1)
+        refreshControl.tintColor = palette.uiGold
         refreshControl.addTarget(context.coordinator, action: #selector(Coordinator.handleRefresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refreshControl
         context.coordinator.refreshControl = refreshControl
@@ -137,12 +158,20 @@ struct GoltreeWebView: UIViewRepresentable {
         }
 
         context.coordinator.lastReloadTrigger = reloadTrigger
-        webView.load(URLRequest(url: initialURL))
+        // Seed .goltree.com gt_theme cookie before the very first request so dark/light renders with zero flash
+        GoltreeThemeStore.syncThemeCookie(theme: safeInitialTheme) {
+            webView.load(URLRequest(url: initialURL))
+        }
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
+        let palette = GoltreePalette(isDark: currentTheme != "light")
+        webView.backgroundColor = palette.uiBg
+        webView.scrollView.backgroundColor = palette.uiBg
+        context.coordinator.refreshControl?.tintColor = palette.uiGold
+
         if let target = pendingURL {
             DispatchQueue.main.async {
                 self.pendingURL = nil
@@ -283,6 +312,17 @@ struct GoltreeWebView: UIViewRepresentable {
                 "document.documentElement && document.documentElement.classList.add('goltree-native-app'); window.__GOLTREE_NATIVE_APP__ = true;",
                 completionHandler: nil
             )
+            if let host = webView.url?.host, GoltreeConfig.isInternalHost(host) {
+                webView.evaluateJavaScript("(document.cookie.match(/(?:^|;\\s*)gt_theme=([^;]+)/)||[])[1]||''") { result, _ in
+                    guard let raw = (result as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                          raw == "light" || raw == "dark" else { return }
+                    if raw != self.parent.currentTheme {
+                        DispatchQueue.main.async {
+                            self.parent.onThemeSyncedFromCookie(raw)
+                        }
+                    }
+                }
+            }
             syncDeviceWithBackend(webView: webView)
         }
 
@@ -399,6 +439,13 @@ struct GoltreeWebView: UIViewRepresentable {
                   let action = body["action"] as? String else { return }
 
             switch action {
+            case "setTheme":
+                let raw = (body["theme"] as? String) ?? "dark"
+                let normalized = GoltreeThemeStore.normalize(raw)
+                webView?.evaluateJavaScript("window.__goltreeTheme = '\(normalized)';", completionHandler: nil)
+                DispatchQueue.main.async {
+                    self.parent.onThemeChange(normalized)
+                }
             case "saveSnapshot":
                 if let dataUrl = body["dataUrl"] as? String, !dataUrl.isEmpty {
                     saveSnapshotToPhotos(dataUrl: dataUrl)
@@ -467,9 +514,11 @@ struct GoltreeWebView: UIViewRepresentable {
 
 struct SafariSheet: UIViewControllerRepresentable {
     let url: URL
+    var tintColor: UIColor = UIColor(red: 200/255, green: 172/255, blue: 112/255, alpha: 1)
+
     func makeUIViewController(context: Context) -> SFSafariViewController {
         let vc = SFSafariViewController(url: url)
-        vc.preferredControlTintColor = UIColor(red: 0.76, green: 0.655, blue: 0.45, alpha: 1)
+        vc.preferredControlTintColor = tintColor
         return vc
     }
     func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}

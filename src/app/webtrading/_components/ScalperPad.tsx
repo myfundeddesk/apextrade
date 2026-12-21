@@ -311,17 +311,17 @@ export const ScalperPad = React.memo(function ScalperPad({
       {/* Mobile backdrop */}
       <div
         onClick={onClose}
-        className="md:hidden fixed inset-0 z-[790] bg-[#0B1120]/45 backdrop-blur-[1px]"
+        className="md:hidden fixed inset-0 z-[790] bg-[#0A0A0C]/55 backdrop-blur-[2px]"
         aria-hidden="true"
       />
 
-      {/* Crisp floating Swiss Royal Cobalt card on desktop; clean bottom sheet on phone */}
+      {/* Crisp floating Matte Obsidian & Brushed Champagne-Gold card on desktop; floating card above capsule on phone */}
       <div
         ref={padRef}
         role="dialog"
         aria-label="Scalper"
         style={isDesktop ? { left: `${pos.x}px`, top: `${pos.y}px` } : undefined}
-        className="fixed z-[800] left-0 right-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] md:left-auto md:right-auto md:bottom-auto md:w-[318px] rounded-t-2xl md:rounded-xl bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_14px_38px_rgba(11,21,40,0.16)] dark:shadow-[0_18px_46px_rgba(0,0,0,0.65)] overflow-hidden select-none text-[#0B1528] dark:text-[#F1F5F9]"
+        className="fixed z-[800] left-2 right-2 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] md:left-auto md:right-auto md:bottom-auto md:w-[318px] rounded-2xl md:rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_14px_38px_rgba(23,22,20,0.16)] dark:shadow-[0_20px_52px_rgba(0,0,0,0.72)] overflow-hidden select-none text-[#171614] dark:text-[#F4F2EC]"
       >
         {/* Compact Drag Header */}
         <div
@@ -329,15 +329,15 @@ export const ScalperPad = React.memo(function ScalperPad({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`h-[36px] pl-2.5 pr-1.5 flex items-center gap-1.5 border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0B1120] ${
+          className={`h-[36px] pl-2.5 pr-1.5 flex items-center gap-1.5 border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#EFECE4] dark:bg-[#0A0A0C] ${
             dragging ? 'md:cursor-grabbing' : 'md:cursor-move'
           }`}
         >
-          <GripHorizontal className="hidden md:block w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
-          <Zap className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6] fill-current shrink-0" />
+          <GripHorizontal className="hidden md:block w-3.5 h-3.5 text-[#9E9A90] shrink-0" />
+          <Zap className="w-3.5 h-3.5 text-[#947840] dark:text-[#C8AC70] fill-current shrink-0" />
           <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
-          <span className="text-[12.5px] font-bold tracking-tight truncate">{activeSymbol}</span>
-          <span className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-[10px] font-mono font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums shrink-0">
+          <span className="text-[12.5px] font-display font-bold tracking-tight truncate">{activeSymbol}</span>
+          <span className="px-1.5 py-0.5 rounded bg-[#FCFBFA] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] text-[10px] font-mono font-semibold text-[#5F5B52] dark:text-[#9E9A90] tabular-nums shrink-0">
             {spreadPips.toFixed(1)}p
           </span>
 
@@ -345,8 +345,8 @@ export const ScalperPad = React.memo(function ScalperPad({
             <span
               className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tabular-nums shrink-0 ${
                 symbolStats.pnlCents >= 0
-                  ? 'bg-[#089981]/12 text-[#089981]'
-                  : 'bg-[#E11D48]/12 text-[#E11D48]'
+                  ? 'bg-[#089981]/[0.12] text-[#089981]'
+                  : 'bg-[#F23645]/[0.12] text-[#F23645]'
               }`}
               title={`${symbolStats.count} open position(s) on ${activeSymbol}`}
             >
@@ -359,12 +359,12 @@ export const ScalperPad = React.memo(function ScalperPad({
           <button
             type="button"
             onClick={onToggleSound}
-            className="w-6 h-6 rounded-md flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B] transition-colors"
+            className="w-6 h-6 rounded-md flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C] transition-colors"
             title={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
             aria-label="Toggle sound"
           >
             {soundEnabled ? (
-              <Volume2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6]" />
+              <Volume2 className="w-3.5 h-3.5 text-[#947840] dark:text-[#C8AC70]" />
             ) : (
               <VolumeX className="w-3.5 h-3.5" />
             )}
@@ -373,7 +373,7 @@ export const ScalperPad = React.memo(function ScalperPad({
           <button
             type="button"
             onClick={() => setMinimized((m) => !m)}
-            className="hidden md:flex w-6 h-6 rounded-md items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] transition-colors"
+            className="hidden md:flex w-6 h-6 rounded-md items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C] hover:text-[#171614] dark:hover:text-[#F4F2EC] transition-colors"
             title={minimized ? 'Expand scalper' : 'Minimize scalper'}
             aria-label={minimized ? 'Expand scalper' : 'Minimize scalper'}
           >
@@ -383,7 +383,7 @@ export const ScalperPad = React.memo(function ScalperPad({
           <button
             type="button"
             onClick={onClose}
-            className="w-6 h-6 rounded-md flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] transition-colors"
+            className="w-6 h-6 rounded-md flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C] hover:text-[#171614] dark:hover:text-[#F4F2EC] transition-colors"
             title="Close (Esc)"
             aria-label="Close scalper"
           >
@@ -400,9 +400,9 @@ export const ScalperPad = React.memo(function ScalperPad({
                 type="button"
                 disabled={sellDisabled}
                 onClick={() => void triggerSide('SELL')}
-                className={`h-[58px] rounded-lg bg-[#E11D48] hover:bg-[#BE123C] active:scale-[0.985] text-white px-2.5 flex flex-col items-start justify-center transition-all disabled:opacity-45 disabled:cursor-not-allowed shadow-sm ${
+                className={`h-[58px] rounded-lg bg-[#F23645] hover:bg-[#D62839] active:scale-[0.985] text-white px-2.5 flex flex-col items-start justify-center transition-all disabled:opacity-45 disabled:cursor-not-allowed shadow-sm ${
                   tickFlash === 'down'
-                    ? 'ring-2 ring-[#E11D48]/50 brightness-110'
+                    ? 'ring-2 ring-[#F23645]/50 brightness-110'
                     : ''
                 }`}
               >
@@ -459,7 +459,7 @@ export const ScalperPad = React.memo(function ScalperPad({
               </button>
 
               {/* Floating center spread badge */}
-              <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#334155] text-[9.5px] font-mono font-bold text-[#2563EB] dark:text-[#60A5FA] tabular-nums shadow-sm">
+              <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#C8AC70]/30 text-[9.5px] font-mono font-bold text-[#745B2B] dark:text-[#D8BE86] tabular-nums shadow-sm">
                 {spreadPips.toFixed(1)}
               </span>
             </div>
@@ -467,11 +467,11 @@ export const ScalperPad = React.memo(function ScalperPad({
             {/* Compact Lot Size Row + Margin Readout */}
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <div className="flex items-center flex-1 h-[30px] rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] overflow-hidden focus-within:border-[#2563EB] dark:focus-within:border-[#3B82F6]">
+                <div className="flex items-center flex-1 h-[30px] rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] overflow-hidden focus-within:border-[#947840] dark:focus-within:border-[#C8AC70]">
                   <button
                     type="button"
                     onClick={() => stepLot(-0.01)}
-                    className="w-[28px] h-full flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B]"
+                    className="w-[28px] h-full flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C]"
                     aria-label="Decrease lots"
                   >
                     <Minus className="w-3 h-3" />
@@ -489,7 +489,7 @@ export const ScalperPad = React.memo(function ScalperPad({
                   <button
                     type="button"
                     onClick={() => stepLot(0.01)}
-                    className="w-[28px] h-full flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B]"
+                    className="w-[28px] h-full flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C]"
                     aria-label="Increase lots"
                   >
                     <Plus className="w-3 h-3" />
@@ -497,10 +497,10 @@ export const ScalperPad = React.memo(function ScalperPad({
                 </div>
 
                 <div className="text-right shrink-0 leading-tight">
-                  <div className="text-[9px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="text-[9px] font-semibold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
                     Req. Margin
                   </div>
-                  <div className="text-[11.5px] font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
+                  <div className="text-[11.5px] font-mono font-bold tabular-nums text-[#171614] dark:text-[#F4F2EC]">
                     {estMarginCents > 0 ? formatUsdCents(estMarginCents) : '—'}
                   </div>
                 </div>
@@ -519,8 +519,8 @@ export const ScalperPad = React.memo(function ScalperPad({
                       onClick={() => onVolumeChange(preset)}
                       className={`h-[24px] rounded-md font-mono text-[10.5px] font-semibold tabular-nums transition-colors disabled:opacity-35 ${
                         active
-                          ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white shadow-xs'
-                          : 'bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB]/50 dark:hover:border-[#3B82F6]/50 hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                          ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] shadow-xs'
+                          : 'bg-[#EFECE4] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#9E9A90] border border-[#E2DDD2] dark:border-[#24242C] hover:border-[#947840]/50 dark:hover:border-[#C8AC70]/50 hover:text-[#171614] dark:hover:text-[#F4F2EC]'
                       }`}
                     >
                       {preset}
@@ -531,22 +531,22 @@ export const ScalperPad = React.memo(function ScalperPad({
             </div>
 
             {/* Collapsible Risk (SL / TP) Micro-Row */}
-            <div className="rounded-lg border border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC]/75 dark:bg-[#0B1120]/70 overflow-hidden">
+            <div className="rounded-lg border border-[#E2DDD2] dark:border-[#24242C] bg-[#EFECE4]/75 dark:bg-[#0A0A0C]/70 overflow-hidden">
               <div className="h-[28px] px-2 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   role="switch"
                   aria-checked={riskOpen}
                   onClick={() => setRiskOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
                 >
-                  <SlidersHorizontal className="w-3 h-3 text-[#2563EB] dark:text-[#3B82F6]" />
+                  <SlidersHorizontal className="w-3 h-3 text-[#947840] dark:text-[#C8AC70]" />
                   <span>Risk (SL / TP)</span>
                   <span
                     className={`w-[24px] h-[14px] rounded-full relative transition-colors ${
                       riskOpen
-                        ? 'bg-[#2563EB] dark:bg-[#3B82F6]'
-                        : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                        ? 'bg-[#947840] dark:bg-[#C8AC70]'
+                        : 'bg-[#D4CEC2] dark:bg-[#2E2E38]'
                     }`}
                   >
                     <span
@@ -558,7 +558,7 @@ export const ScalperPad = React.memo(function ScalperPad({
                 </button>
 
                 {riskOpen && (
-                  <div className="inline-flex rounded bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] p-[1px]">
+                  <div className="inline-flex rounded bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] p-[1px]">
                     {(['PIPS', 'PRICE'] as const).map((unit) => (
                       <button
                         key={unit}
@@ -566,8 +566,8 @@ export const ScalperPad = React.memo(function ScalperPad({
                         onClick={() => setRiskUnit(unit)}
                         className={`px-1.5 py-0.5 rounded-[3px] text-[9px] font-bold transition-colors ${
                           riskUnit === unit
-                            ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
-                            : 'text-[#64748B] dark:text-[#94A3B8]'
+                            ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                            : 'text-[#7C776D] dark:text-[#9E9A90]'
                         }`}
                       >
                         {unit === 'PIPS' ? 'Pips' : 'Price'}
@@ -578,10 +578,10 @@ export const ScalperPad = React.memo(function ScalperPad({
               </div>
 
               {riskOpen && (
-                <div className="px-2 pb-2 pt-1 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5">
+                <div className="px-2 pb-2 pt-1 border-t border-[#E2DDD2] dark:border-[#24242C] space-y-1.5">
                   <div className="grid grid-cols-2 gap-1.5">
-                    <label className="flex items-center gap-1 h-[26px] px-2 rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#0F172A] focus-within:border-[#E11D48]">
-                      <span className="text-[9.5px] font-bold text-[#E11D48] shrink-0">SL</span>
+                    <label className="flex items-center gap-1 h-[26px] px-2 rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#FCFBFA] dark:bg-[#131317] focus-within:border-[#F23645]">
+                      <span className="text-[9.5px] font-bold text-[#F23645] shrink-0">SL</span>
                       <input
                         type="number"
                         step={riskUnit === 'PIPS' ? '1' : 'any'}
@@ -592,10 +592,10 @@ export const ScalperPad = React.memo(function ScalperPad({
                         className="w-full min-w-0 bg-transparent text-right font-mono text-[11px] font-bold tabular-nums outline-none"
                       />
                       {riskUnit === 'PIPS' && (
-                        <span className="text-[9px] text-[#64748B] shrink-0">p</span>
+                        <span className="text-[9px] text-[#7C776D] shrink-0">p</span>
                       )}
                     </label>
-                    <label className="flex items-center gap-1 h-[26px] px-2 rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#0F172A] focus-within:border-[#089981]">
+                    <label className="flex items-center gap-1 h-[26px] px-2 rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#FCFBFA] dark:bg-[#131317] focus-within:border-[#089981]">
                       <span className="text-[9.5px] font-bold text-[#089981] shrink-0">TP</span>
                       <input
                         type="number"
@@ -607,14 +607,14 @@ export const ScalperPad = React.memo(function ScalperPad({
                         className="w-full min-w-0 bg-transparent text-right font-mono text-[11px] font-bold tabular-nums outline-none"
                       />
                       {riskUnit === 'PIPS' && (
-                        <span className="text-[9px] text-[#64748B] shrink-0">p</span>
+                        <span className="text-[9px] text-[#7C776D] shrink-0">p</span>
                       )}
                     </label>
                   </div>
 
                   {(riskPreview.slUsd !== null || riskPreview.tpUsd !== null) && (
                     <div className="flex items-center justify-between text-[10px] font-mono tabular-nums px-0.5">
-                      <span className="text-[#E11D48] font-semibold">
+                      <span className="text-[#F23645] font-semibold">
                         {riskPreview.slUsd !== null ? `Risk -$${riskPreview.slUsd.toFixed(2)}` : 'SL —'}
                       </span>
                       <span className="text-[#089981] font-semibold">
@@ -628,11 +628,11 @@ export const ScalperPad = React.memo(function ScalperPad({
 
             {/* 1-Tap Position Management Strip (shown only when positions exist on activeSymbol) */}
             {symbolStats.count > 0 && (
-              <div className="pt-2 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5">
+              <div className="pt-2 border-t border-[#E2DDD2] dark:border-[#24242C] space-y-1.5">
                 <div className="flex items-center justify-between text-[10.5px] font-mono tabular-nums">
-                  <span className="text-[#475569] dark:text-[#94A3B8]">
+                  <span className="text-[#5F5B52] dark:text-[#9E9A90]">
                     {symbolStats.count} open · Net{' '}
-                    <strong className="text-[#0B1528] dark:text-[#F1F5F9]">
+                    <strong className="text-[#171614] dark:text-[#F4F2EC]">
                       {symbolStats.netLots > 0
                         ? `+${symbolStats.netLots.toFixed(2)}`
                         : symbolStats.netLots.toFixed(2)}
@@ -640,7 +640,7 @@ export const ScalperPad = React.memo(function ScalperPad({
                   </span>
                   <span
                     className={`font-bold ${
-                      symbolStats.pnlCents >= 0 ? 'text-[#089981]' : 'text-[#E11D48]'
+                      symbolStats.pnlCents >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                     }`}
                   >
                     {formatUsdCents(symbolStats.pnlCents, { sign: true })}
@@ -652,7 +652,7 @@ export const ScalperPad = React.memo(function ScalperPad({
                     type="button"
                     disabled={symbolStats.winningCount === 0 || busyAction !== null}
                     onClick={() => void runSymbolControl('BE', onBreakEvenSymbol)}
-                    className="h-[26px] rounded-md bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 hover:bg-[#2563EB] hover:text-white dark:hover:bg-[#3B82F6] text-[#1E40AF] dark:text-[#93C5FD] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-35 transition-colors"
+                    className="h-[26px] rounded-md bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border border-[#947840]/25 dark:border-[#C8AC70]/30 hover:bg-[#947840] hover:text-[#FCFBFA] dark:hover:bg-[#C8AC70] dark:hover:text-[#0B0B0E] text-[#745B2B] dark:text-[#D8BE86] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-35 transition-colors"
                     title={`Move winning ${activeSymbol} trades to Breakeven`}
                   >
                     <Shield className="w-3 h-3 shrink-0" />
@@ -667,7 +667,7 @@ export const ScalperPad = React.memo(function ScalperPad({
                       !terminalControls.ordersEnabled
                     }
                     onClick={() => void runSymbolControl('REV', onReverseSymbol)}
-                    className="h-[26px] rounded-md bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#334155] hover:bg-[#2563EB] hover:border-[#2563EB] hover:text-white text-[#0B1528] dark:text-[#F1F5F9] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-35 transition-colors"
+                    className="h-[26px] rounded-md bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#2E2E38] hover:bg-[#947840] hover:border-[#947840] hover:text-[#FCFBFA] dark:hover:bg-[#C8AC70] dark:hover:border-[#C8AC70] dark:hover:text-[#0B0B0E] text-[#171614] dark:text-[#F4F2EC] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-35 transition-colors"
                     title={`Close ${activeSymbol} net position and open opposite side`}
                   >
                     <ArrowLeftRight className="w-3 h-3 shrink-0" />
@@ -678,7 +678,7 @@ export const ScalperPad = React.memo(function ScalperPad({
                     type="button"
                     disabled={busyAction !== null}
                     onClick={() => void runSymbolControl('FLAT', onFlattenSymbol)}
-                    className="h-[26px] rounded-md bg-[#E11D48]/12 hover:bg-[#E11D48] hover:text-white text-[#E11D48] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-35 transition-colors"
+                    className="h-[26px] rounded-md bg-[#F23645]/[0.12] hover:bg-[#F23645] hover:text-white text-[#F23645] text-[10px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-35 transition-colors"
                     title={`Close all open ${activeSymbol} positions`}
                   >
                     <XCircle className="w-3 h-3 shrink-0" />

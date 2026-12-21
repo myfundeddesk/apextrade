@@ -879,7 +879,7 @@ export default function AdminConsolePage() {
           title: `#${a.number} · ${a.mode} ${a.type}`,
           subtitle: `${a.user.firstName} ${a.user.lastName} (${a.user.email})`,
           meta: formatUsdCents(a.balanceCents),
-          metaTone: 'text-[#2563EB] dark:text-[#60A5FA]',
+          metaTone: 'text-[#947840] dark:text-[#D8BE86]',
           run: () => {
             setSelectedUserId(a.user.id);
             setGlobalQuery('');
@@ -928,7 +928,7 @@ export default function AdminConsolePage() {
           title: `${t.reference} · ${t.type}`,
           subtitle: `${t.user.email} · ${t.status}`,
           meta: formatUsdCents(t.amountCents),
-          metaTone: t.type === 'DEPOSIT' ? 'ac-up' : 'text-[#2563EB] dark:text-[#60A5FA]',
+          metaTone: t.type === 'DEPOSIT' ? 'ac-up' : 'text-[#947840] dark:text-[#D8BE86]',
           run: () => {
             setSection(t.type === 'WITHDRAWAL' ? 'payouts' : 'transactions');
             setGlobalQuery('');
@@ -1018,7 +1018,7 @@ export default function AdminConsolePage() {
       },
       {
         label: `Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} mode`,
-        sub: 'Royal Cobalt theme toggle',
+        sub: 'Matte Obsidian & Champagne-Gold toggle',
         run: toggleTheme,
       },
       {
@@ -1117,7 +1117,7 @@ export default function AdminConsolePage() {
   if (loading) {
     return (
       <div className="ac-root flex flex-col items-center justify-center gap-3 min-h-screen">
-        <div className="h-8 w-8 rounded-full border-2 border-[#DDE5F2] dark:border-[#1E293B] border-t-[#2563EB] animate-spin" />
+        <div className="h-8 w-8 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
         <span className="ac-small ac-muted">Loading Goltree Admin Console…</span>
       </div>
     );
@@ -1295,7 +1295,7 @@ export default function AdminConsolePage() {
         {mobileNavOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-[#0B1528]/60 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-[#050507]/70 backdrop-blur-[2px]"
               onClick={() => setMobileNavOpen(false)}
             />
             <aside className="ac-side relative z-10 w-[280px] max-w-[86vw] h-[100dvh] shadow-2xl">
@@ -1425,7 +1425,7 @@ export default function AdminConsolePage() {
 
                 {bellOpen && (
                   <div className="ac-bell-panel" role="dialog" aria-label="Notifications">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0B1220]">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC] dark:bg-[#0E0E12]">
                       <b className="text-[13px]">Notifications</b>
                       <button
                         type="button"
@@ -1475,8 +1475,8 @@ export default function AdminConsolePage() {
                       ))}
                     </div>
                     {criticalAuditEvents.length > 0 && (
-                      <div className="border-t border-[#DDE5F2] dark:border-[#1E293B]">
-                        <div className="px-4 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] bg-[#F4F7FC] dark:bg-[#0B1220] flex items-center justify-between">
+                      <div className="border-t border-[#E2DDD2] dark:border-[#24242C]">
+                        <div className="px-4 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#7C776D] bg-[#F3F1EC] dark:bg-[#0E0E12] flex items-center justify-between">
                           <span className="inline-flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3 text-[#B45309]" />
                             Critical audit
@@ -1487,12 +1487,12 @@ export default function AdminConsolePage() {
                               setSection('audit');
                               setBellOpen(false);
                             }}
-                            className="text-[#2563EB] dark:text-[#60A5FA] hover:underline normal-case"
+                            className="text-[#947840] dark:text-[#D8BE86] hover:underline normal-case"
                           >
                             View all
                           </button>
                         </div>
-                        <div className="max-h-44 overflow-y-auto divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
+                        <div className="max-h-44 overflow-y-auto divide-y divide-[#E2DDD2] dark:divide-[#24242C]">
                           {criticalAuditEvents.map((ev) => (
                             <button
                               key={ev.id}
@@ -1501,10 +1501,10 @@ export default function AdminConsolePage() {
                                 setSection('audit');
                                 setBellOpen(false);
                               }}
-                              className="w-full text-left px-4 py-2 hover:bg-[#EDF2FA] dark:hover:bg-[#172236]"
+                              className="w-full text-left px-4 py-2 hover:bg-[#EAE6DC] dark:hover:bg-[#1D1D24]"
                             >
                               <div className="flex justify-between gap-2 text-[11px]">
-                                <span className="ac-num font-bold text-[#2563EB] dark:text-[#60A5FA] truncate">
+                                <span className="ac-num font-bold text-[#947840] dark:text-[#D8BE86] truncate">
                                   {ev.action}
                                 </span>
                                 <span className="ac-num ac-subtle shrink-0">
@@ -1556,7 +1556,7 @@ export default function AdminConsolePage() {
                 className="ac-icon-btn"
               >
                 <RefreshCw
-                  className={`w-4 h-4 ${syncing ? 'animate-spin text-[#2563EB]' : ''}`}
+                  className={`w-4 h-4 ${syncing ? 'animate-spin text-[#947840] dark:text-[#D8BE86]' : ''}`}
                 />
               </button>
 
@@ -1568,9 +1568,9 @@ export default function AdminConsolePage() {
                 className="ac-icon-btn"
               >
                 {resolvedTheme === 'dark' ? (
-                  <Sun className="w-4 h-4 text-[#60A5FA]" />
+                  <Sun className="w-4 h-4 text-[#D8BE86]" />
                 ) : (
-                  <Moon className="w-4 h-4 text-[#2563EB]" />
+                  <Moon className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 )}
               </button>
 
@@ -1598,7 +1598,7 @@ export default function AdminConsolePage() {
             {/* ==================== GROUP 1: OVERVIEW (EXACT MFD TODAY) ==================== */}
             {section === 'overview' && todayStats && (
               <div>
-                {/* Page Header: Today + pulsing cobalt dot + date + Report for another date */}
+                {/* Page Header: Today + pulsing champagne-gold dot + date + Report for another date */}
                 <div className="ac-ph">
                   <div>
                     <h1>
@@ -1694,7 +1694,7 @@ export default function AdminConsolePage() {
                           <button
                             type="button"
                             onClick={() => setSection('live-activity')}
-                            className="ac-xs text-[#2563EB] dark:text-[#60A5FA] hover:underline font-medium"
+                            className="ac-xs text-[#947840] dark:text-[#D8BE86] hover:underline font-medium"
                           >
                             see who
                           </button>
@@ -1707,7 +1707,7 @@ export default function AdminConsolePage() {
                           <button
                             type="button"
                             onClick={() => setSection('positions')}
-                            className="ac-xs text-[#2563EB] dark:text-[#60A5FA] hover:underline font-medium"
+                            className="ac-xs text-[#947840] dark:text-[#D8BE86] hover:underline font-medium"
                           >
                             view
                           </button>
@@ -1942,9 +1942,9 @@ export default function AdminConsolePage() {
                   <div className="ac-card">
                     <div className="ac-card-h">
                       <h2>Activity by hour</h2>
-                      <div className="flex items-center gap-3 text-[11px] text-[#64748B]">
+                      <div className="flex items-center gap-3 text-[11px] text-[#7C776D]">
                         <span className="inline-flex items-center gap-1">
-                          <span className="h-2.5 w-2.5 rounded-xs bg-[#2563EB]" /> Events
+                          <span className="h-2.5 w-2.5 rounded-xs bg-[#947840] dark:bg-[#C8AC70]" /> Events
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <span className="h-2.5 w-2.5 rounded-xs bg-[#089981]" /> Trades
@@ -1974,7 +1974,7 @@ export default function AdminConsolePage() {
                                   style={{ height: `${pct}%` }}
                                   className={`w-full rounded-t-[4px] overflow-hidden flex flex-col justify-end transition-opacity ${
                                     total === 0
-                                      ? 'bg-[#E6EDF8] dark:bg-[#1E293B]'
+                                      ? 'bg-[#E6E2D7] dark:bg-[#24242C]'
                                       : 'group-hover:opacity-85'
                                   }`}
                                 >
@@ -1993,12 +1993,12 @@ export default function AdminConsolePage() {
                                   {evPct > 0 && (
                                     <div
                                       style={{ height: `${evPct}%` }}
-                                      className="w-full bg-[#2563EB] dark:bg-[#3B82F6]"
+                                      className="w-full bg-[#947840] dark:bg-[#C8AC70]"
                                     />
                                   )}
                                 </div>
                               </div>
-                              <span className="ac-num text-[9.5px] text-[#64748B]">
+                              <span className="ac-num text-[9.5px] text-[#7C776D]">
                                 {h.hour % 3 === 0 ? h.label : ''}
                               </span>
                             </div>
@@ -2062,7 +2062,7 @@ export default function AdminConsolePage() {
                         </div>
                       )}
 
-                      <div className="px-4 pt-3 pb-1 ac-xs ac-subtle font-semibold uppercase tracking-wider border-t border-[#DDE5F2] dark:border-[#1E293B]">
+                      <div className="px-4 pt-3 pb-1 ac-xs ac-subtle font-semibold uppercase tracking-wider border-t border-[#E2DDD2] dark:border-[#24242C]">
                         Most loss
                       </div>
                       {todayStats.topLosers.length === 0 ? (
@@ -2130,11 +2130,11 @@ export default function AdminConsolePage() {
                           <span className="when">{ev.timeStr}</span>
                           <span className="ic">
                             {ev.kind === 'payment' ? (
-                              <ArrowDownLeft className="w-3.5 h-3.5 text-[#2563EB]" />
+                              <ArrowDownLeft className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
                             ) : ev.kind === 'signup' ? (
                               <Users className="w-3.5 h-3.5 text-[#089981]" />
                             ) : (
-                              <ArrowUpRight className="w-3.5 h-3.5 text-[#64748B]" />
+                              <ArrowUpRight className="w-3.5 h-3.5 text-[#7C776D]" />
                             )}
                           </span>
                           <div>
@@ -2262,7 +2262,7 @@ export default function AdminConsolePage() {
 
                 <div className="ac-bar">
                   <div className="relative flex-1 min-w-[220px] max-w-sm">
-                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-[#7C776D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="search"
                       value={userSearch}
@@ -2521,7 +2521,7 @@ export default function AdminConsolePage() {
                 <div className="ac-kpis">
                   <div className="ac-kpi">
                     <div className="k"><span>Client Wallet Custody</span></div>
-                    <div className="v text-[#2563EB] dark:text-[#60A5FA]">
+                    <div className="v text-[#947840] dark:text-[#D8BE86]">
                       {formatUsdCents(data.stats.totalWalletCustodyCents)}
                     </div>
                     <div className="s">Segregated funding wallets</div>
@@ -2756,7 +2756,7 @@ export default function AdminConsolePage() {
       {paletteOpen && (
         <>
           <div
-            className="fixed inset-0 z-[70] bg-[#0B1528]/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[70] bg-[#050507]/72 backdrop-blur-[2px]"
             onClick={() => setPaletteOpen(false)}
           />
           <div className="ac-palette" role="dialog" aria-modal="true" aria-label="Go to">

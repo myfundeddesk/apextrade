@@ -6,7 +6,7 @@
         <item name="colorAccent">@color/goltree_gold</item>
         <item name="android:windowBackground">@color/goltree_bg</item>
         <item name="android:statusBarColor">@color/goltree_bg</item>
-        <item name="android:navigationBarColor">@color/goltree_nav_bg</item>
+        <item name="android:navigationBarColor">@color/goltree_bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

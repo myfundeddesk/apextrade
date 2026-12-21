@@ -10,8 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -52,6 +54,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.firebase.messaging.FirebaseMessaging
@@ -64,6 +67,14 @@ import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
 
+    private companion object {
+        const val PREFS_NAME = "goltree_prefs"
+        const val PREF_THEME = "gt_theme"
+        const val THEME_DARK = "dark"
+        const val THEME_LIGHT = "light"
+        const val COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 365
+    }
+
     private enum class NavTab(val url: String) {
         DASHBOARD("${BuildConfig.BASE_URL}/pa/trading/accounts"),
         CHART("${BuildConfig.TERMINAL_URL}/"),
@@ -74,7 +85,6 @@ class MainActivity : AppCompatActivity() {
 
     private data class TabViews(
         val container: LinearLayout,
-        val indicator: View,
         val icon: ImageView,
         val label: TextView
     )
@@ -84,8 +94,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var progressBar: ProgressBar
     private lateinit var splashOverlay: View
+    private lateinit var splashTitle: TextView
+    private lateinit var splashTagline: TextView
+    private lateinit var splashSpinner: ProgressBar
     private lateinit var offlineOverlay: View
-    private lateinit var bottomNavContainer: View
+    private lateinit var offlineTitle: TextView
+    private lateinit var offlineBody: TextView
+    private lateinit var retryButton: Button
+    private lateinit var bottomNavContainer: FrameLayout
+    private lateinit var bottomNavPill: LinearLayout
     private lateinit var tabViewsMap: Map<NavTab, TabViews>
 
     private var customView: View? = null
@@ -95,12 +112,14 @@ class MainActivity : AppCompatActivity() {
     private var pendingSnapshot: Pair<String, String>? = null
 
     private var activeTab: NavTab = NavTab.DASHBOARD
+    private var currentTheme: String = THEME_DARK
     private var isImeVisible: Boolean = false
     private var isAuthScreen: Boolean = false
     private var lastBackPressMs: Long = 0L
     private var cachedFcmToken: String = ""
     private var deviceId: String = ""
     private var lastSyncMs: Long = 0L
+    private var effectiveUserAgent: String = ""
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -189,25 +208,35 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh = findViewById(R.id.swipeRefresh)
         progressBar = findViewById(R.id.progressBar)
         splashOverlay = findViewById(R.id.splashOverlay)
+        splashTitle = findViewById(R.id.splashTitle)
+        splashTagline = findViewById(R.id.splashTagline)
+        splashSpinner = findViewById(R.id.splashSpinner)
         offlineOverlay = findViewById(R.id.offlineOverlay)
+        offlineTitle = findViewById(R.id.offlineTitle)
+        offlineBody = findViewById(R.id.offlineBody)
+        retryButton = findViewById(R.id.retryButton)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
+        bottomNavPill = findViewById(R.id.bottomNavPill)
+
+        currentTheme = resolveInitialTheme()
 
         setupBottomNav()
         applySafeInsets()
+        applyThemeChrome(currentTheme)
+        syncThemeCookie(currentTheme)
         NotificationHelper.ensureChannel(this)
         requestInitialPermissionsOnce()
         initFcmIfConfigured()
 
-        findViewById<Button>(R.id.retryButton).setOnClickListener {
+        retryButton.setOnClickListener {
             offlineOverlay.visibility = View.GONE
             webView.reload()
         }
 
-        swipeRefresh.setColorSchemeResources(R.color.goltree_gold)
-        swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.goltree_surface)
         swipeRefresh.setOnRefreshListener { webView.reload() }
 
         configureWebView()
+        applyThemeChrome(currentTheme)
         setupBackNavigation()
 
         val startUrl = extractStartUrl(intent) ?: NavTab.DASHBOARD.url
@@ -215,35 +244,171 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(startUrl)
     }
 
+    private fun normalizeTheme(raw: String?): String {
+        val v = raw?.trim()?.lowercase() ?: return THEME_DARK
+        return when (v) {
+            THEME_LIGHT -> THEME_LIGHT
+            "system" -> {
+                val mask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                if (mask == Configuration.UI_MODE_NIGHT_YES) THEME_DARK else THEME_LIGHT
+            }
+            else -> THEME_DARK
+        }
+    }
+
+    private fun readThemeFromCookie(url: String): String? {
+        return try {
+            val cookieStr = CookieManager.getInstance().getCookie(url) ?: return null
+            val match = Regex("(?:^|;\\s*)gt_theme=([^;]+)").find(cookieStr) ?: return null
+            val raw = Uri.decode(match.groupValues[1]).trim().lowercase()
+            if (raw == THEME_LIGHT || raw == THEME_DARK || raw == "system") raw else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun resolveInitialTheme(): String {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val stored = prefs.getString(PREF_THEME, null)
+        if (!stored.isNullOrBlank()) {
+            return normalizeTheme(stored)
+        }
+        val fromCookie = readThemeFromCookie(BuildConfig.BASE_URL)
+            ?: readThemeFromCookie(BuildConfig.MARKETING_URL)
+            ?: readThemeFromCookie(BuildConfig.TERMINAL_URL)
+        return normalizeTheme(fromCookie ?: THEME_DARK)
+    }
+
+    private fun syncThemeCookie(theme: String) {
+        val actual = normalizeTheme(theme)
+        try {
+            val cm = CookieManager.getInstance()
+            cm.setAcceptCookie(true)
+            val origins = listOf(
+                BuildConfig.MARKETING_URL,
+                BuildConfig.BASE_URL,
+                BuildConfig.TERMINAL_URL
+            )
+            for (origin in origins) {
+                // Clear legacy v2 cookie and any stale host-only gt_theme so Domain=.goltree.com is authoritative
+                cm.setCookie(origin, "gt_theme_v2=; Path=/; Max-Age=0")
+                cm.setCookie(origin, "gt_theme_v2=; Path=/; Domain=.goltree.com; Max-Age=0")
+                cm.setCookie(origin, "gt_theme=; Path=/; Max-Age=0")
+                cm.setCookie(
+                    origin,
+                    "gt_theme=$actual; Path=/; Domain=.goltree.com; Max-Age=$COOKIE_MAX_AGE_SEC; SameSite=Lax; Secure"
+                )
+            }
+            cm.flush()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun applyThemeChrome(theme: String) {
+        val actual = normalizeTheme(theme)
+        val isLight = (actual == THEME_LIGHT)
+
+        val bgColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_bg else R.color.goltree_bg
+        )
+        val surfaceColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_surface else R.color.goltree_surface
+        )
+        val goldColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_gold else R.color.goltree_gold
+        )
+        val textColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_text else R.color.goltree_text
+        )
+        val mutedColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_muted else R.color.goltree_muted
+        )
+
+        rootContainer.setBackgroundColor(bgColor)
+        window.setBackgroundDrawable(ColorDrawable(bgColor))
+        @Suppress("DEPRECATION")
+        window.statusBarColor = bgColor
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = bgColor
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = isLight
+            isAppearanceLightNavigationBars = isLight
+        }
+
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(bgColor)
+        }
+        swipeRefresh.setColorSchemeColors(goldColor)
+        swipeRefresh.setProgressBackgroundColorSchemeColor(surfaceColor)
+        progressBar.progressTintList = ColorStateList.valueOf(goldColor)
+
+        bottomNavContainer.setBackgroundColor(bgColor)
+        bottomNavPill.setBackgroundResource(
+            if (isLight) R.drawable.bg_capsule_nav_light else R.drawable.bg_capsule_nav_dark
+        )
+
+        splashOverlay.setBackgroundColor(bgColor)
+        splashTitle.setTextColor(textColor)
+        splashTagline.setTextColor(goldColor)
+        splashSpinner.indeterminateTintList = ColorStateList.valueOf(goldColor)
+
+        offlineOverlay.setBackgroundColor(bgColor)
+        offlineTitle.setTextColor(textColor)
+        offlineBody.setTextColor(mutedColor)
+        retryButton.backgroundTintList = ColorStateList.valueOf(goldColor)
+        retryButton.setTextColor(bgColor)
+
+        if (::tabViewsMap.isInitialized) {
+            setActiveTab(activeTab)
+        }
+    }
+
+    private fun applyThemeFromWeb(rawTheme: String, updateCookies: Boolean) {
+        val actual = normalizeTheme(rawTheme)
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val changed = (actual != currentTheme)
+        currentTheme = actual
+        prefs.edit().putString(PREF_THEME, actual).apply()
+        if (updateCookies) {
+            syncThemeCookie(actual)
+        }
+        if (changed) {
+            runOnUiThread { applyThemeChrome(actual) }
+        }
+    }
+
     private fun setupBottomNav() {
         tabViewsMap = mapOf(
             NavTab.DASHBOARD to TabViews(
                 findViewById(R.id.tabDashboard),
-                findViewById(R.id.indicatorDashboard),
                 findViewById(R.id.iconDashboard),
                 findViewById(R.id.labelDashboard)
             ),
             NavTab.CHART to TabViews(
                 findViewById(R.id.tabChart),
-                findViewById(R.id.indicatorChart),
                 findViewById(R.id.iconChart),
                 findViewById(R.id.labelChart)
             ),
             NavTab.MARKETS to TabViews(
                 findViewById(R.id.tabMarkets),
-                findViewById(R.id.indicatorMarkets),
                 findViewById(R.id.iconMarkets),
                 findViewById(R.id.labelMarkets)
             ),
             NavTab.WALLET to TabViews(
                 findViewById(R.id.tabWallet),
-                findViewById(R.id.indicatorWallet),
                 findViewById(R.id.iconWallet),
                 findViewById(R.id.labelWallet)
             ),
             NavTab.ACCOUNT to TabViews(
                 findViewById(R.id.tabAccount),
-                findViewById(R.id.indicatorAccount),
                 findViewById(R.id.iconAccount),
                 findViewById(R.id.labelAccount)
             )
@@ -253,24 +418,59 @@ class MainActivity : AppCompatActivity() {
             views.container.setOnClickListener {
                 CookieManager.getInstance().flush()
                 triggerHaptic(12L)
+                val wasOffline = (offlineOverlay.visibility == View.VISIBLE)
+                val isSameLocation = isSameNormalizedUrl(webView.url, tab.url)
                 setActiveTab(tab)
                 offlineOverlay.visibility = View.GONE
                 swipeRefresh.isEnabled = (tab != NavTab.CHART)
                 if (tab == NavTab.CHART) swipeRefresh.isRefreshing = false
-                webView.loadUrl(tab.url)
+                if (!wasOffline && isSameLocation) {
+                    webView.evaluateJavascript("window.scrollTo({ top: 0, behavior: 'smooth' });", null)
+                } else {
+                    webView.loadUrl(tab.url)
+                }
             }
         }
         setActiveTab(NavTab.DASHBOARD)
     }
 
+    private fun isSameNormalizedUrl(a: String?, b: String?): Boolean {
+        if (a.isNullOrBlank() || b.isNullOrBlank()) return false
+        return try {
+            val ua = Uri.parse(a)
+            val ub = Uri.parse(b)
+            val ha = (ua.host ?: "").lowercase()
+            val hb = (ub.host ?: "").lowercase()
+            val pa = (ua.path ?: "/").trimEnd('/').ifEmpty { "/" }
+            val pb = (ub.path ?: "/").trimEnd('/').ifEmpty { "/" }
+            ha == hb && pa == pb
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun setActiveTab(selected: NavTab) {
         activeTab = selected
-        val activeColor = ContextCompat.getColor(this, R.color.goltree_nav_active)
-        val inactiveColor = ContextCompat.getColor(this, R.color.goltree_nav_inactive)
+        val isLight = (currentTheme == THEME_LIGHT)
+        val activeColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_gold else R.color.goltree_nav_active
+        )
+        val inactiveColor = ContextCompat.getColor(
+            this,
+            if (isLight) R.color.goltree_light_nav_inactive else R.color.goltree_nav_inactive
+        )
+        val activePillRes = if (isLight) {
+            R.drawable.bg_capsule_tab_active_light
+        } else {
+            R.drawable.bg_capsule_tab_active_dark
+        }
         for ((tab, views) in tabViewsMap) {
             val isSelected = (tab == selected)
             val tint = if (isSelected) activeColor else inactiveColor
-            views.indicator.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
+            views.container.setBackgroundResource(
+                if (isSelected) activePillRes else R.drawable.bg_capsule_tab_inactive_ripple
+            )
             ImageViewCompat.setImageTintList(views.icon, ColorStateList.valueOf(tint))
             views.label.setTextColor(tint)
             views.label.setTypeface(null, if (isSelected) Typeface.BOLD else Typeface.NORMAL)
@@ -470,11 +670,27 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = true
             displayZoomControls = false
             cacheMode = WebSettings.LOAD_DEFAULT
-            userAgentString = "$userAgentString GoltreeAndroid/${BuildConfig.VERSION_NAME}"
+            val baseUa = userAgentString ?: ""
+            val suffix = "GoltreeApp/${BuildConfig.VERSION_NAME}"
+            userAgentString = buildString {
+                append(baseUa.trim())
+                if (!baseUa.contains("GoltreeAndroid/")) {
+                    append(" GoltreeAndroid/${BuildConfig.VERSION_NAME}")
+                }
+                if (!baseUa.contains("GoltreeApp/")) {
+                    append(" $suffix")
+                }
+            }
+            effectiveUserAgent = userAgentString
         }
 
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        webView.setBackgroundColor(ContextCompat.getColor(this, R.color.goltree_bg))
+        webView.setBackgroundColor(
+            ContextCompat.getColor(
+                this,
+                if (currentTheme == THEME_LIGHT) R.color.goltree_light_bg else R.color.goltree_bg
+            )
+        )
         webView.addJavascriptInterface(GoltreeJsBridge(), "GoltreeNative")
 
         webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
@@ -565,6 +781,14 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isRefreshing = false
                 syncUiForUrl(url)
                 injectNativeAppFlag(view)
+                if (url != null && isTrustedGoltreeUrl(url)) {
+                    readThemeFromCookie(url)?.let { cookieTheme ->
+                        val resolved = normalizeTheme(cookieTheme)
+                        if (resolved != currentTheme) {
+                            applyThemeFromWeb(resolved, updateCookies = false)
+                        }
+                    }
+                }
                 if (splashOverlay.visibility == View.VISIBLE) {
                     splashOverlay.animate().alpha(0f).setDuration(220).withEndAction {
                         splashOverlay.visibility = View.GONE
@@ -948,7 +1172,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestInitialPermissionsOnce() {
-        val prefs = getSharedPreferences("goltree_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getBoolean("initial_permissions_v2_prompted", false)) return
 
         val toRequest = mutableListOf<String>()
@@ -992,7 +1216,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initFcmIfConfigured() {
-        val prefs = getSharedPreferences("goltree_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         deviceId = prefs.getString("device_id", "") ?: ""
         if (deviceId.isBlank()) {
             deviceId = UUID.randomUUID().toString()
@@ -1015,6 +1239,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun registerDeviceDirect() {
+        val uaSnapshot = effectiveUserAgent
         Thread {
             try {
                 val payload = JSONObject().apply {
@@ -1032,6 +1257,7 @@ class MainActivity : AppCompatActivity() {
                     readTimeout = 8000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json")
+                    if (uaSnapshot.isNotBlank()) setRequestProperty("User-Agent", uaSnapshot)
                     val cookie = CookieManager.getInstance().getCookie(BuildConfig.BASE_URL)
                     if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
                 }
@@ -1079,11 +1305,22 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().flush()
     }
 
+    override fun onDestroy() {
+        CookieManager.getInstance().flush()
+        super.onDestroy()
+    }
+
     inner class GoltreeJsBridge {
         @JavascriptInterface fun getAppVersion(): String = BuildConfig.VERSION_NAME
         @JavascriptInterface fun getPlatform(): String = "android"
         @JavascriptInterface fun isFcmEnabled(): Boolean = BuildConfig.FCM_ENABLED
         @JavascriptInterface fun getFcmToken(): String = cachedFcmToken
+        @JavascriptInterface fun getTheme(): String = currentTheme
+
+        @JavascriptInterface
+        fun setTheme(theme: String) {
+            applyThemeFromWeb(theme, updateCookies = true)
+        }
 
         @JavascriptInterface
         fun saveSnapshot(dataUrl: String, fileName: String): Boolean {

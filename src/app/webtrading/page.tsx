@@ -1804,32 +1804,32 @@ function WebTradingInner() {
 
   return (
     <div
-      className="fixed inset-0 h-[100dvh] w-full max-w-full grid grid-cols-[minmax(0,1fr)] grid-rows-[46px_minmax(0,1fr)_calc(56px+env(safe-area-inset-bottom,0px))] md:grid-rows-[42px_minmax(0,1fr)_auto] gap-0 md:gap-[1px] bg-[#DDE5F2] dark:bg-[#1E293B] text-[#0B1528] dark:text-[#F1F5F9] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
+      className="fixed inset-0 h-[100dvh] w-full max-w-full grid grid-cols-[minmax(0,1fr)] grid-rows-[46px_minmax(0,1fr)] md:grid-rows-[42px_minmax(0,1fr)_auto] gap-0 md:gap-[1px] bg-[#F3F1EC] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] text-[#171614] dark:text-[#F4F2EC] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
       style={{ '--gt-side-w': `${sideWidth}px` } as React.CSSProperties}
     >
       {/* ===== ROW 1: SINGLE SLEEK 42px TRADINGVIEW TOP TOOLBAR (46px phone) ===== */}
       <header
         role="toolbar"
         aria-label="Chart toolbar"
-        className="flex items-center bg-[#FFFFFF] dark:bg-[#0F172A] px-1.5 md:px-2 gap-[2px] min-w-0 overflow-hidden border-b border-[#DDE5F2] dark:border-[#1E293B] md:border-b-0 z-30"
+        className="flex items-center bg-[#FCFBFA] dark:bg-[#131317] px-1.5 md:px-2 gap-[2px] min-w-0 overflow-hidden border-b border-[#E2DDD2] dark:border-[#24242C] md:border-b-0 z-30"
       >
         {/* Brand Mark */}
         <TerminalLink
           href={dashboardUrl}
           title="Goltree Personal Area"
-          className="h-[34px] px-1.5 rounded-md inline-flex items-center gap-1.5 shrink-0 hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors"
+          className="h-[34px] px-1.5 rounded-md inline-flex items-center gap-1.5 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors"
         >
           <img
             src="/images/goltree-logo.png"
             alt="Goltree"
             className="w-[22px] h-[22px] object-contain shrink-0"
           />
-          <span className="hidden xl:inline text-[14px] font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
-            Gol<span className="text-[#2563EB] dark:text-[#3B82F6]">tree</span>
+          <span className="hidden xl:inline text-[14px] font-display font-bold tracking-tight text-[#171614] dark:text-[#F4F2EC]">
+            Gol<span className="text-[#947840] dark:text-[#C8AC70]">tree</span>
           </span>
         </TerminalLink>
 
-        <span className="hidden sm:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-1 shrink-0" />
+        <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-1 shrink-0" />
 
         {/* Symbol Selector Pill */}
         <button
@@ -1841,11 +1841,11 @@ function WebTradingInner() {
             setSymbolSearchOpen(true);
           }}
           title="Symbol search"
-          className="h-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center gap-1.5 min-w-0 shrink hover:bg-[#F4F7FC] dark:hover:bg-[#162033] font-bold text-[13px] transition-colors"
+          className="h-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center gap-1.5 min-w-0 shrink hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] font-bold text-[13px] transition-colors"
         >
           <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
           <span className="truncate max-w-[23vw] sm:max-w-none">{activeSymbol}</span>
-          <ChevronDown className="w-3 h-3 text-[#475569] dark:text-[#94A3B8] shrink-0" />
+          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
         </button>
 
         {/* Compare (+) Button */}
@@ -1857,12 +1857,12 @@ function WebTradingInner() {
           }}
           title="Compare or add symbol"
           aria-label="Compare or add symbol"
-          className="hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+          className="hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#947840] dark:hover:text-[#D8BE86] transition-colors"
         >
           <PlusCircle className="w-4 h-4" />
         </button>
 
-        <span className="hidden sm:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-0.5 shrink-0" />
+        <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
 
         {/* Timeframe Selector (1m..1M) */}
         <button
@@ -1870,17 +1870,17 @@ function WebTradingInner() {
           onClick={(e) => toggleMenu('interval', e)}
           aria-haspopup="menu"
           title="Timeframe"
-          className={`h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-mono font-semibold shrink-0 hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${
+          className={`h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-mono font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
             openMenu.id === 'interval'
-              ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 text-[#2563EB] dark:text-[#60A5FA]'
+              ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
               : ''
           }`}
         >
           <span className="tabular-nums">{getIntervalShort(activePane.interval)}</span>
-          <ChevronDown className="hidden sm:block w-3 h-3 text-[#475569] dark:text-[#94A3B8]" />
+          <ChevronDown className="hidden sm:block w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
         </button>
 
-        <span className="hidden md:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-0.5 shrink-0" />
+        <span className="hidden md:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
 
         {/* Chart Type Selector (desktop/tablet; mobile accesses in More sheet) */}
         <button
@@ -1888,17 +1888,17 @@ function WebTradingInner() {
           onClick={(e) => toggleMenu('chartType', e)}
           aria-haspopup="menu"
           title="Chart type"
-          className={`hidden md:inline-flex h-[34px] min-w-[34px] px-1.5 rounded-md items-center justify-center gap-1 shrink-0 hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${
+          className={`hidden md:inline-flex h-[34px] min-w-[34px] px-1.5 rounded-md items-center justify-center gap-1 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
             openMenu.id === 'chartType'
-              ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 text-[#2563EB] dark:text-[#60A5FA]'
-              : 'text-[#0B1528] dark:text-[#F1F5F9]'
+              ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
+              : 'text-[#171614] dark:text-[#F4F2EC]'
           }`}
         >
           <ChartTypeIcon typeId={activePane.chartType} className="w-[17px] h-[17px]" />
-          <ChevronDown className="w-3 h-3 text-[#475569] dark:text-[#94A3B8]" />
+          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
         </button>
 
-        <span className="hidden sm:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-0.5 shrink-0" />
+        <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
 
         {/* fx Indicators */}
         <button
@@ -1908,15 +1908,15 @@ function WebTradingInner() {
             getActiveApi()?.openIndicators();
           }}
           title="Indicators, metrics & strategies"
-          className="h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-semibold shrink-0 hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors"
+          className="h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors"
         >
-          <span className="font-serif italic font-bold text-[15px] leading-none text-[#2563EB] dark:text-[#3B82F6]">
+          <span className="font-serif italic font-bold text-[15px] leading-none text-[#947840] dark:text-[#C8AC70]">
             fx
           </span>
-          <span className="hidden xl:inline text-[#0B1528] dark:text-[#F1F5F9]">Indicators</span>
+          <span className="hidden xl:inline text-[#171614] dark:text-[#F4F2EC]">Indicators</span>
         </button>
 
-        <span className="hidden sm:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-0.5 shrink-0" />
+        <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
 
         {/* Multi-Chart Layout Picker (1 / 2V / 2H / 4G) */}
         <button
@@ -1924,9 +1924,9 @@ function WebTradingInner() {
           onClick={(e) => toggleMenu('layout', e)}
           aria-haspopup="menu"
           title="Select chart layout"
-          className={`hidden sm:inline-flex h-[34px] px-2 rounded-md items-center gap-1 shrink-0 hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${
+          className={`hidden sm:inline-flex h-[34px] px-2 rounded-md items-center gap-1 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
             openMenu.id === 'layout' || isMulti
-              ? 'text-[#2563EB] dark:text-[#60A5FA] bg-[#2563EB]/10 dark:bg-[#3B82F6]/16'
+              ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
               : ''
           }`}
         >
@@ -1934,18 +1934,18 @@ function WebTradingInner() {
           {layoutMode === '2-v' && <Columns2 className="w-4 h-4" />}
           {layoutMode === '2-h' && <Rows2 className="w-4 h-4" />}
           {layoutMode === '4' && <Grid2x2 className="w-4 h-4" />}
-          <ChevronDown className="w-3 h-3 text-[#475569] dark:text-[#94A3B8]" />
+          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
         </button>
 
         {/* Undo / Redo / Reset View (xl+) */}
-        <span className="hidden xl:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-0.5 shrink-0" />
+        <span className="hidden xl:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
         <button
           type="button"
           disabled={!undoRedoState.enableUndo}
           onClick={() => getActiveApi()?.undo()}
           title="Undo"
           aria-label="Undo"
-          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
+          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
         >
           <Undo2 className="w-4 h-4" />
         </button>
@@ -1955,7 +1955,7 @@ function WebTradingInner() {
           onClick={() => getActiveApi()?.redo()}
           title="Redo"
           aria-label="Redo"
-          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
+          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
         >
           <Redo2 className="w-4 h-4" />
         </button>
@@ -1964,7 +1964,7 @@ function WebTradingInner() {
           onClick={() => getActiveApi()?.resetView()}
           title="Reset chart view"
           aria-label="Reset chart view"
-          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
+          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#947840] dark:hover:text-[#D8BE86]"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
@@ -1978,8 +1978,8 @@ function WebTradingInner() {
           aria-pressed={scalperOpen}
           className={`hidden md:inline-flex h-[30px] px-2.5 rounded-full items-center gap-2 text-[12px] font-semibold shrink-0 border transition-colors ${
             scalperOpen
-              ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 border-[#2563EB]/35 dark:border-[#3B82F6]/45 text-[#2563EB] dark:text-[#60A5FA]'
-              : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+              ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border-[#947840]/35 dark:border-[#C8AC70]/45 text-[#947840] dark:text-[#D8BE86]'
+              : 'bg-[#EFECE4] dark:bg-[#1A1A20] border-[#E2DDD2] dark:border-[#24242C] text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
           }`}
         >
           <Zap className={`w-3.5 h-3.5 ${scalperOpen ? 'fill-current' : ''}`} />
@@ -1987,8 +1987,8 @@ function WebTradingInner() {
           <span
             className={`w-[28px] h-[16px] rounded-full relative transition-colors ${
               scalperOpen
-                ? 'bg-[#2563EB] dark:bg-[#3B82F6]'
-                : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                ? 'bg-[#947840] dark:bg-[#C8AC70]'
+                : 'bg-[#D4CEC2] dark:bg-[#2E2E38]'
             }`}
           >
             <span
@@ -2002,12 +2002,12 @@ function WebTradingInner() {
 
         {/* Right Quick Trade Pill: SELL bid | spread | BUY ask (desktop lg+) */}
         {activeQuote && (
-          <div className="hidden lg:inline-flex items-stretch h-[28px] rounded-md overflow-hidden shrink-0 border border-[#DDE5F2] dark:border-[#1E293B]">
+          <div className="hidden lg:inline-flex items-stretch h-[28px] rounded-md overflow-hidden shrink-0 border border-[#E2DDD2] dark:border-[#24242C]">
             <button
               type="button"
               disabled={isSideDisabled('SELL')}
               onClick={() => handleQuickPillTrade('SELL')}
-              className="px-2.5 bg-[#E11D48] hover:bg-[#BE123C] text-white flex flex-col justify-center leading-[1.05] text-[11px] font-mono font-bold tabular-nums disabled:opacity-45 transition-colors"
+              className="px-2.5 bg-[#F23645] hover:bg-[#D62839] text-white flex flex-col justify-center leading-[1.05] text-[11px] font-mono font-bold tabular-nums disabled:opacity-45 transition-colors"
               title={oneClick ? `1-Click Sell ${parsedVol.toFixed(2)} ${activeSymbol}` : `Sell ${activeSymbol}`}
             >
               <small className="font-sans text-[8.5px] font-semibold opacity-90 uppercase tracking-wider">
@@ -2015,7 +2015,7 @@ function WebTradingInner() {
               </small>
               <span>{activeQuote.bid.toFixed(activeQuote.digits)}</span>
             </button>
-            <span className="px-1.5 bg-[#F4F7FC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] text-[10px] font-mono font-semibold flex items-center tabular-nums">
+            <span className="px-1.5 bg-[#EFECE4] dark:bg-[#0A0A0C] text-[#5F5B52] dark:text-[#9E9A90] text-[10px] font-mono font-semibold flex items-center tabular-nums">
               {spreadPips.toFixed(1)}
             </span>
             <button
@@ -2033,7 +2033,7 @@ function WebTradingInner() {
           </div>
         )}
 
-        <span className="hidden lg:block w-px h-[20px] bg-[#DDE5F2] dark:bg-[#1E293B] mx-1 shrink-0" />
+        <span className="hidden lg:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-1 shrink-0" />
 
         {/* Sound (xl+) */}
         <button
@@ -2041,10 +2041,10 @@ function WebTradingInner() {
           onClick={() => setSoundEnabled((s) => !s)}
           title={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
           aria-label="Toggle sound"
-          className="hidden xl:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+          className="hidden xl:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
         >
           {soundEnabled ? (
-            <Volume2 className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6]" />
+            <Volume2 className="w-4 h-4 text-[#947840] dark:text-[#C8AC70]" />
           ) : (
             <VolumeX className="w-4 h-4" />
           )}
@@ -2056,7 +2056,7 @@ function WebTradingInner() {
           onClick={() => getActiveApi()?.openSettings()}
           title="Chart settings"
           aria-label="Chart settings"
-          className="hidden lg:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+          className="hidden lg:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
         >
           <Settings className="w-4 h-4" />
         </button>
@@ -2067,7 +2067,7 @@ function WebTradingInner() {
           onClick={() => void toggleFullscreen()}
           title="Fullscreen (Shift+F)"
           aria-label="Fullscreen"
-          className="hidden lg:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+          className="hidden lg:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
         >
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
         </button>
@@ -2078,7 +2078,7 @@ function WebTradingInner() {
           onClick={() => void handleTakeScreenshot()}
           title="Take chart snapshot"
           aria-label="Take chart snapshot"
-          className="grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] active:scale-95 transition-all"
+          className="grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-all"
         >
           <Camera className="w-4 h-4" />
         </button>
@@ -2092,8 +2092,8 @@ function WebTradingInner() {
           aria-pressed={scalperOpen}
           className={`md:hidden grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 transition-colors ${
             scalperOpen
-              ? 'bg-[#2563EB] text-white'
-              : 'text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+              ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+              : 'text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]'
           }`}
         >
           <Zap className={`w-4 h-4 ${scalperOpen ? 'fill-current' : ''}`} />
@@ -2105,12 +2105,12 @@ function WebTradingInner() {
           onClick={toggleTheme}
           title={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           aria-label="Toggle theme"
-          className="hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+          className="hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
         >
           {resolvedTheme === 'dark' ? (
-            <Sun className="w-4 h-4 text-[#60A5FA]" />
+            <Sun className="w-4 h-4 text-[#D8BE86]" />
           ) : (
-            <Moon className="w-4 h-4 text-[#2563EB]" />
+            <Moon className="w-4 h-4 text-[#947840]" />
           )}
         </button>
 
@@ -2118,16 +2118,16 @@ function WebTradingInner() {
         {authRequired ? (
           <TerminalLink
             href={loginHref}
-            className="hidden sm:inline-flex h-[30px] px-2.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#60A5FA] text-white text-[12px] font-bold items-center whitespace-nowrap shrink-0 transition-colors"
+            className="hidden sm:inline-flex h-[30px] px-2.5 rounded-md bg-[#947840] hover:bg-[#806633] dark:bg-[#C8AC70] dark:hover:bg-[#D8BE86] text-[#FCFBFA] dark:text-[#0B0B0E] text-[12px] font-bold items-center whitespace-nowrap shrink-0 transition-colors"
           >
             Sign in
           </TerminalLink>
         ) : !accountsLoaded ? (
-          <span className="hidden sm:block h-[28px] w-[88px] rounded-md bg-[#F4F7FC] dark:bg-[#162033] animate-pulse shrink-0" />
+          <span className="hidden sm:block h-[28px] w-[88px] rounded-md bg-[#EFECE4] dark:bg-[#1A1A20] animate-pulse shrink-0" />
         ) : accounts.length === 0 ? (
           <TerminalLink
             href={urls.newAccount}
-            className="hidden sm:inline-flex h-[30px] px-2.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#60A5FA] text-white text-[11.5px] font-bold items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+            className="hidden sm:inline-flex h-[30px] px-2.5 rounded-md bg-[#947840] hover:bg-[#806633] dark:bg-[#C8AC70] dark:hover:bg-[#D8BE86] text-[#FCFBFA] dark:text-[#0B0B0E] text-[11.5px] font-bold items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Open Account</span>
@@ -2137,8 +2137,8 @@ function WebTradingInner() {
             type="button"
             onClick={(e) => toggleMenu('account', e)}
             aria-haspopup="menu"
-            className={`hidden md:inline-flex h-[30px] px-2 rounded-md bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#334155] items-center gap-1.5 text-[11.5px] shrink-0 whitespace-nowrap hover:border-[#2563EB]/60 dark:hover:border-[#3B82F6]/60 transition-colors ${
-              openMenu.id === 'account' ? 'border-[#2563EB] dark:border-[#3B82F6]' : ''
+            className={`hidden md:inline-flex h-[30px] px-2 rounded-md bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#2E2E38] items-center gap-1.5 text-[11.5px] shrink-0 whitespace-nowrap hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 transition-colors ${
+              openMenu.id === 'account' ? 'border-[#947840] dark:border-[#C8AC70]' : ''
             }`}
           >
             {selectedAccount && (
@@ -2147,22 +2147,22 @@ function WebTradingInner() {
                   className={`px-1 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider leading-none ${
                     selectedAccount.mode === 'REAL'
                       ? 'bg-[#089981]/15 text-[#089981]'
-                      : 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]'
+                      : 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
                   }`}
                 >
                   {selectedAccount.mode}
                 </span>
-                <span className="hidden xl:inline font-mono text-[#475569] dark:text-[#94A3B8] font-semibold tabular-nums">
+                <span className="hidden xl:inline font-mono text-[#5F5B52] dark:text-[#9E9A90] font-semibold tabular-nums">
                   #{selectedAccount.number}
                 </span>
               </>
             )}
-            <span className="font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
+            <span className="font-mono font-bold tabular-nums text-[#171614] dark:text-[#F4F2EC]">
               {selectedAccount
                 ? formatUsdCents(equityCents, { hide: hideBalance })
                 : '$0.00'}
             </span>
-            <ChevronDown className="w-3 h-3 text-[#475569] dark:text-[#94A3B8] shrink-0" />
+            <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
           </button>
         )}
 
@@ -2177,8 +2177,8 @@ function WebTradingInner() {
           aria-label="More options"
           className={`md:hidden grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 transition-colors ${
             phoneMoreOpen
-              ? 'bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#3B82F6]/18 dark:text-[#60A5FA]'
-              : 'text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+              ? 'bg-[#947840]/[0.12] text-[#947840] dark:bg-[#C8AC70]/[0.14] dark:text-[#D8BE86]'
+              : 'text-[#171614] dark:text-[#F4F2EC] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]'
           }`}
         >
           <MoreHorizontal className="w-4 h-4" />
@@ -2191,7 +2191,7 @@ function WebTradingInner() {
           aria-haspopup="menu"
           title="More"
           aria-label="More options"
-          className="hidden md:grid xl:hidden w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+          className="hidden md:grid xl:hidden w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
         >
           <MoreHorizontal className="w-4 h-4" />
         </button>
@@ -2208,13 +2208,13 @@ function WebTradingInner() {
         {/* Charts Container */}
         <main
           aria-label="Charts"
-          className="relative min-w-0 min-h-0 bg-[#DDE5F2] dark:bg-[#1E293B] overflow-hidden"
+          className="relative min-w-0 min-h-0 bg-[#F3F1EC] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] overflow-hidden"
         >
           {/* Admin Trading Pause Banner */}
           {!terminalControls.ordersEnabled && (
             <div
               role="alert"
-              className="absolute top-0 left-0 right-0 z-20 px-3 py-1 bg-amber-500/95 text-[#0B1528] flex items-center justify-center gap-2 text-[11px] font-semibold"
+              className="absolute top-0 left-0 right-0 z-20 px-3 py-1 bg-amber-500/95 text-[#171614] flex items-center justify-center gap-2 text-[11px] font-semibold"
             >
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">
@@ -2223,9 +2223,9 @@ function WebTradingInner() {
             </div>
           )}
 
-          {/* Chart Grid (lifted cleanly above mobile floating bar on phones) */}
+          {/* Chart Grid (lifted cleanly above mobile quick-trade bar + floating capsule pill) */}
           <div
-            className={`absolute inset-x-0 bottom-[56px] md:bottom-0 grid gap-[1px] ${
+            className={`absolute inset-x-0 bottom-[calc(102px+env(safe-area-inset-bottom,0px))] md:bottom-0 grid gap-[1px] ${
               !terminalControls.ordersEnabled ? 'top-[26px]' : 'top-0'
             } ${gridClass}`}
           >
@@ -2241,11 +2241,11 @@ function WebTradingInner() {
                   }}
                   className={`${
                     !isFocused && isMulti ? 'hidden md:flex' : 'flex'
-                  } relative flex-col min-w-0 min-h-0 bg-[#FFFFFF] dark:bg-[#0B1120] overflow-hidden`}
+                  } relative flex-col min-w-0 min-h-0 bg-[#FCFBFA] dark:bg-[#0A0A0C] overflow-hidden`}
                 >
                   {/* Slim 28px Pane Strip ONLY in Multi-Chart Mode */}
                   {isMulti && (
-                    <div className="h-[28px] px-2 flex items-center justify-between gap-1.5 border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0F172A] shrink-0">
+                    <div className="h-[28px] px-2 flex items-center justify-between gap-1.5 border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#EFECE4] dark:bg-[#131317] shrink-0">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -2255,11 +2255,11 @@ function WebTradingInner() {
                           setModalSearchQuery('');
                           setSymbolSearchOpen(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-[#EBF0FA] dark:hover:bg-[#162033] min-w-0"
+                        className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-[#E6E1D6] dark:hover:bg-[#1A1A20] min-w-0"
                       >
                         <InstrumentIcon symbol={pane.symbol} category={pQuote?.category} size="xs" />
                         <span className="text-[11px] font-bold truncate">{pane.symbol}</span>
-                        <span className="text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#94A3B8]">
+                        <span className="text-[10px] font-mono tabular-nums text-[#5F5B52] dark:text-[#9E9A90]">
                           {getIntervalShort(pane.interval)}
                         </span>
                       </button>
@@ -2270,18 +2270,18 @@ function WebTradingInner() {
                             <span
                               className={
                                 pFlash === 'down'
-                                  ? 'text-[#E11D48] font-bold'
-                                  : 'text-[#475569] dark:text-[#94A3B8]'
+                                  ? 'text-[#F23645] font-bold'
+                                  : 'text-[#5F5B52] dark:text-[#9E9A90]'
                               }
                             >
                               {pQuote.bid.toFixed(pQuote.digits)}
                             </span>
-                            <span className="text-[#94A3B8]">/</span>
+                            <span className="text-[#9E9A90]">/</span>
                             <span
                               className={
                                 pFlash === 'up'
                                   ? 'text-[#089981] font-bold'
-                                  : 'text-[#475569] dark:text-[#94A3B8]'
+                                  : 'text-[#5F5B52] dark:text-[#9E9A90]'
                               }
                             >
                               {pQuote.ask.toFixed(pQuote.digits)}
@@ -2297,7 +2297,7 @@ function WebTradingInner() {
                           }}
                           title="Maximize chart"
                           aria-label={`Maximize ${pane.symbol}`}
-                          className="w-[20px] h-[20px] rounded grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#162033] hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
+                          className="w-[20px] h-[20px] rounded grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#1A1A20] hover:text-[#947840] dark:hover:text-[#D8BE86]"
                         >
                           <Maximize2 className="w-3 h-3" />
                         </button>
@@ -2351,11 +2351,11 @@ function WebTradingInner() {
                     />
                   </div>
 
-                  {/* Crisp 2px Royal Cobalt focus ring ONLY in multi-chart mode */}
+                  {/* Crisp 2px Brushed Champagne-Gold focus ring ONLY in multi-chart mode */}
                   {isMulti && isFocused && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 border-2 border-[#2563EB] dark:border-[#3B82F6] z-[5]"
+                      className="pointer-events-none absolute inset-0 border-2 border-[#947840] dark:border-[#C8AC70] z-[5]"
                     />
                   )}
                 </div>
@@ -2363,21 +2363,21 @@ function WebTradingInner() {
             })}
           </div>
 
-          {/* Phone floating SELL bid | spread | BUY ask bar */}
-          {activeQuote && (
-            <div className="md:hidden absolute left-2 right-2 bottom-2 h-[42px] z-20 flex gap-2">
+          {/* Phone floating ultra-compact SELL bid | spread | BUY ask bar (chart tab only) */}
+          {activeQuote && phoneTab === 'chart' && !drawerOpen && (
+            <div className="md:hidden absolute left-2.5 right-2.5 bottom-[calc(58px+env(safe-area-inset-bottom,0px))] h-[38px] z-20 flex gap-2">
               <button
                 type="button"
                 disabled={submitting || isSideDisabled('SELL')}
                 onClick={() => handleQuickPillTrade('SELL')}
-                className={`flex-1 h-full rounded-lg bg-[#E11D48] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.1] shadow-md disabled:opacity-45 ${
-                  tickFlashes[activeSymbol] === 'down' ? 'ring-2 ring-[#E11D48]/60' : ''
+                className={`flex-1 h-full rounded-xl bg-[#F23645] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.05] shadow-lg disabled:opacity-45 transition-transform ${
+                  tickFlashes[activeSymbol] === 'down' ? 'ring-2 ring-[#F43F5E]/60' : ''
                 }`}
               >
-                <small className="text-[9.5px] uppercase tracking-wider opacity-90">
+                <small className="text-[9px] font-display uppercase tracking-wider opacity-90">
                   Sell {oneClick ? parsedVol.toFixed(2) : ''}
                 </small>
-                <span className="text-[13px] font-mono font-bold tabular-nums">
+                <span className="text-[12.5px] font-mono font-bold tabular-nums">
                   {activeQuote.bid.toFixed(activeQuote.digits)}
                 </span>
               </button>
@@ -2385,18 +2385,18 @@ function WebTradingInner() {
                 type="button"
                 disabled={submitting || isSideDisabled('BUY')}
                 onClick={() => handleQuickPillTrade('BUY')}
-                className={`flex-1 h-full rounded-lg bg-[#089981] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.1] shadow-md disabled:opacity-45 ${
-                  tickFlashes[activeSymbol] === 'up' ? 'ring-2 ring-[#089981]/60' : ''
+                className={`flex-1 h-full rounded-xl bg-[#089981] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.05] shadow-lg disabled:opacity-45 transition-transform ${
+                  tickFlashes[activeSymbol] === 'up' ? 'ring-2 ring-[#10B981]/60' : ''
                 }`}
               >
-                <small className="text-[9.5px] uppercase tracking-wider opacity-90">
+                <small className="text-[9px] font-display uppercase tracking-wider opacity-90">
                   Buy {oneClick ? parsedVol.toFixed(2) : ''}
                 </small>
-                <span className="text-[13px] font-mono font-bold tabular-nums">
+                <span className="text-[12.5px] font-mono font-bold tabular-nums">
                   {activeQuote.ask.toFixed(activeQuote.digits)}
                 </span>
               </button>
-              <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#334155] text-[9.5px] font-mono font-bold text-[#2563EB] dark:text-[#60A5FA] tabular-nums shadow">
+              <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#C8AC70]/30 text-[9.5px] font-mono font-bold text-[#745B2B] dark:text-[#D8BE86] tabular-nums shadow-md">
                 {spreadPips.toFixed(1)}p
               </span>
             </div>
@@ -2407,7 +2407,7 @@ function WebTradingInner() {
         {drawerOpen && sideView && (
           <aside
             aria-label={SIDE_TITLES[sideView]}
-            className="fixed inset-x-0 top-[46px] bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-[650] md:left-auto md:right-[47px] md:top-[43px] md:bottom-[37px] md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FFFFFF] dark:bg-[#0F172A] overflow-hidden"
+            className="fixed inset-x-0 top-[46px] bottom-[calc(60px+env(safe-area-inset-bottom,0px))] z-[650] rounded-b-2xl md:rounded-none border-b border-[#E2DDD2] dark:border-white/[0.08] md:border-b-0 md:left-auto md:right-[47px] md:top-[43px] md:bottom-[37px] md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FCFBFA] dark:bg-[#131317] overflow-hidden"
           >
             {/* Desktop Left Drag-Resize Handle */}
             <div
@@ -2418,14 +2418,14 @@ function WebTradingInner() {
               aria-hidden="true"
               className={`hidden lg:block absolute -left-[3px] top-0 bottom-0 w-[6px] cursor-ew-resize z-20 ${
                 resizingSide
-                  ? 'bg-[#2563EB]/55 dark:bg-[#3B82F6]/55'
-                  : 'hover:bg-[#2563EB]/30 dark:hover:bg-[#3B82F6]/30'
+                  ? 'bg-[#947840]/55 dark:bg-[#C8AC70]/55'
+                  : 'hover:bg-[#947840]/30 dark:hover:bg-[#C8AC70]/30'
               }`}
             />
 
             {/* Drawer Header (40px) */}
-            <div className="h-[42px] md:h-[40px] px-3 flex items-center gap-2 shrink-0 border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#FFFFFF] dark:bg-[#0F172A]">
-              <span className="text-[13.5px] font-bold tracking-tight">
+            <div className="h-[42px] md:h-[40px] px-3 flex items-center gap-2 shrink-0 border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#FCFBFA] dark:bg-[#131317]">
+              <span className="text-[13.5px] font-display font-bold tracking-tight">
                 {SIDE_TITLES[sideView]}
               </span>
               <span className="flex-1" />
@@ -2439,7 +2439,7 @@ function WebTradingInner() {
                   }}
                   title="Search symbols"
                   aria-label="Search symbols"
-                  className="w-[28px] h-[28px] rounded-md grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#2563EB] dark:hover:text-[#60A5FA]"
+                  className="w-[28px] h-[28px] rounded-md grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#947840] dark:hover:text-[#D8BE86]"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -2452,7 +2452,7 @@ function WebTradingInner() {
                 }}
                 title="Close panel"
                 aria-label="Close panel"
-                className="w-[28px] h-[28px] rounded-md grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+                className="w-[28px] h-[28px] rounded-md grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2461,22 +2461,22 @@ function WebTradingInner() {
             {/* VIEW 1: WATCHLIST */}
             {sideView === 'watchlist' && (
               <div className="flex-1 min-h-0 flex flex-col">
-                <div className="p-2 space-y-1.5 border-b border-[#DDE5F2] dark:border-[#1E293B] shrink-0 bg-[#F4F7FC]/60 dark:bg-[#0B1120]/50">
+                <div className="p-2 space-y-1.5 border-b border-[#E2DDD2] dark:border-[#24242C] shrink-0 bg-[#EFECE4]/60 dark:bg-[#0A0A0C]/50">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-[#7C776D] absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={watchlistSearch}
                       onChange={(e) => setWatchlistSearch(e.target.value)}
                       placeholder="Filter symbols..."
-                      className="w-full h-[30px] pl-7 pr-7 rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#FFFFFF] dark:bg-[#0F172A] text-[12px] outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
+                      className="w-full h-[30px] pl-7 pr-7 rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#FCFBFA] dark:bg-[#131317] text-[12px] outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
                     />
                     {watchlistSearch && (
                       <button
                         type="button"
                         onClick={() => setWatchlistSearch('')}
                         aria-label="Clear filter"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7C776D] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -2495,8 +2495,8 @@ function WebTradingInner() {
                           }}
                           className={`h-[22px] px-2 rounded text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                             active
-                              ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
-                              : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#162033]'
+                              ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                              : 'text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#1A1A20]'
                           }`}
                         >
                           {cat.label}
@@ -2507,7 +2507,7 @@ function WebTradingInner() {
                 </div>
 
                 {/* Column Header */}
-                <div className="h-[26px] px-2.5 grid grid-cols-[minmax(0,1fr)_78px_60px_22px] gap-1 items-center text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0B1120] shrink-0">
+                <div className="h-[26px] px-2.5 grid grid-cols-[minmax(0,1fr)_78px_60px_22px] gap-1 items-center text-[11px] font-medium text-[#5F5B52] dark:text-[#9E9A90] border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#EFECE4] dark:bg-[#0A0A0C] shrink-0">
                   <span>Symbol</span>
                   <span className="text-right">Bid</span>
                   <span className="text-right">Chg%</span>
@@ -2517,7 +2517,7 @@ function WebTradingInner() {
                 {/* Compact Crisp Rows */}
                 <div className="flex-1 min-h-0 overflow-y-auto">
                   {filteredWatchlist.length === 0 ? (
-                    <div className="py-10 px-4 text-center text-[12px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="py-10 px-4 text-center text-[12px] text-[#5F5B52] dark:text-[#9E9A90]">
                       {watchlistCat === 'FAVORITES'
                         ? 'Star symbols to pin them here.'
                         : 'No matching instruments.'}
@@ -2540,19 +2540,19 @@ function WebTradingInner() {
                               selectSymbolForPane(q.symbol, activePaneIndex);
                             }
                           }}
-                          className={`group h-[38px] md:h-[34px] px-2.5 grid grid-cols-[minmax(0,1fr)_78px_60px_22px] gap-1 items-center cursor-pointer transition-colors border-b border-[#DDE5F2]/50 dark:border-[#1E293B]/60 ${
+                          className={`group h-[38px] md:h-[34px] px-2.5 grid grid-cols-[minmax(0,1fr)_78px_60px_22px] gap-1 items-center cursor-pointer transition-colors border-b border-[#E2DDD2]/50 dark:border-[#24242C]/60 ${
                             selected
-                              ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15'
+                              ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
                               : flash === 'up'
                                 ? 'bg-[#089981]/10'
                                 : flash === 'down'
-                                  ? 'bg-[#E11D48]/10'
-                                  : 'hover:bg-[#F4F7FC] dark:hover:bg-[#162033]/70'
+                                  ? 'bg-[#F23645]/10'
+                                  : 'hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]/70'
                           }`}
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <InstrumentIcon symbol={q.symbol} category={q.category} size="xs" />
-                            <span className={`text-[12.5px] font-semibold truncate ${selected ? 'text-[#2563EB] dark:text-[#60A5FA]' : ''}`}>
+                            <span className={`text-[12.5px] font-semibold truncate ${selected ? 'text-[#947840] dark:text-[#D8BE86]' : ''}`}>
                               {q.symbol}
                             </span>
                           </div>
@@ -2561,7 +2561,7 @@ function WebTradingInner() {
                               flash === 'up'
                                 ? 'text-[#089981]'
                                 : flash === 'down'
-                                  ? 'text-[#E11D48]'
+                                  ? 'text-[#F23645]'
                                   : ''
                             }`}
                           >
@@ -2569,7 +2569,7 @@ function WebTradingInner() {
                           </span>
                           <span
                             className={`text-right font-mono text-[11.5px] font-semibold tabular-nums ${
-                              up ? 'text-[#089981]' : 'text-[#E11D48]'
+                              up ? 'text-[#089981]' : 'text-[#F23645]'
                             }`}
                           >
                             {up ? '+' : ''}
@@ -2581,8 +2581,8 @@ function WebTradingInner() {
                             aria-label={isFav ? 'Unstar' : 'Star'}
                             className={`grid place-items-center w-[20px] h-[20px] rounded transition-opacity ${
                               isFav
-                                ? 'opacity-100 text-[#2563EB] dark:text-[#60A5FA]'
-                                : 'opacity-35 group-hover:opacity-100 text-[#64748B]'
+                                ? 'opacity-100 text-[#947840] dark:text-[#D8BE86]'
+                                : 'opacity-35 group-hover:opacity-100 text-[#7C776D]'
                             }`}
                           >
                             <Star className={`w-3 h-3 ${isFav ? 'fill-current' : ''}`} />
@@ -2595,7 +2595,7 @@ function WebTradingInner() {
 
                 {/* Selected Symbol Detail Card */}
                 {activeQuote && (
-                  <div className="p-3 border-t border-[#DDE5F2] dark:border-[#1E293B] shrink-0 space-y-2 bg-[#F4F7FC] dark:bg-[#0B1120]">
+                  <div className="p-3 border-t border-[#E2DDD2] dark:border-[#24242C] shrink-0 space-y-2 bg-[#EFECE4] dark:bg-[#0A0A0C]">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <InstrumentIcon
@@ -2607,7 +2607,7 @@ function WebTradingInner() {
                           <div className="text-[13.5px] font-bold truncate">
                             {activeQuote.symbol}
                           </div>
-                          <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
+                          <div className="text-[11px] text-[#5F5B52] dark:text-[#9E9A90] truncate">
                             {activeQuote.name}
                           </div>
                         </div>
@@ -2615,7 +2615,7 @@ function WebTradingInner() {
                       <button
                         type="button"
                         onClick={() => openSideView('order')}
-                        className="h-[28px] px-3 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#60A5FA] text-white text-[11.5px] font-bold shrink-0 transition-colors"
+                        className="h-[28px] px-3 rounded-md bg-[#947840] hover:bg-[#806633] dark:bg-[#C8AC70] dark:hover:bg-[#D8BE86] text-[#FCFBFA] dark:text-[#0B0B0E] text-[11.5px] font-bold shrink-0 transition-colors"
                       >
                         Trade
                       </button>
@@ -2627,7 +2627,7 @@ function WebTradingInner() {
                       </span>
                       <span
                         className={`text-[12.5px] font-mono font-semibold tabular-nums ${
-                          activeQuote.changePct >= 0 ? 'text-[#089981]' : 'text-[#E11D48]'
+                          activeQuote.changePct >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                         }`}
                       >
                         {activeQuote.changePct >= 0 ? '+' : ''}
@@ -2635,11 +2635,11 @@ function WebTradingInner() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="flex items-center justify-between text-[11px] text-[#5F5B52] dark:text-[#9E9A90]">
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           className={`w-[7px] h-[7px] rounded-full ${
-                            activeQuote.marketOpen ? 'bg-[#089981]' : 'bg-[#94A3B8]'
+                            activeQuote.marketOpen ? 'bg-[#089981]' : 'bg-[#9E9A90]'
                           }`}
                         />
                         {activeQuote.marketOpen ? 'Market open' : 'Market closed'}
@@ -2651,18 +2651,18 @@ function WebTradingInner() {
 
                     {activeQuote.low !== null && activeQuote.high !== null && (
                       <div className="pt-0.5 space-y-1">
-                        <div className="flex justify-between text-[10px] font-mono text-[#475569] dark:text-[#94A3B8] tabular-nums">
+                        <div className="flex justify-between text-[10px] font-mono text-[#5F5B52] dark:text-[#9E9A90] tabular-nums">
                           <span>L {activeQuote.low.toFixed(activeQuote.digits)}</span>
                           <span className="font-sans">Day&apos;s Range</span>
                           <span>H {activeQuote.high.toFixed(activeQuote.digits)}</span>
                         </div>
-                        <div className="relative h-[4px] rounded-full bg-[#DDE5F2] dark:bg-[#1E293B]">
+                        <div className="relative h-[4px] rounded-full bg-[#E2DDD2] dark:bg-[#24242C]">
                           <div
-                            className="absolute inset-y-0 left-0 rounded-full bg-[#2563EB] dark:bg-[#3B82F6]"
+                            className="absolute inset-y-0 left-0 rounded-full bg-[#947840] dark:bg-[#C8AC70]"
                             style={{ width: `${dayRangePct}%` }}
                           />
                           <span
-                            className="absolute top-[5px] w-0 h-0 border-l-[4px] border-r-[4px] border-b-[5px] border-l-transparent border-r-transparent border-b-[#0B1528] dark:border-b-[#F1F5F9] -translate-x-1/2"
+                            className="absolute top-[5px] w-0 h-0 border-l-[4px] border-r-[4px] border-b-[5px] border-l-transparent border-r-transparent border-b-[#171614] dark:border-b-[#F4F2EC] -translate-x-1/2"
                             style={{ left: `${dayRangePct}%` }}
                           />
                         </div>
@@ -2681,7 +2681,7 @@ function WebTradingInner() {
                     <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="sm" />
                     <div className="min-w-0">
                       <div className="text-[14px] font-bold truncate">{activeSymbol}</div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
+                      <div className="text-[11px] text-[#5F5B52] dark:text-[#9E9A90] truncate">
                         {activeQuote?.name || 'Market instrument'}
                       </div>
                     </div>
@@ -2694,8 +2694,8 @@ function WebTradingInner() {
                     title="One-Click execution"
                     className={`h-[24px] px-2 rounded-md text-[10px] font-bold inline-flex items-center gap-1 border transition-colors shrink-0 ${
                       oneClick
-                        ? 'bg-[#2563EB]/12 border-[#2563EB]/45 text-[#1E40AF] dark:bg-[#3B82F6]/18 dark:border-[#3B82F6]/50 dark:text-[#93C5FD]'
-                        : 'border-[#C5D2E8] dark:border-[#334155] text-[#475569] dark:text-[#94A3B8]'
+                        ? 'bg-[#947840]/[0.12] border-[#947840]/45 text-[#745B2B] dark:bg-[#C8AC70]/[0.14] dark:border-[#C8AC70]/50 dark:text-[#D8BE86]'
+                        : 'border-[#CFC8B8] dark:border-[#2E2E38] text-[#5F5B52] dark:text-[#9E9A90]'
                     }`}
                   >
                     <Zap className={`w-3 h-3 ${oneClick ? 'fill-current' : ''}`} />
@@ -2723,8 +2723,8 @@ function WebTradingInner() {
                     }}
                     className={`h-[54px] rounded-lg border px-3 flex flex-col justify-center items-start text-left transition-colors disabled:opacity-45 ${
                       side === 'SELL'
-                        ? 'bg-[#E11D48] border-[#E11D48] text-white shadow-sm'
-                        : 'border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] hover:border-[#E11D48]'
+                        ? 'bg-[#F23645] border-[#F23645] text-white shadow-sm'
+                        : 'border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] hover:border-[#F23645]'
                     }`}
                   >
                     <span className="text-[10.5px] font-semibold uppercase flex items-center gap-1">
@@ -2753,7 +2753,7 @@ function WebTradingInner() {
                     className={`h-[54px] rounded-lg border px-3 flex flex-col justify-center items-start text-left transition-colors disabled:opacity-45 ${
                       side === 'BUY'
                         ? 'bg-[#089981] border-[#089981] text-white shadow-sm'
-                        : 'border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] hover:border-[#089981]'
+                        : 'border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] hover:border-[#089981]'
                     }`}
                   >
                     <span className="text-[10.5px] font-semibold uppercase flex items-center gap-1">
@@ -2766,7 +2766,7 @@ function WebTradingInner() {
                 </div>
 
                 {/* Market | Limit | Stop tabs */}
-                <div className="grid grid-cols-3 border-b border-[#DDE5F2] dark:border-[#1E293B]">
+                <div className="grid grid-cols-3 border-b border-[#E2DDD2] dark:border-[#24242C]">
                   {(['MARKET', 'LIMIT', 'STOP'] as const).map((t) => {
                     const active = orderTypeTab === t;
                     const disabled = t !== 'MARKET' && !terminalControls.pendingOrdersEnabled;
@@ -2778,8 +2778,8 @@ function WebTradingInner() {
                         onClick={() => setOrderTypeTab(t)}
                         className={`h-[30px] text-[12px] font-semibold border-b-2 transition-colors disabled:opacity-40 ${
                           active
-                            ? 'border-[#2563EB] dark:border-[#3B82F6] text-[#2563EB] dark:text-[#60A5FA]'
-                            : 'border-transparent text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                            ? 'border-[#947840] dark:border-[#C8AC70] text-[#947840] dark:text-[#D8BE86]'
+                            : 'border-transparent text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
                         }`}
                       >
                         {t === 'MARKET' ? 'Market' : t === 'LIMIT' ? 'Limit' : 'Stop'}
@@ -2806,7 +2806,7 @@ function WebTradingInner() {
                   {/* Trigger price for Limit/Stop */}
                   {orderTypeTab !== 'MARKET' && (
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                      <div className="flex items-center justify-between text-[11px] text-[#5F5B52] dark:text-[#9E9A90]">
                         <span>{orderTypeTab === 'LIMIT' ? 'Limit price' : 'Stop price'}</span>
                         {activeQuote && (
                           <button
@@ -2814,19 +2814,19 @@ function WebTradingInner() {
                             onClick={() =>
                               setTriggerPrice(activeQuote.mid.toFixed(activeQuote.digits))
                             }
-                            className="text-[10.5px] font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                            className="text-[10.5px] font-semibold text-[#947840] dark:text-[#D8BE86] hover:underline"
                           >
                             Use spot
                           </button>
                         )}
                       </div>
-                      <div className="flex h-[34px] rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] overflow-hidden focus-within:border-[#2563EB] dark:focus-within:border-[#3B82F6]">
+                      <div className="flex h-[34px] rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] overflow-hidden focus-within:border-[#947840] dark:focus-within:border-[#C8AC70]">
                         <button
                           type="button"
                           onClick={() =>
                             stepPriceField(triggerPrice, setTriggerPrice, -1, activeQuote?.mid)
                           }
-                          className="w-[34px] grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B]"
+                          className="w-[34px] grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C]"
                           aria-label="Decrease trigger"
                         >
                           <Minus className="w-3.5 h-3.5" />
@@ -2847,7 +2847,7 @@ function WebTradingInner() {
                           onClick={() =>
                             stepPriceField(triggerPrice, setTriggerPrice, 1, activeQuote?.mid)
                           }
-                          className="w-[34px] grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B]"
+                          className="w-[34px] grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C]"
                           aria-label="Increase trigger"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -2858,17 +2858,17 @@ function WebTradingInner() {
 
                   {/* Lots Stepper + Presets */}
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="flex items-center justify-between text-[11px] text-[#5F5B52] dark:text-[#9E9A90]">
                       <span>Lots</span>
                       <span className="font-mono tabular-nums">
                         {(parsedVol * estContractSize).toLocaleString()} units
                       </span>
                     </div>
-                    <div className="flex h-[34px] rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] overflow-hidden focus-within:border-[#2563EB] dark:focus-within:border-[#3B82F6]">
+                    <div className="flex h-[34px] rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] overflow-hidden focus-within:border-[#947840] dark:focus-within:border-[#C8AC70]">
                       <button
                         type="button"
                         onClick={() => stepVolume(-0.01)}
-                        className="w-[34px] grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B]"
+                        className="w-[34px] grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C]"
                         aria-label="Decrease lots"
                       >
                         <Minus className="w-3.5 h-3.5" />
@@ -2885,7 +2885,7 @@ function WebTradingInner() {
                       <button
                         type="button"
                         onClick={() => stepVolume(0.01)}
-                        className="w-[34px] grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#EBF0FA] dark:hover:bg-[#1E293B]"
+                        className="w-[34px] grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#E6E1D6] dark:hover:bg-[#24242C]"
                         aria-label="Increase lots"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -2900,8 +2900,8 @@ function WebTradingInner() {
                           onClick={() => setVolume(p)}
                           className={`h-[24px] rounded font-mono text-[10.5px] font-semibold tabular-nums transition-colors disabled:opacity-35 ${
                             volume === p
-                              ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
-                              : 'bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                              ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                              : 'bg-[#EFECE4] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#9E9A90] border border-[#E2DDD2] dark:border-[#24242C] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
                           }`}
                         >
                           {p}
@@ -2914,9 +2914,9 @@ function WebTradingInner() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <div className="flex justify-between text-[11px]">
-                        <span className="text-[#E11D48] font-semibold">Stop Loss</span>
+                        <span className="text-[#F23645] font-semibold">Stop Loss</span>
                         {tpSlProjections.slUsd !== null && (
-                          <span className="font-mono text-[10px] text-[#E11D48] tabular-nums">
+                          <span className="font-mono text-[10px] text-[#F23645] tabular-nums">
                             {tpSlProjections.slUsd >= 0 ? '+' : '-'}${Math.abs(tpSlProjections.slUsd).toFixed(0)}
                           </span>
                         )}
@@ -2927,7 +2927,7 @@ function WebTradingInner() {
                         value={stopLoss}
                         onChange={(e) => setStopLoss(e.target.value)}
                         placeholder="Optional"
-                        className="w-full h-[32px] px-2 rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] font-mono text-[12px] tabular-nums outline-none focus:border-[#E11D48]"
+                        className="w-full h-[32px] px-2 rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] font-mono text-[12px] tabular-nums outline-none focus:border-[#F23645]"
                       />
                     </div>
                     <div className="space-y-1">
@@ -2945,17 +2945,17 @@ function WebTradingInner() {
                         value={takeProfit}
                         onChange={(e) => setTakeProfit(e.target.value)}
                         placeholder="Optional"
-                        className="w-full h-[32px] px-2 rounded-md border border-[#C5D2E8] dark:border-[#334155] bg-[#F4F7FC] dark:bg-[#0B1120] font-mono text-[12px] tabular-nums outline-none focus:border-[#089981]"
+                        className="w-full h-[32px] px-2 rounded-md border border-[#CFC8B8] dark:border-[#2E2E38] bg-[#EFECE4] dark:bg-[#0A0A0C] font-mono text-[12px] tabular-nums outline-none focus:border-[#089981]"
                       />
                     </div>
                   </div>
 
                   {/* Expandable Risk % Auto-Lot Calc */}
-                  <div className="rounded-lg border border-[#DDE5F2] dark:border-[#1E293B] overflow-hidden">
+                  <div className="rounded-lg border border-[#E2DDD2] dark:border-[#24242C] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setTicketCalcOpen((v) => !v)}
-                      className="w-full h-[30px] px-2.5 flex items-center justify-between text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA] bg-[#F4F7FC] dark:bg-[#0B1120]"
+                      className="w-full h-[30px] px-2.5 flex items-center justify-between text-[11px] font-semibold text-[#947840] dark:text-[#D8BE86] bg-[#EFECE4] dark:bg-[#0A0A0C]"
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <Calculator className="w-3.5 h-3.5" />
@@ -2968,7 +2968,7 @@ function WebTradingInner() {
                       )}
                     </button>
                     {ticketCalcOpen && (
-                      <div className="p-2 border-t border-[#DDE5F2] dark:border-[#1E293B]">
+                      <div className="p-2 border-t border-[#E2DDD2] dark:border-[#24242C]">
                         <RiskCalculatorPanel
                           compact
                           activeQuote={activeQuote}
@@ -2994,23 +2994,23 @@ function WebTradingInner() {
                   </div>
 
                   {/* Summary KV */}
-                  <div className="pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] grid grid-cols-[1fr_auto] gap-y-1.5 text-[11.5px]">
-                    <span className="text-[#475569] dark:text-[#94A3B8]">Required margin</span>
+                  <div className="pt-2.5 border-t border-[#E2DDD2] dark:border-[#24242C] grid grid-cols-[1fr_auto] gap-y-1.5 text-[11.5px]">
+                    <span className="text-[#5F5B52] dark:text-[#9E9A90]">Required margin</span>
                     <span className="font-mono font-semibold tabular-nums">
                       {formatUsdCents(estMarginCents)}
                     </span>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">Free margin</span>
+                    <span className="text-[#5F5B52] dark:text-[#9E9A90]">Free margin</span>
                     <span className="font-mono font-semibold tabular-nums">
                       {selectedAccount ? formatUsdCents(freeMarginCents, { hide: hideBalance }) : '—'}
                     </span>
-                    <span className="text-[#475569] dark:text-[#94A3B8]">Pip value</span>
+                    <span className="text-[#5F5B52] dark:text-[#9E9A90]">Pip value</span>
                     <span className="font-mono font-semibold tabular-nums">
                       ${estPipValueUsd.toFixed(2)}
                     </span>
                     {tpSlProjections.slUsd !== null && (
                       <>
-                        <span className="text-[#475569] dark:text-[#94A3B8]">Est. risk / R:R</span>
-                        <span className="font-mono font-semibold tabular-nums text-[#E11D48]">
+                        <span className="text-[#5F5B52] dark:text-[#9E9A90]">Est. risk / R:R</span>
+                        <span className="font-mono font-semibold tabular-nums text-[#F23645]">
                           -${Math.abs(tpSlProjections.slUsd).toFixed(2)}
                           {tpSlProjections.rr ? ` (1:${tpSlProjections.rr})` : ''}
                         </span>
@@ -3018,7 +3018,7 @@ function WebTradingInner() {
                     )}
                     {estCommissionCents > 0 && (
                       <>
-                        <span className="text-[#475569] dark:text-[#94A3B8]">Est. commission</span>
+                        <span className="text-[#5F5B52] dark:text-[#9E9A90]">Est. commission</span>
                         <span className="font-mono font-semibold tabular-nums">
                           {formatUsdCents(estCommissionCents)}
                         </span>
@@ -3039,7 +3039,7 @@ function WebTradingInner() {
                     className={`w-full h-[42px] rounded-lg text-[13.5px] font-bold text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed shadow-sm ${
                       side === 'BUY'
                         ? 'bg-[#089981] hover:bg-[#067A66]'
-                        : 'bg-[#E11D48] hover:bg-[#BE123C]'
+                        : 'bg-[#F23645] hover:bg-[#D62839]'
                     }`}
                   >
                     {authRequired
@@ -3147,7 +3147,7 @@ function WebTradingInner() {
         {/* 46px Right Icon Strip (desktop & tablet) */}
         <nav
           aria-label="Panels"
-          className="hidden md:flex flex-col items-center py-1.5 gap-1 bg-[#FFFFFF] dark:bg-[#0F172A] shrink-0"
+          className="hidden md:flex flex-col items-center py-1.5 gap-1 bg-[#FCFBFA] dark:bg-[#131317] shrink-0"
         >
           {(
             [
@@ -3171,13 +3171,13 @@ function WebTradingInner() {
                 onClick={() => openSideView(item.id)}
                 className={`relative w-[36px] h-[36px] rounded-md grid place-items-center transition-colors ${
                   active
-                    ? 'bg-[#2563EB]/12 dark:bg-[#3B82F6]/18 text-[#2563EB] dark:text-[#60A5FA]'
-                    : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                    ? 'bg-[#947840]/[0.12] dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
+                    : 'text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
                 }`}
               >
                 <Icon className="w-[18px] h-[18px]" />
                 {item.badge > 0 && (
-                  <span className="absolute top-[2px] right-[2px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white text-[9px] font-bold grid place-items-center">
+                  <span className="absolute top-[2px] right-[2px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[9px] font-mono font-bold grid place-items-center tabular-nums">
                     {item.badge}
                   </span>
                 )}
@@ -3192,7 +3192,7 @@ function WebTradingInner() {
             title="Keyboard shortcuts (?)"
             aria-label="Keyboard shortcuts"
             onClick={() => setShortcutsOpen(true)}
-            className="w-[36px] h-[36px] rounded-md grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+            className="w-[36px] h-[36px] rounded-md grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
           >
             <HelpCircle className="w-[18px] h-[18px]" />
           </button>
@@ -3204,8 +3204,8 @@ function WebTradingInner() {
             onClick={() => setAccountMgrOpen((v) => !v)}
             className={`relative w-[36px] h-[36px] rounded-md grid place-items-center transition-colors ${
               accountMgrOpen
-                ? 'bg-[#2563EB]/12 dark:bg-[#3B82F6]/18 text-[#2563EB] dark:text-[#60A5FA]'
-                : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                ? 'bg-[#947840]/[0.12] dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
+                : 'text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
             }`}
           >
             <Briefcase className="w-[18px] h-[18px]" />
@@ -3264,64 +3264,60 @@ function WebTradingInner() {
         onClearLog={() => setActivityLog([])}
       />
 
-      {/* ===== ROW 4: PHONE BOTTOM 4-TAB BAR (56px + safe-area, never overlaps chart) ===== */}
-      <nav
-        aria-label="Terminal sections"
-        className="md:hidden grid grid-cols-4 bg-[#FFFFFF] dark:bg-[#0F172A] border-t border-[#DDE5F2] dark:border-[#1E293B] pb-[env(safe-area-inset-bottom,0px)] z-[720]"
-      >
-        {(
-          [
-            { id: 'chart' as const, label: 'Chart', icon: CandlestickChart, badge: 0 },
-            { id: 'watchlist' as const, label: 'Watchlist', icon: List, badge: 0 },
-            { id: 'order' as const, label: 'Trade', icon: SlidersHorizontal, badge: 0 },
-            { id: 'positions' as const, label: 'Positions', icon: Briefcase, badge: liveOpenPositions.length },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = phoneTab === tab.id && !phoneMoreOpen;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handlePhoneTab(tab.id)}
-              className={`relative h-[56px] flex flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold transition-colors ${
-                active
-                  ? 'text-[#2563EB] dark:text-[#60A5FA]'
-                  : 'text-[#475569] dark:text-[#94A3B8]'
-              }`}
-            >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 left-4 right-4 h-[2px] rounded-b bg-[#2563EB] dark:bg-[#3B82F6]"
-                />
-              )}
-              <Icon className="w-[20px] h-[20px]" />
-              <span>{tab.label}</span>
-              {tab.badge > 0 && (
-                <span className="absolute top-[6px] left-[calc(50%+8px)] min-w-[16px] h-[16px] px-1 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] text-white text-[9.5px] font-mono font-bold grid place-items-center tabular-nums">
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      {/* ===== ROW 4: FLOATING MATTE OBSIDIAN-GOLD CAPSULE PILL (mobile & native apps) ===== */}
+      <div className="md:hidden fixed inset-x-3 bottom-[env(safe-area-inset-bottom,0px)] z-[720] pointer-events-none flex justify-center">
+        <nav
+          aria-label="Terminal sections"
+          className="pointer-events-auto w-full max-w-[340px] mx-auto mb-2 h-11 rounded-full goltree-capsule-nav px-1.5 py-1 grid grid-cols-4 items-center gap-1"
+        >
+          {(
+            [
+              { id: 'chart' as const, label: 'Chart', icon: CandlestickChart, badge: 0 },
+              { id: 'watchlist' as const, label: 'Watchlist', icon: List, badge: 0 },
+              { id: 'order' as const, label: 'Trade', icon: SlidersHorizontal, badge: 0 },
+              { id: 'positions' as const, label: 'Positions', icon: Briefcase, badge: liveOpenPositions.length },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = phoneTab === tab.id && !phoneMoreOpen;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handlePhoneTab(tab.id)}
+                className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1px] text-[9.5px] leading-none font-semibold transition-all ${
+                  active
+                    ? 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/[0.14] dark:text-[#D8BE86] ring-1 ring-[#947840]/25 dark:ring-[#C8AC70]/30'
+                    : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
+                }`}
+              >
+                <Icon className="w-[15px] h-[15px]" />
+                <span className="tracking-tight">{tab.label}</span>
+                {tab.badge > 0 && (
+                  <span className="absolute -top-[1px] left-[calc(50%+6px)] min-w-[14px] h-[14px] px-1 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[8.5px] font-mono font-bold grid place-items-center tabular-nums leading-none shadow-sm">
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* ===== PHONE "MORE" SLIDE-UP SHEET (Chart Type, Settings, Compare, Reset View, Theme, Accounts, Deposit, Dashboard) ===== */}
       {phoneMoreOpen && (
         <>
           <div
             onClick={() => setPhoneMoreOpen(false)}
-            className="md:hidden fixed inset-0 z-[730] bg-[#0B1120]/50 backdrop-blur-[1px]"
+            className="md:hidden fixed inset-0 z-[730] bg-[#0A0A0C]/55 backdrop-blur-[2px]"
           />
-          <div className="md:hidden fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom,0px))] z-[740] rounded-t-2xl bg-[#FFFFFF] dark:bg-[#0F172A] border-t border-[#DDE5F2] dark:border-[#1E293B] p-3.5 space-y-3 shadow-2xl max-h-[80dvh] overflow-y-auto text-[#0B1528] dark:text-[#F1F5F9]">
-            <div className="flex items-center justify-between pb-2 border-b border-[#DDE5F2] dark:border-[#1E293B]">
-              <span className="text-[13.5px] font-bold">Chart Tools &amp; Account</span>
+          <div className="md:hidden fixed inset-x-2 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] z-[740] rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] p-3.5 space-y-3 shadow-[0_20px_52px_rgba(0,0,0,0.55)] max-h-[calc(100dvh-120px)] overflow-y-auto text-[#171614] dark:text-[#F4F2EC]">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E2DDD2] dark:border-[#24242C]">
+              <span className="text-[13.5px] font-display font-bold">Chart Tools &amp; Account</span>
               <button
                 type="button"
                 onClick={() => setPhoneMoreOpen(false)}
-                className="w-7 h-7 rounded-md grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                className="w-7 h-7 rounded-md grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3329,13 +3325,13 @@ function WebTradingInner() {
 
             {/* Account Switcher Strip */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
                 <span>Trading Account</span>
                 {selectedAccount && (
                   <button
                     type="button"
                     onClick={() => setHideBalance((h) => !h)}
-                    className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA] font-semibold normal-case"
+                    className="inline-flex items-center gap-1 text-[#947840] dark:text-[#D8BE86] font-semibold normal-case"
                   >
                     {hideBalance ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                     {hideBalance ? 'Show' : 'Hide'}
@@ -3346,7 +3342,7 @@ function WebTradingInner() {
                 <TerminalLink
                   href={loginHref}
                   onClick={() => setPhoneMoreOpen(false)}
-                  className="w-full h-[38px] rounded-lg bg-[#2563EB] text-white text-[12.5px] font-bold flex items-center justify-center"
+                  className="w-full h-[38px] rounded-lg bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[12.5px] font-bold flex items-center justify-center"
                 >
                   Sign in to Trade
                 </TerminalLink>
@@ -3354,7 +3350,7 @@ function WebTradingInner() {
                 <TerminalLink
                   href={urls.newAccount}
                   onClick={() => setPhoneMoreOpen(false)}
-                  className="w-full h-[38px] rounded-lg bg-[#2563EB] text-white text-[12.5px] font-bold flex items-center justify-center gap-1.5"
+                  className="w-full h-[38px] rounded-lg bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[12.5px] font-bold flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
                   Open New Account
@@ -3376,8 +3372,8 @@ function WebTradingInner() {
                         }}
                         className={`w-full px-2.5 py-2 rounded-lg border flex items-center justify-between text-left transition-colors ${
                           active
-                            ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 border-[#2563EB]/40 dark:border-[#3B82F6]/45'
-                            : 'bg-[#F4F7FC] dark:bg-[#0B1120] border-[#DDE5F2] dark:border-[#1E293B]'
+                            ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border-[#947840]/40 dark:border-[#C8AC70]/45'
+                            : 'bg-[#EFECE4] dark:bg-[#0A0A0C] border-[#E2DDD2] dark:border-[#24242C]'
                         }`}
                       >
                         <div className="min-w-0">
@@ -3386,7 +3382,7 @@ function WebTradingInner() {
                               className={`px-1 py-0.5 rounded text-[9px] font-bold uppercase ${
                                 acc.mode === 'REAL'
                                   ? 'bg-[#089981]/15 text-[#089981]'
-                                  : 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]'
+                                  : 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
                               }`}
                             >
                               {acc.mode}
@@ -3395,13 +3391,13 @@ function WebTradingInner() {
                               #{acc.number}
                             </span>
                           </div>
-                          <div className="text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8]">
+                          <div className="text-[10px] font-mono text-[#7C776D] dark:text-[#9E9A90]">
                             {ACCOUNT_TYPES[acc.type].name} · 1:{acc.leverage}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 font-mono text-[12px] font-bold tabular-nums shrink-0 ml-2">
                           <span>{formatUsdCents(accEq, { hide: hideBalance })}</span>
-                          {active && <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />}
+                          {active && <Check className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />}
                         </div>
                       </button>
                     );
@@ -3412,7 +3408,7 @@ function WebTradingInner() {
 
             {/* Chart Type Quick Pills */}
             <div className="space-y-1.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
                 Chart Type
               </div>
               <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -3428,8 +3424,8 @@ function WebTradingInner() {
                       }}
                       className={`h-[30px] px-2.5 rounded-md text-[11px] font-semibold shrink-0 transition-colors ${
                         active
-                          ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
-                          : 'bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
+                          ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                          : 'bg-[#EFECE4] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#9E9A90] border border-[#E2DDD2] dark:border-[#24242C]'
                       }`}
                     >
                       {ct.short}
@@ -3447,9 +3443,9 @@ function WebTradingInner() {
                   setPhoneMoreOpen(false);
                   getActiveApi()?.openCompare();
                 }}
-                className="h-[38px] px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center gap-2 font-semibold"
+                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
               >
-                <PlusCircle className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                <PlusCircle className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 <span>Compare</span>
               </button>
               <button
@@ -3458,9 +3454,9 @@ function WebTradingInner() {
                   setPhoneMoreOpen(false);
                   getActiveApi()?.openSettings();
                 }}
-                className="h-[38px] px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center gap-2 font-semibold"
+                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
               >
-                <Settings className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                <Settings className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 <span>Settings</span>
               </button>
               <button
@@ -3469,9 +3465,9 @@ function WebTradingInner() {
                   setPhoneMoreOpen(false);
                   getActiveApi()?.resetView();
                 }}
-                className="h-[38px] px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center gap-2 font-semibold"
+                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
               >
-                <RotateCcw className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                <RotateCcw className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 <span>Reset View</span>
               </button>
               <button
@@ -3480,12 +3476,12 @@ function WebTradingInner() {
                   toggleTheme();
                   setPhoneMoreOpen(false);
                 }}
-                className="h-[38px] px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center gap-2 font-semibold"
+                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
               >
                 {resolvedTheme === 'dark' ? (
-                  <Sun className="w-4 h-4 text-[#60A5FA]" />
+                  <Sun className="w-4 h-4 text-[#D8BE86]" />
                 ) : (
-                  <Moon className="w-4 h-4 text-[#2563EB]" />
+                  <Moon className="w-4 h-4 text-[#947840]" />
                 )}
                 <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
               </button>
@@ -3507,9 +3503,9 @@ function WebTradingInner() {
                       setPhoneTab('chart');
                       setSideView(tool.id);
                     }}
-                    className="h-[38px] px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center gap-2 font-semibold"
+                    className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
                   >
-                    <Icon className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                    <Icon className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                     <span>{tool.label}</span>
                   </button>
                 );
@@ -3520,7 +3516,7 @@ function WebTradingInner() {
                   setPhoneMoreOpen(false);
                   void handleTakeScreenshot();
                 }}
-                className="col-span-2 h-[40px] px-3 rounded-lg bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 border border-[#2563EB]/30 dark:border-[#3B82F6]/35 text-[#1E40AF] dark:text-[#93C5FD] flex items-center justify-center gap-2 font-bold active:scale-[0.99] transition-transform"
+                className="col-span-2 h-[40px] px-3 rounded-lg bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border border-[#947840]/30 dark:border-[#C8AC70]/35 text-[#745B2B] dark:text-[#D8BE86] flex items-center justify-center gap-2 font-bold active:scale-[0.99] transition-transform"
               >
                 <Camera className="w-4 h-4" />
                 <span>Chart Snapshot (Save PNG)</span>
@@ -3528,7 +3524,7 @@ function WebTradingInner() {
             </div>
 
             {/* Account Navigation Actions (ZERO Admin links) */}
-            <div className="pt-2 border-t border-[#DDE5F2] dark:border-[#1E293B] grid grid-cols-2 gap-1.5 text-[12px]">
+            <div className="pt-2 border-t border-[#E2DDD2] dark:border-[#24242C] grid grid-cols-2 gap-1.5 text-[12px]">
               <TerminalLink
                 href={urls.deposit}
                 onClick={() => setPhoneMoreOpen(false)}
@@ -3540,15 +3536,15 @@ function WebTradingInner() {
               <TerminalLink
                 href={dashboardUrl}
                 onClick={() => setPhoneMoreOpen(false)}
-                className="h-[38px] rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] font-semibold flex items-center justify-center gap-1.5"
+                className="h-[38px] rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] font-semibold flex items-center justify-center gap-1.5"
               >
-                <LayoutDashboard className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                <LayoutDashboard className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 Dashboard
               </TerminalLink>
               <TerminalLink
                 href={urls.newAccount}
                 onClick={() => setPhoneMoreOpen(false)}
-                className="h-[38px] rounded-lg bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 text-[#1E40AF] dark:text-[#93C5FD] font-bold flex items-center justify-center gap-1"
+                className="h-[38px] rounded-lg bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#745B2B] dark:text-[#D8BE86] font-bold flex items-center justify-center gap-1"
               >
                 <Plus className="w-4 h-4" />
                 Open New Account
@@ -3559,9 +3555,9 @@ function WebTradingInner() {
                   setSoundEnabled((s) => !s);
                   setPhoneMoreOpen(false);
                 }}
-                className="h-[38px] rounded-lg bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] font-semibold flex items-center justify-center gap-1.5"
+                className="h-[38px] rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] font-semibold flex items-center justify-center gap-1.5"
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" /> : <VolumeX className="w-4 h-4" />}
+                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" /> : <VolumeX className="w-4 h-4" />}
                 {soundEnabled ? 'Sound On' : 'Muted'}
               </button>
             </div>
@@ -3580,12 +3576,12 @@ function WebTradingInner() {
               openMenu.id === 'account' || openMenu.id === 'more',
               openMenu.id === 'account' ? 292 : openMenu.id === 'layout' ? 224 : 204
             )}
-            className="fixed z-[1000] rounded-xl bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_10px_30px_rgba(11,21,40,0.16)] dark:shadow-[0_14px_38px_rgba(0,0,0,0.65)] py-1.5 max-h-[calc(100dvh-60px)] overflow-y-auto text-[13px] text-[#0B1528] dark:text-[#F1F5F9]"
+            className="fixed z-[1000] rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_10px_30px_rgba(23,22,20,0.16)] dark:shadow-[0_14px_38px_rgba(0,0,0,0.65)] py-1.5 max-h-[calc(100dvh-60px)] overflow-y-auto text-[13px] text-[#171614] dark:text-[#F4F2EC]"
           >
             {openMenu.id === 'interval' &&
               INTERVAL_GROUPS.map((g) => (
                 <div key={g.label}>
-                  <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
                     {g.label}
                   </div>
                   {g.items.map((it) => {
@@ -3598,14 +3594,14 @@ function WebTradingInner() {
                           setActiveInterval(it.value);
                           closeMenu();
                         }}
-                        className={`w-full h-[32px] px-3 flex items-center justify-between text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033] ${
+                        className={`w-full h-[32px] px-3 flex items-center justify-between text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] ${
                           active
-                            ? 'text-[#2563EB] dark:text-[#60A5FA] bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 font-semibold'
+                            ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] font-semibold'
                             : ''
                         }`}
                       >
                         <span>{it.name}</span>
-                        <span className="font-mono text-[11px] tabular-nums text-[#64748B] dark:text-[#94A3B8]">
+                        <span className="font-mono text-[11px] tabular-nums text-[#7C776D] dark:text-[#9E9A90]">
                           {it.short}
                         </span>
                       </button>
@@ -3625,9 +3621,9 @@ function WebTradingInner() {
                       setActiveChartType(ct.id);
                       closeMenu();
                     }}
-                    className={`w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033] ${
+                    className={`w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] ${
                       active
-                        ? 'text-[#2563EB] dark:text-[#60A5FA] bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 font-semibold'
+                        ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] font-semibold'
                         : ''
                     }`}
                   >
@@ -3639,7 +3635,7 @@ function WebTradingInner() {
 
             {openMenu.id === 'layout' && (
               <div className="px-2 py-1 space-y-1">
-                <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
                   Chart layout
                 </div>
                 {(
@@ -3660,15 +3656,15 @@ function WebTradingInner() {
                         changeLayoutMode(opt.id);
                         closeMenu();
                       }}
-                      className={`w-full h-[32px] px-2 rounded-md flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033] ${
+                      className={`w-full h-[32px] px-2 rounded-md flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] ${
                         active
-                          ? 'text-[#2563EB] dark:text-[#60A5FA] bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 font-semibold'
+                          ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] font-semibold'
                           : ''
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="flex-1">{opt.label}</span>
-                      <span className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">{opt.key}</span>
+                      <span className="font-mono text-[10px] text-[#7C776D] dark:text-[#9E9A90]">{opt.key}</span>
                     </button>
                   );
                 })}
@@ -3677,12 +3673,12 @@ function WebTradingInner() {
 
             {openMenu.id === 'account' && (
               <div className="space-y-1">
-                <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#DDE5F2] dark:border-[#1E293B]">
+                <div className="px-3 py-1.5 flex items-center justify-between border-b border-[#E2DDD2] dark:border-[#24242C]">
                   <div className="min-w-0">
                     <div className="text-[12.5px] font-bold truncate">
                       {[user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Trader'}
                     </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
+                    <div className="text-[11px] text-[#7C776D] dark:text-[#9E9A90] truncate">
                       {user?.email || ''}
                     </div>
                   </div>
@@ -3690,7 +3686,7 @@ function WebTradingInner() {
                     type="button"
                     onClick={() => setHideBalance((h) => !h)}
                     title={hideBalance ? 'Show balances' : 'Hide balances'}
-                    className="w-7 h-7 rounded-md grid place-items-center text-[#475569] dark:text-[#94A3B8] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                    className="w-7 h-7 rounded-md grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                   >
                     {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -3710,8 +3706,8 @@ function WebTradingInner() {
                           setSelectedAccountId(acc.id);
                           closeMenu();
                         }}
-                        className={`w-full px-2 py-2 rounded-lg flex items-center justify-between text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033] ${
-                          active ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/16' : ''
+                        className={`w-full px-2 py-2 rounded-lg flex items-center justify-between text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] ${
+                          active ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]' : ''
                         }`}
                       >
                         <div className="min-w-0">
@@ -3720,27 +3716,27 @@ function WebTradingInner() {
                               className={`px-1 py-0.5 rounded text-[9px] font-bold uppercase leading-none ${
                                 acc.mode === 'REAL'
                                   ? 'bg-[#089981]/15 text-[#089981]'
-                                  : 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]'
+                                  : 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
                               }`}
                             >
                               {acc.mode}
                             </span>
                             <span className="font-mono text-[12px] font-bold tabular-nums">#{acc.number}</span>
                           </div>
-                          <div className="text-[10px] font-mono text-[#64748B] dark:text-[#94A3B8]">
+                          <div className="text-[10px] font-mono text-[#7C776D] dark:text-[#9E9A90]">
                             {ACCOUNT_TYPES[acc.type].name} · 1:{acc.leverage}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0 ml-2 font-mono text-[12px] font-bold tabular-nums">
                           <span>{formatUsdCents(accEquity, { hide: hideBalance })}</span>
-                          {active && <Check className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />}
+                          {active && <Check className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />}
                         </div>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="pt-1.5 mt-1 border-t border-[#DDE5F2] dark:border-[#1E293B] px-2 space-y-1">
+                <div className="pt-1.5 mt-1 border-t border-[#E2DDD2] dark:border-[#24242C] px-2 space-y-1">
                   <div className="grid grid-cols-2 gap-1.5">
                     <TerminalLink
                       href={urls.deposit}
@@ -3753,7 +3749,7 @@ function WebTradingInner() {
                     <TerminalLink
                       href={urls.newAccount}
                       onClick={closeMenu}
-                      className="h-[32px] rounded-md bg-[#2563EB]/10 dark:bg-[#3B82F6]/16 hover:bg-[#2563EB] hover:text-white text-[#1E40AF] dark:text-[#93C5FD] text-[11.5px] font-bold flex items-center justify-center gap-1 transition-colors"
+                      className="h-[32px] rounded-md bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border border-[#947840]/25 dark:border-[#C8AC70]/30 hover:bg-[#947840] hover:text-[#FCFBFA] dark:hover:bg-[#C8AC70] dark:hover:text-[#0B0B0E] text-[#745B2B] dark:text-[#D8BE86] text-[11.5px] font-bold flex items-center justify-center gap-1 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Open New
@@ -3762,9 +3758,9 @@ function WebTradingInner() {
                   <TerminalLink
                     href={dashboardUrl}
                     onClick={closeMenu}
-                    className="w-full h-[30px] px-2 rounded-md hover:bg-[#F4F7FC] dark:hover:bg-[#162033] flex items-center gap-2 text-[12px] font-medium"
+                    className="w-full h-[30px] px-2 rounded-md hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] flex items-center gap-2 text-[12px] font-medium"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                    <LayoutDashboard className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
                     Dashboard
                   </TerminalLink>
                 </div>
@@ -3779,11 +3775,11 @@ function WebTradingInner() {
                     setScalperOpen((v) => !v);
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
-                  <Zap className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                  <Zap className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                   <span className="flex-1">Scalper</span>
-                  <span className="text-[10.5px] font-mono text-[#64748B]">P</span>
+                  <span className="text-[10.5px] font-mono text-[#7C776D]">P</span>
                 </button>
                 <button
                   type="button"
@@ -3792,7 +3788,7 @@ function WebTradingInner() {
                     closeMenu();
                   }}
                   disabled={!undoRedoState.enableUndo}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033] disabled:opacity-40"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] disabled:opacity-40"
                 >
                   <Undo2 className="w-4 h-4" />
                   <span>Undo</span>
@@ -3804,7 +3800,7 @@ function WebTradingInner() {
                     closeMenu();
                   }}
                   disabled={!undoRedoState.enableRedo}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033] disabled:opacity-40"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] disabled:opacity-40"
                 >
                   <Redo2 className="w-4 h-4" />
                   <span>Redo</span>
@@ -3815,7 +3811,7 @@ function WebTradingInner() {
                     getActiveApi()?.resetView();
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Reset view</span>
@@ -3826,7 +3822,7 @@ function WebTradingInner() {
                     getActiveApi()?.openSettings();
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
                   <Settings className="w-4 h-4" />
                   <span>Chart settings</span>
@@ -3837,9 +3833,9 @@ function WebTradingInner() {
                     void handleTakeScreenshot();
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
-                  <Camera className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                  <Camera className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                   <span>Take snapshot</span>
                 </button>
                 <button
@@ -3848,7 +3844,7 @@ function WebTradingInner() {
                     void toggleFullscreen();
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
                   <Maximize2 className="w-4 h-4" />
                   <span>Fullscreen</span>
@@ -3859,9 +3855,9 @@ function WebTradingInner() {
                     setSoundEnabled((s) => !s);
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
-                  {soundEnabled ? <Volume2 className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" /> : <VolumeX className="w-4 h-4" />}
+                  {soundEnabled ? <Volume2 className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" /> : <VolumeX className="w-4 h-4" />}
                   <span>{soundEnabled ? 'Mute chimes' : 'Enable chimes'}</span>
                 </button>
                 <button
@@ -3870,20 +3866,20 @@ function WebTradingInner() {
                     toggleTheme();
                     closeMenu();
                   }}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
                   {resolvedTheme === 'dark' ? (
-                    <Sun className="w-4 h-4 text-[#60A5FA]" />
+                    <Sun className="w-4 h-4 text-[#D8BE86]" />
                   ) : (
-                    <Moon className="w-4 h-4 text-[#2563EB]" />
+                    <Moon className="w-4 h-4 text-[#947840]" />
                   )}
                   <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
                 </button>
-                <div className="my-1 border-t border-[#DDE5F2] dark:border-[#1E293B]" />
+                <div className="my-1 border-t border-[#E2DDD2] dark:border-[#24242C]" />
                 <TerminalLink
                   href={urls.deposit}
                   onClick={closeMenu}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-[#089981] font-semibold hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 text-[#089981] font-semibold hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
                   <Wallet className="w-4 h-4" />
                   <span>Deposit Funds</span>
@@ -3891,9 +3887,9 @@ function WebTradingInner() {
                 <TerminalLink
                   href={dashboardUrl}
                   onClick={closeMenu}
-                  className="w-full h-[32px] px-3 flex items-center gap-2.5 hover:bg-[#F4F7FC] dark:hover:bg-[#162033]"
+                  className="w-full h-[32px] px-3 flex items-center gap-2.5 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
                 >
-                  <LayoutDashboard className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                  <LayoutDashboard className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                   <span>Dashboard</span>
                 </TerminalLink>
               </div>
@@ -3943,21 +3939,21 @@ function WebTradingInner() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed top-[48px] left-2 right-2 md:left-auto md:right-[56px] z-[2000] md:max-w-[340px] rounded-lg bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] border-l-[3px] shadow-xl px-3 py-2.5 flex items-center gap-2 text-[12.5px] font-medium ${
-            toast.kind === 'ok' ? 'border-l-[#089981]' : 'border-l-[#E11D48]'
+          className={`fixed top-[48px] left-2 right-2 md:left-auto md:right-[56px] z-[2000] md:max-w-[340px] rounded-lg bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] border-l-[3px] shadow-xl px-3 py-2.5 flex items-center gap-2 text-[12.5px] font-medium ${
+            toast.kind === 'ok' ? 'border-l-[#089981]' : 'border-l-[#F23645]'
           }`}
         >
           {toast.kind === 'ok' ? (
             <TrendingUp className="w-4 h-4 text-[#089981] shrink-0" />
           ) : (
-            <TrendingDown className="w-4 h-4 text-[#E11D48] shrink-0" />
+            <TrendingDown className="w-4 h-4 text-[#F23645] shrink-0" />
           )}
           <span className="flex-1 leading-snug">{toast.text}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
             aria-label="Dismiss"
-            className="text-[#64748B] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]"
+            className="text-[#7C776D] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -3975,14 +3971,14 @@ function WebTradingInner() {
       >
         <div className="space-y-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#7C776D] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               autoFocus
               value={modalSearchQuery}
               onChange={(e) => setModalSearchQuery(e.target.value)}
               placeholder="Search XAUUSD, BTCUSD, EURUSD, US500..."
-              className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] text-sm outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
+              className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#CFC8B8] dark:border-[#2E2E38] text-sm outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
             />
           </div>
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -3994,8 +3990,8 @@ function WebTradingInner() {
                   onClick={() => setModalSearchCat(cat)}
                   className={`px-2.5 py-1 rounded-md text-[10.5px] font-bold uppercase tracking-wider shrink-0 transition-colors ${
                     modalSearchCat === cat
-                      ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
-                      : 'bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#94A3B8]'
+                      ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                      : 'bg-[#EFECE4] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#9E9A90]'
                   }`}
                 >
                   {cat === 'FAVORITES' ? 'Fav' : cat}
@@ -4003,7 +3999,7 @@ function WebTradingInner() {
               )
             )}
           </div>
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#E2DDD2] dark:divide-[#24242C]">
             {modalFilteredQuotes.map((q) => {
               const up = q.changePct >= 0;
               return (
@@ -4013,8 +4009,8 @@ function WebTradingInner() {
                   onClick={() => selectSymbolForPane(q.symbol, symbolPickerPaneIdx ?? activePaneIndex)}
                   className={`w-full px-2.5 py-2.5 flex items-center justify-between text-left transition-colors ${
                     q.symbol === activeSymbol
-                      ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15'
-                      : 'hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                      ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
+                      : 'hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -4022,9 +4018,9 @@ function WebTradingInner() {
                     <div className="min-w-0">
                       <div className="text-[13px] font-bold flex items-center gap-1.5">
                         <span>{q.symbol}</span>
-                        <span className="text-[10px] font-medium text-[#64748B] dark:text-[#94A3B8]">{q.category}</span>
+                        <span className="text-[10px] font-medium text-[#7C776D] dark:text-[#9E9A90]">{q.category}</span>
                       </div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate">
+                      <div className="text-[11px] text-[#5F5B52] dark:text-[#9E9A90] truncate">
                         {q.name}
                       </div>
                     </div>
@@ -4033,7 +4029,7 @@ function WebTradingInner() {
                     <div className="text-[12.5px] font-bold">{q.bid.toFixed(q.digits)}</div>
                     <div
                       className={`text-[10.5px] font-semibold ${
-                        up ? 'text-[#089981]' : 'text-[#E11D48]'
+                        up ? 'text-[#089981]' : 'text-[#F23645]'
                       }`}
                     >
                       {up ? '+' : ''}
@@ -4064,18 +4060,18 @@ function WebTradingInner() {
               value={editTp}
               onChange={(e) => setEditTp(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] text-sm font-mono tabular-nums outline-none focus:border-[#089981]"
+              className="w-full h-10 px-3 rounded-lg bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#CFC8B8] dark:border-[#2E2E38] text-sm font-mono tabular-nums outline-none focus:border-[#089981]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#E11D48] mb-1">Stop Loss</label>
+            <label className="block text-xs font-semibold text-[#F23645] mb-1">Stop Loss</label>
             <input
               type="number"
               step="any"
               value={editSl}
               onChange={(e) => setEditSl(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] text-sm font-mono tabular-nums outline-none focus:border-[#E11D48]"
+              className="w-full h-10 px-3 rounded-lg bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#CFC8B8] dark:border-[#2E2E38] text-sm font-mono tabular-nums outline-none focus:border-[#F23645]"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -4101,7 +4097,7 @@ function WebTradingInner() {
       >
         <form onSubmit={handleSavePendingEdit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] mb-1">
+            <label className="block text-xs font-semibold text-[#947840] dark:text-[#D8BE86] mb-1">
               Trigger Price
             </label>
             <input
@@ -4110,7 +4106,7 @@ function WebTradingInner() {
               required
               value={editPendingPrice}
               onChange={(e) => setEditPendingPrice(e.target.value)}
-              className="w-full h-10 px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] text-sm font-mono tabular-nums outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
+              className="w-full h-10 px-3 rounded-lg bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#CFC8B8] dark:border-[#2E2E38] text-sm font-mono tabular-nums outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
             />
           </div>
           <div>
@@ -4121,18 +4117,18 @@ function WebTradingInner() {
               value={editPendingTp}
               onChange={(e) => setEditPendingTp(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] text-sm font-mono tabular-nums outline-none focus:border-[#089981]"
+              className="w-full h-10 px-3 rounded-lg bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#CFC8B8] dark:border-[#2E2E38] text-sm font-mono tabular-nums outline-none focus:border-[#089981]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#E11D48] mb-1">Stop Loss</label>
+            <label className="block text-xs font-semibold text-[#F23645] mb-1">Stop Loss</label>
             <input
               type="number"
               step="any"
               value={editPendingSl}
               onChange={(e) => setEditPendingSl(e.target.value)}
               placeholder="Leave blank to remove"
-              className="w-full h-10 px-3 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] text-sm font-mono tabular-nums outline-none focus:border-[#E11D48]"
+              className="w-full h-10 px-3 rounded-lg bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#CFC8B8] dark:border-[#2E2E38] text-sm font-mono tabular-nums outline-none focus:border-[#F23645]"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -4153,9 +4149,9 @@ export default function WebTradingPage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 h-[100dvh] w-full bg-[#FFFFFF] dark:bg-[#0B1120] flex items-center justify-center">
-          <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#475569] dark:text-[#94A3B8]">
-            <span className="w-5 h-5 rounded-full border-2 border-[#DDE5F2] dark:border-[#1E293B] border-t-[#2563EB] dark:border-t-[#3B82F6] animate-spin" />
+        <div className="fixed inset-0 h-[100dvh] w-full bg-[#FCFBFA] dark:bg-[#0A0A0C] flex items-center justify-center">
+          <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#5F5B52] dark:text-[#9E9A90]">
+            <span className="w-5 h-5 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
             Loading Goltree Terminal…
           </div>
         </div>

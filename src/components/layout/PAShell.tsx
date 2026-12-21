@@ -61,7 +61,7 @@ interface NotificationItem {
 }
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/50';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/50';
 
 function formatRelativeTime(iso?: string | null): string {
   if (!iso) return '';
@@ -109,15 +109,15 @@ export function GoltreeLogo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 select-none">
       <span
-        className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white font-display font-extrabold text-[15px] inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(37,99,235,0.45)] shrink-0"
+        className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#D8BE86] via-[#C8AC70] to-[#9E8147] text-[#0B0B0E] border border-[#D8BE86]/45 font-display font-extrabold text-[15px] inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(200,172,112,0.45)] shrink-0"
         aria-hidden="true"
       >
         G
       </span>
       {!compact && (
         <span className="font-display text-[19px] font-bold tracking-tight leading-none">
-          <span className="text-[#0B1528] dark:text-[#F1F5F9]">Gol</span>
-          <span className="text-[#2563EB] dark:text-[#60A5FA]">tree</span>
+          <span className="text-[#171614] dark:text-[#F4F2EC]">Gol</span>
+          <span className="text-[#947840] dark:text-[#D8BE86]">tree</span>
         </span>
       )}
     </span>
@@ -125,9 +125,9 @@ export function GoltreeLogo({ compact = false }: { compact?: boolean }) {
 }
 
 const ACTIVE_SUBLINK =
-  'relative bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1D4ED8] dark:text-[#60A5FA] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[#2563EB] dark:before:bg-[#3B82F6]';
+  'relative bg-[#947840]/10 dark:bg-[#C8AC70]/15 text-[#745B2B] dark:text-[#D8BE86] font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-[#947840] dark:before:bg-[#C8AC70]';
 const INACTIVE_SUBLINK =
-  'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]';
+  'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]';
 
 export function PAShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -323,12 +323,12 @@ export function PAShell({ children }: { children: React.ReactNode }) {
 
   const renderBalancePanel = () => (
     <div className="p-4">
-      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#DDE5F2] dark:border-[#1E293B]">
+      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#E2DDD2] dark:border-white/[0.075]">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
             Total Real Balance
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#2563EB] dark:text-[#60A5FA] mt-0.5">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#947840] dark:text-[#D8BE86] mt-0.5">
             {formatUsdCents(totalBalanceCents, { hide: hideBalance })}
           </div>
         </div>
@@ -336,7 +336,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setPopover(null)}
           aria-label="Close balance panel"
-          className={`h-8 w-8 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white transition-colors shrink-0 cursor-pointer ${FOCUS_RING}`}
+          className={`h-8 w-8 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-white transition-colors shrink-0 cursor-pointer ${FOCUS_RING}`}
         >
           <X className="w-4 h-4" />
         </button>
@@ -346,41 +346,41 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         <Link
           href="/pa/payments/deposit"
           onClick={() => setPopover(null)}
-          className={`text-center py-2 min-h-[38px] flex items-center justify-center rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors ${FOCUS_RING}`}
+          className={`text-center py-2 min-h-[38px] flex items-center justify-center rounded-xl goltree-gold-btn text-xs font-semibold transition-colors ${FOCUS_RING}`}
         >
           Deposit
         </Link>
         <Link
           href="/pa/payments/withdrawal"
           onClick={() => setPopover(null)}
-          className={`text-center py-2 min-h-[38px] flex items-center justify-center rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] border border-[#DDE5F2] dark:border-[#1E293B] text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9] transition-colors ${FOCUS_RING}`}
+          className={`text-center py-2 min-h-[38px] flex items-center justify-center rounded-xl bg-[#EFECE4] dark:bg-[#1A1A20] hover:bg-[#E6E1D5] dark:hover:bg-[#22222A] border border-[#E2DDD2] dark:border-white/[0.075] text-xs font-semibold text-[#171614] dark:text-[#F4F2EC] transition-colors ${FOCUS_RING}`}
         >
           Withdraw
         </Link>
         <Link
           href="/pa/payments/transfer"
           onClick={() => setPopover(null)}
-          className={`text-center py-2 min-h-[38px] flex items-center justify-center rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] border border-[#DDE5F2] dark:border-[#1E293B] text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9] transition-colors ${FOCUS_RING}`}
+          className={`text-center py-2 min-h-[38px] flex items-center justify-center rounded-xl bg-[#EFECE4] dark:bg-[#1A1A20] hover:bg-[#E6E1D5] dark:hover:bg-[#22222A] border border-[#E2DDD2] dark:border-white/[0.075] text-xs font-semibold text-[#171614] dark:text-[#F4F2EC] transition-colors ${FOCUS_RING}`}
         >
           Transfer
         </Link>
       </div>
 
-      <div className="flex items-center justify-between py-2.5 border-y border-[#DDE5F2] dark:border-[#1E293B]">
-        <span className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">Hide balance</span>
+      <div className="flex items-center justify-between py-2.5 border-y border-[#E2DDD2] dark:border-white/[0.075]">
+        <span className="text-xs font-medium text-[#5F5B52] dark:text-[#9E9A90]">Hide balance</span>
         <Switch checked={hideBalance} onChange={setHideBalance} />
       </div>
 
       <div className="mt-2.5 space-y-1.5 text-xs">
         <div className="flex justify-between items-center py-1">
-          <span className="text-[#64748B] dark:text-[#94A3B8]">Main Wallet</span>
-          <span className="font-semibold font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
+          <span className="text-[#6F6B61] dark:text-[#9E9A90]">Main Wallet</span>
+          <span className="font-semibold font-mono tabular-nums text-[#171614] dark:text-[#F4F2EC]">
             {formatUsdCents(walletCents, { hide: hideBalance })}
           </span>
         </div>
         <div className="flex justify-between items-center py-1">
-          <span className="text-[#64748B] dark:text-[#94A3B8]">Real Trading Accounts</span>
-          <span className="font-semibold font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
+          <span className="text-[#6F6B61] dark:text-[#9E9A90]">Real Trading Accounts</span>
+          <span className="font-semibold font-mono tabular-nums text-[#171614] dark:text-[#F4F2EC]">
             {formatUsdCents(accountsEquityCents, { hide: hideBalance })}
           </span>
         </div>
@@ -390,13 +390,13 @@ export function PAShell({ children }: { children: React.ReactNode }) {
 
   const renderNotificationsPanel = () => (
     <div className="p-4">
-      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#DDE5F2] dark:border-[#1E293B]">
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E2DDD2] dark:border-white/[0.075]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-display text-sm font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
+          <span className="font-display text-sm font-bold tracking-tight text-[#171614] dark:text-[#F4F2EC]">
             Notifications
           </span>
           {unreadCount > 0 && (
-            <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border border-[#2563EB]/20 text-[#1E40AF] dark:text-[#60A5FA] text-[10px] font-bold font-mono tabular-nums">
+            <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-[#947840]/10 dark:bg-[#C8AC70]/15 border border-[#947840]/20 text-[#745B2B] dark:text-[#D8BE86] text-[10px] font-bold font-mono tabular-nums">
               {unreadCount} new
             </span>
           )}
@@ -409,8 +409,8 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               disabled={unreadCount === 0}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${FOCUS_RING} ${
                 unreadCount > 0
-                  ? 'text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB]/10'
-                  : 'text-[#94A3B8] dark:text-[#475569] cursor-default'
+                  ? 'text-[#947840] dark:text-[#D8BE86] hover:bg-[#947840]/10'
+                  : 'text-[#9E9A90] dark:text-[#5F5B52] cursor-default'
               }`}
             >
               <CheckCheck className="w-3.5 h-3.5" />
@@ -421,7 +421,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setPopover(null)}
             aria-label="Close notifications"
-            className={`h-8 w-8 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white transition-colors cursor-pointer ${FOCUS_RING}`}
+            className={`h-8 w-8 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-white transition-colors cursor-pointer ${FOCUS_RING}`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -431,13 +431,13 @@ export function PAShell({ children }: { children: React.ReactNode }) {
       <div className="space-y-2 max-h-[52dvh] sm:max-h-72 overflow-y-auto pr-0.5">
         {notifications.length === 0 ? (
           <div className="py-8 px-4 flex flex-col items-center justify-center text-center">
-            <span className="h-11 w-11 rounded-2xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#64748B] dark:text-[#94A3B8] mb-3">
+            <span className="h-11 w-11 rounded-2xl bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#6F6B61] dark:text-[#9E9A90] mb-3">
               <Bell className="w-5 h-5" />
             </span>
-            <p className="text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
+            <p className="text-xs font-semibold text-[#171614] dark:text-[#F4F2EC]">
               You&apos;re all caught up
             </p>
-            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1 max-w-[220px]">
+            <p className="text-[11px] text-[#6F6B61] dark:text-[#9E9A90] mt-1 max-w-[220px]">
               Trade alerts, deposits, and account updates will appear here.
             </p>
           </div>
@@ -447,31 +447,31 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             const unread = !n.readAt;
             const itemClasses = `block w-full text-left p-3 rounded-xl text-xs border transition-all ${
               unread
-                ? 'bg-[#2563EB]/[0.06] dark:bg-[#3B82F6]/10 border-[#2563EB]/25 dark:border-[#3B82F6]/30'
-                : 'bg-[#F8FAFD] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B]'
-            } ${n.link ? 'hover:border-[#2563EB]/50 cursor-pointer' : ''}`;
+                ? 'bg-[#947840]/[0.06] dark:bg-[#C8AC70]/10 border-[#947840]/25 dark:border-[#C8AC70]/30'
+                : 'bg-[#F7F5F0] dark:bg-[#1A1A20] border-[#E2DDD2] dark:border-white/[0.075]'
+            } ${n.link ? 'hover:border-[#947840]/50 cursor-pointer' : ''}`;
 
             const inner = (
               <div className="flex items-start gap-2.5">
                 <span
                   className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
-                    unread ? 'bg-[#2563EB] dark:bg-[#3B82F6]' : 'bg-[#CBD5E1] dark:bg-[#334155]'
+                    unread ? 'bg-[#947840] dark:bg-[#C8AC70]' : 'bg-[#D6D0C4] dark:bg-[#2E2E38]'
                   }`}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="font-semibold text-[#0B1528] dark:text-[#F1F5F9] leading-snug">
+                    <div className="font-semibold text-[#171614] dark:text-[#F4F2EC] leading-snug">
                       {n.title}
                     </div>
                     {n.link && (
-                      <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0 mt-0.5" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[#9E9A90] shrink-0 mt-0.5" />
                     )}
                   </div>
-                  <div className="text-[#475569] dark:text-[#94A3B8] mt-0.5 leading-relaxed">
+                  <div className="text-[#5F5B52] dark:text-[#9E9A90] mt-0.5 leading-relaxed">
                     {n.body}
                   </div>
                   {relTime && (
-                    <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#64748B]">
+                    <div className="mt-1.5 flex items-center gap-1 text-[10.5px] text-[#6F6B61]">
                       <Clock className="w-3 h-3 shrink-0" />
                       <span>{relTime}</span>
                     </div>
@@ -509,23 +509,23 @@ export function PAShell({ children }: { children: React.ReactNode }) {
     const initials = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase();
     return (
       <div className="p-3 text-xs">
-        <div className="flex items-center justify-between gap-2.5 px-2 pb-3 border-b border-[#DDE5F2] dark:border-[#1E293B]">
+        <div className="flex items-center justify-between gap-2.5 px-2 pb-3 border-b border-[#E2DDD2] dark:border-white/[0.075]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="h-9 w-9 rounded-full bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border border-[#2563EB]/30 text-[#1E40AF] dark:text-[#60A5FA] text-xs font-bold flex items-center justify-center shrink-0">
+            <span className="h-9 w-9 rounded-full bg-[#947840]/10 dark:bg-[#C8AC70]/15 border border-[#947840]/30 text-[#745B2B] dark:text-[#D8BE86] text-xs font-bold flex items-center justify-center shrink-0">
               {initials || <User className="w-4 h-4" />}
             </span>
             <div className="min-w-0">
-              <div className="font-display font-bold text-sm text-[#0B1528] dark:text-[#F1F5F9] truncate">
+              <div className="font-display font-bold text-sm text-[#171614] dark:text-[#F4F2EC] truncate">
                 {user.firstName} {user.lastName}
               </div>
-              <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">{user.email}</div>
+              <div className="text-[11px] text-[#6F6B61] dark:text-[#9E9A90] truncate">{user.email}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setPopover(null)}
             aria-label="Close profile menu"
-            className={`h-8 w-8 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white transition-colors shrink-0 cursor-pointer ${FOCUS_RING}`}
+            className={`h-8 w-8 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-white transition-colors shrink-0 cursor-pointer ${FOCUS_RING}`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -535,47 +535,47 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/pa/settings/verification"
             onClick={() => setPopover(null)}
-            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${FOCUS_RING}`}
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#171614] dark:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors ${FOCUS_RING}`}
           >
             <span className="flex items-center gap-2">
-              <UserCheck className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
+              <UserCheck className="w-3.5 h-3.5 text-[#6F6B61] dark:text-[#9E9A90]" />
               <span>Verification</span>
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B]">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EFECE4] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#CFC8B8] border border-[#E2DDD2] dark:border-white/[0.075]">
               {user.kycStatus}
             </span>
           </Link>
           <Link
             href="/pa/settings/security"
             onClick={() => setPopover(null)}
-            className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${FOCUS_RING}`}
+            className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-[#171614] dark:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors ${FOCUS_RING}`}
           >
-            <KeyRound className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
+            <KeyRound className="w-3.5 h-3.5 text-[#6F6B61] dark:text-[#9E9A90]" />
             <span>Security &amp; 2FA</span>
           </Link>
           <button
             type="button"
             onClick={openAccessibilityPanel}
-            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors text-left cursor-pointer ${FOCUS_RING}`}
+            className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-[#171614] dark:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors text-left cursor-pointer ${FOCUS_RING}`}
           >
-            <Globe className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
+            <Globe className="w-3.5 h-3.5 text-[#6F6B61] dark:text-[#9E9A90]" />
             <span>Accessibility &amp; Language</span>
           </button>
           <SmartLink
             href={downloadUrl}
             onClick={() => setPopover(null)}
-            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${FOCUS_RING}`}
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#171614] dark:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors ${FOCUS_RING}`}
           >
             <span className="flex items-center gap-2">
-              <Smartphone className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+              <Smartphone className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
               <span>Mobile App (iOS &amp; Android)</span>
             </span>
-            <ArrowRight className="w-3 h-3 text-[#94A3B8]" />
+            <ArrowRight className="w-3 h-3 text-[#9E9A90]" />
           </SmartLink>
           <SmartLink
             href={statusUrl}
             onClick={() => setPopover(null)}
-            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${FOCUS_RING}`}
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-[#171614] dark:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors ${FOCUS_RING}`}
           >
             <span className="flex items-center gap-2">
               <Radio className="w-3.5 h-3.5 text-[#089981]" />
@@ -585,12 +585,12 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           </SmartLink>
           <div className="px-3 py-2">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">Theme</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              <span className="text-[11px] font-medium text-[#6F6B61] dark:text-[#9E9A90]">Theme</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6F6B61]">
                 {resolvedTheme}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-[#EEF3FA] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-[#1E293B]">
+            <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-[#EFECE4] dark:bg-[#0A0A0C] border border-[#E2DDD2] dark:border-white/[0.075]">
               {(
                 [
                   { id: 'light', label: 'Light' },
@@ -604,8 +604,8 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setTheme(opt.id)}
                   className={`py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${FOCUS_RING} ${
                     theme === opt.id
-                      ? 'bg-white dark:bg-[#162033] text-[#0B1528] dark:text-[#F1F5F9] shadow-sm'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                      ? 'bg-[#FCFBFA] dark:bg-[#1A1A20] text-[#171614] dark:text-[#F4F2EC] shadow-sm'
+                      : 'text-[#6F6B61] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
                   }`}
                 >
                   {opt.label}
@@ -615,7 +615,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="pt-1.5 border-t border-[#DDE5F2] dark:border-[#1E293B]">
+        <div className="pt-1.5 border-t border-[#E2DDD2] dark:border-white/[0.075]">
           <button
             type="button"
             onClick={handleSignOut}
@@ -634,10 +634,10 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   const renderSidebarContent = (isMobile = false) => {
     const compact = collapsed && !isMobile;
     return (
-      <div className="flex flex-col h-full bg-white dark:bg-[#0F172A] text-[13px]">
+      <div className="flex flex-col h-full bg-[#FCFBFA] dark:bg-[#131317] text-[13px]">
         {/* Brand Header */}
         <div
-          className={`h-14 flex items-center border-b border-[#DDE5F2] dark:border-[#1E293B] ${
+          className={`h-14 flex items-center border-b border-[#E2DDD2] dark:border-white/[0.075] ${
             compact ? 'justify-center px-2' : 'px-4 justify-between'
           }`}
         >
@@ -649,7 +649,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close navigation menu"
-              className={`h-8 w-8 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white transition-colors cursor-pointer ${FOCUS_RING}`}
+              className={`h-8 w-8 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-white transition-colors cursor-pointer ${FOCUS_RING}`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -668,8 +668,8 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 compact ? 'justify-center px-2' : 'justify-between px-3'
               } py-2 rounded-xl font-semibold transition-colors cursor-pointer ${FOCUS_RING} ${
                 openGroups.trading
-                  ? 'text-[#1D4ED8] dark:text-[#60A5FA] bg-[#2563EB]/[0.07] dark:bg-[#3B82F6]/[0.1]'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                  ? 'text-[#745B2B] dark:text-[#D8BE86] bg-[#947840]/[0.07] dark:bg-[#C8AC70]/[0.1]'
+                  : 'text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -684,7 +684,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 ))}
             </button>
             {openGroups.trading && !compact && (
-              <div className="mt-1 ml-3 pl-2.5 border-l border-[#DDE5F2] dark:border-[#1E293B] space-y-0.5">
+              <div className="mt-1 ml-3 pl-2.5 border-l border-[#E2DDD2] dark:border-white/[0.075] space-y-0.5">
                 {[
                   { label: 'My Accounts', href: '/pa/trading/accounts' },
                   { label: 'Performance', href: '/pa/trading/performance' },
@@ -706,7 +706,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                     setMobileMenuOpen(false);
                     setPlatformModalOpen(true);
                   }}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg text-[#475569] dark:text-[#94A3B8] hover:text-[#2563EB] dark:hover:text-[#60A5FA] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors cursor-pointer ${FOCUS_RING}`}
+                  className={`w-full text-left px-3 py-1.5 rounded-lg text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#806633] dark:hover:text-[#D8BE86] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors cursor-pointer ${FOCUS_RING}`}
                 >
                   Goltree Web
                 </button>
@@ -724,8 +724,8 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 compact ? 'justify-center px-2' : 'justify-between px-3'
               } py-2 rounded-xl font-semibold transition-colors cursor-pointer ${FOCUS_RING} ${
                 openGroups.payment
-                  ? 'text-[#1D4ED8] dark:text-[#60A5FA] bg-[#2563EB]/[0.07] dark:bg-[#3B82F6]/[0.1]'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                  ? 'text-[#745B2B] dark:text-[#D8BE86] bg-[#947840]/[0.07] dark:bg-[#C8AC70]/[0.1]'
+                  : 'text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -740,7 +740,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 ))}
             </button>
             {openGroups.payment && !compact && (
-              <div className="mt-1 ml-3 pl-2.5 border-l border-[#DDE5F2] dark:border-[#1E293B] space-y-0.5">
+              <div className="mt-1 ml-3 pl-2.5 border-l border-[#E2DDD2] dark:border-white/[0.075] space-y-0.5">
                 {[
                   { label: 'Deposit', href: '/pa/payments/deposit' },
                   { label: 'Withdraw', href: '/pa/payments/withdrawal' },
@@ -773,8 +773,8 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 compact ? 'justify-center px-2' : 'justify-between px-3'
               } py-2 rounded-xl font-semibold transition-colors cursor-pointer ${FOCUS_RING} ${
                 openGroups.analytics
-                  ? 'text-[#1D4ED8] dark:text-[#60A5FA] bg-[#2563EB]/[0.07] dark:bg-[#3B82F6]/[0.1]'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                  ? 'text-[#745B2B] dark:text-[#D8BE86] bg-[#947840]/[0.07] dark:bg-[#C8AC70]/[0.1]'
+                  : 'text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -789,7 +789,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 ))}
             </button>
             {openGroups.analytics && !compact && (
-              <div className="mt-1 ml-3 pl-2.5 border-l border-[#DDE5F2] dark:border-[#1E293B] space-y-0.5">
+              <div className="mt-1 ml-3 pl-2.5 border-l border-[#E2DDD2] dark:border-white/[0.075] space-y-0.5">
                 {[
                   { label: 'Market scanner', href: '/pa/insights/signals' },
                   { label: 'Market news', href: '/pa/insights/news' },
@@ -820,8 +820,8 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 compact ? 'justify-center px-2' : 'justify-between px-3'
               } py-2 rounded-xl font-semibold transition-colors cursor-pointer ${FOCUS_RING} ${
                 openGroups.benefits
-                  ? 'text-[#1D4ED8] dark:text-[#60A5FA] bg-[#2563EB]/[0.07] dark:bg-[#3B82F6]/[0.1]'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                  ? 'text-[#745B2B] dark:text-[#D8BE86] bg-[#947840]/[0.07] dark:bg-[#C8AC70]/[0.1]'
+                  : 'text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -836,7 +836,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 ))}
             </button>
             {openGroups.benefits && !compact && (
-              <div className="mt-1 ml-3 pl-2.5 border-l border-[#DDE5F2] dark:border-[#1E293B] space-y-0.5">
+              <div className="mt-1 ml-3 pl-2.5 border-l border-[#E2DDD2] dark:border-white/[0.075] space-y-0.5">
                 {[
                   { label: 'Trading conditions', href: '/pa/benefits/conditions' },
                   { label: 'Spread savings', href: '/pa/benefits/savings' },
@@ -865,7 +865,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             } py-2 rounded-xl font-medium transition-colors ${FOCUS_RING} ${
               isLinkActive('/pa/partnership')
                 ? ACTIVE_SUBLINK
-                : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                : 'text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]'
             }`}
           >
             <Gift className="w-4 h-4 shrink-0" />
@@ -880,7 +880,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             } py-2 rounded-xl font-medium transition-colors ${FOCUS_RING} ${
               isLinkActive('/pa/support')
                 ? ACTIVE_SUBLINK
-                : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033]'
+                : 'text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20]'
             }`}
           >
             <HelpCircle className="w-4 h-4 shrink-0" />
@@ -892,7 +892,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             title={compact ? 'Partner Hub' : undefined}
             className={`flex items-center ${
               compact ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl font-medium text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] transition-colors ${FOCUS_RING}`}
+            } py-2 rounded-xl font-medium text-[#5F5B52] dark:text-[#CFC8B8] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] transition-colors ${FOCUS_RING}`}
           >
             <Handshake className="w-4 h-4 shrink-0" />
             {!compact && <span>Partner Hub</span>}
@@ -906,10 +906,10 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               title={compact ? 'My account' : undefined}
               className={`w-full flex items-center ${
                 compact ? 'justify-center px-2' : 'justify-between px-3'
-              } py-2 rounded-xl text-[#0B1528] dark:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
+              } py-2 rounded-xl text-[#171614] dark:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
             >
               <span className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
+                <ShieldCheck className="w-4 h-4 shrink-0 text-[#947840] dark:text-[#D8BE86]" />
                 {!compact && <span>My account</span>}
               </span>
               {!compact &&
@@ -954,14 +954,14 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Bottom App, Status, Accessibility & Settings Footer */}
-        <div className="p-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1">
+        <div className="p-2.5 border-t border-[#E2DDD2] dark:border-white/[0.075] space-y-1">
           <SmartLink
             href={downloadUrl}
             onClick={() => setMobileMenuOpen(false)}
             title="Mobile App (iOS & Android)"
             className={`flex items-center ${
               compact ? 'justify-center px-2' : 'justify-between px-3'
-            } py-2 rounded-xl text-[#1E40AF] dark:text-[#60A5FA] bg-[#2563EB]/[0.08] hover:bg-[#2563EB]/[0.14] border border-[#2563EB]/20 text-xs font-semibold transition-colors ${FOCUS_RING}`}
+            } py-2 rounded-xl text-[#745B2B] dark:text-[#D8BE86] bg-[#947840]/[0.08] hover:bg-[#947840]/[0.14] border border-[#947840]/20 text-xs font-semibold transition-colors ${FOCUS_RING}`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Smartphone className="w-4 h-4 shrink-0" />
@@ -974,7 +974,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             title="System Status"
             className={`flex items-center ${
               compact ? 'justify-center px-2' : 'justify-between px-3'
-            } py-2 rounded-xl text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] text-xs font-medium transition-colors ${FOCUS_RING}`}
+            } py-2 rounded-xl text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] text-xs font-medium transition-colors ${FOCUS_RING}`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Radio className="w-4 h-4 shrink-0 text-[#089981]" />
@@ -990,9 +990,9 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             title="Accessibility & Language (Alt + A)"
             className={`w-full flex items-center ${
               compact ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] text-xs font-medium transition-colors cursor-pointer ${FOCUS_RING}`}
+            } py-2 rounded-xl text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] text-xs font-medium transition-colors cursor-pointer ${FOCUS_RING}`}
           >
-            <Globe className="w-4 h-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
+            <Globe className="w-4 h-4 shrink-0 text-[#947840] dark:text-[#D8BE86]" />
             {!compact && <span className="truncate">Accessibility &amp; Language</span>}
           </button>
           <Link
@@ -1000,7 +1000,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             title={compact ? 'Settings' : undefined}
             className={`flex items-center ${
               compact ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-[#64748B] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:bg-[#F4F7FC] dark:hover:bg-[#162033] text-xs font-medium transition-colors ${FOCUS_RING}`}
+            } py-2 rounded-xl text-[#6F6B61] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC] hover:bg-[#F3F1EC] dark:hover:bg-[#1A1A20] text-xs font-medium transition-colors ${FOCUS_RING}`}
           >
             <Settings className="w-4 h-4 shrink-0" />
             {!compact && <span>Settings</span>}
@@ -1011,10 +1011,10 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F4F7FC] dark:bg-[#080D18] text-[#0B1528] dark:text-[#F1F5F9]">
+    <div className="min-h-screen flex bg-[#F3F1EC] dark:bg-[#0A0A0C] text-[#171614] dark:text-[#F4F2EC]">
       {/* Desktop Left Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-[#DDE5F2] dark:border-[#1E293B] sticky top-0 h-screen transition-all duration-200 ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-[#E2DDD2] dark:border-white/[0.075] sticky top-0 h-screen transition-all duration-200 ${
           collapsed ? 'w-[68px]' : 'w-[236px]'
         }`}
       >
@@ -1026,9 +1026,9 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-[#0B1528]/55 backdrop-blur-[3px]"
+            className="fixed inset-0 bg-[#171614]/55 backdrop-blur-[3px]"
           />
-          <div className="relative z-10 w-[268px] max-w-[85vw] h-full border-r border-[#DDE5F2] dark:border-[#1E293B] shadow-2xl">
+          <div className="relative z-10 w-[268px] max-w-[85vw] h-full border-r border-[#E2DDD2] dark:border-white/[0.075] shadow-2xl">
             {renderSidebarContent(true)}
           </div>
         </div>
@@ -1039,14 +1039,14 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         <>
           <div
             onClick={() => setPopover(null)}
-            className="fixed inset-0 bg-[#0B1528]/50 backdrop-blur-[2px] z-40 sm:hidden"
+            className="fixed inset-0 bg-[#171614]/50 backdrop-blur-[2px] z-40 sm:hidden"
             aria-hidden="true"
           />
           <div
             ref={mobileSheetRef}
             role="dialog"
             aria-modal="true"
-            className="sm:hidden fixed inset-x-3 top-16 z-50 max-h-[76dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] shadow-2xl"
+            className="sm:hidden fixed inset-x-3 top-16 z-50 max-h-[76dvh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-white/[0.075] shadow-2xl"
           >
             {popover === 'balance' && renderBalancePanel()}
             {popover === 'notifications' && renderNotificationsPanel()}
@@ -1059,18 +1059,18 @@ export function PAShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         {/* Admin Impersonation Bar */}
         {impersonating && user && (
-          <div className="bg-[#1E40AF] text-white px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 z-40 border-b border-[#3B82F6]/40">
+          <div className="bg-[#1A1712] text-[#F4F2EC] px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 z-40 border-b border-[#C8AC70]/35">
             <div className="flex items-center gap-2 min-w-0">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <ShieldAlert className="w-4 h-4 shrink-0 text-[#D8BE86]" />
               <span className="truncate">
-                Viewing as <strong className="underline">{user.email}</strong> (Admin Impersonation)
+                Viewing as <strong className="underline text-[#D8BE86]">{user.email}</strong> (Admin Impersonation)
               </span>
             </div>
             <button
               type="button"
               disabled={stoppingImpersonation}
               onClick={() => void handleStopImpersonation()}
-              className={`px-3 py-1.5 rounded-lg bg-[#0B1528] text-white hover:bg-[#162440] text-xs font-bold transition-colors shrink-0 disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
+              className={`px-3 py-1.5 rounded-lg goltree-gold-btn text-xs font-bold transition-all shrink-0 disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
             >
               {stoppingImpersonation ? 'Returning…' : 'Return to Admin Console'}
             </button>
@@ -1079,7 +1079,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
 
         {/* Maintenance Notice Banner */}
         {maintenanceMode && user?.role !== 'ADMIN' && (
-          <div className="bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border-b border-[#2563EB]/25 px-4 py-2 text-xs text-[#1E40AF] dark:text-[#93C5FD] flex items-center justify-center gap-2 text-center">
+          <div className="bg-[#947840]/10 dark:bg-[#C8AC70]/15 border-b border-[#947840]/25 px-4 py-2 text-xs text-[#745B2B] dark:text-[#D8BE86] flex items-center justify-center gap-2 text-center">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="font-medium">
               {maintenanceMessage ||
@@ -1091,13 +1091,13 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         {/* Goltree Top Bar */}
         <header
           ref={headerRef}
-          className="sticky top-0 z-30 h-14 bg-white/92 dark:bg-[#0F172A]/92 backdrop-blur-md border-b border-[#DDE5F2] dark:border-[#1E293B] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3"
+          className="sticky top-0 z-30 h-14 bg-[#FCFBFA]/92 dark:bg-[#131317]/92 backdrop-blur-md border-b border-[#E2DDD2] dark:border-white/[0.075] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3"
         >
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className={`lg:hidden h-9 w-9 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#0B1528] dark:text-[#F1F5F9] hover:border-[#2563EB]/50 transition-colors shrink-0 cursor-pointer ${FOCUS_RING}`}
+              className={`lg:hidden h-9 w-9 rounded-xl bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#171614] dark:text-[#F4F2EC] hover:border-[#947840]/50 transition-colors shrink-0 cursor-pointer ${FOCUS_RING}`}
               aria-label="Open navigation"
             >
               <Menu className="w-4 h-4" />
@@ -1105,7 +1105,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className={`hidden lg:flex h-9 w-9 rounded-xl hover:bg-[#EEF3FA] dark:hover:bg-[#162033] items-center justify-center text-[#64748B] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] transition-colors cursor-pointer ${FOCUS_RING}`}
+              className={`hidden lg:flex h-9 w-9 rounded-xl hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] items-center justify-center text-[#6F6B61] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC] transition-colors cursor-pointer ${FOCUS_RING}`}
               aria-label="Toggle sidebar"
             >
               {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
@@ -1120,20 +1120,20 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             {/* Clean Trade CTA opening tv.goltree.com */}
             <SmartLink
               href={terminalUrl}
-              className={`hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-semibold shadow-[0_1px_2px_rgba(37,99,235,0.25)] transition-colors ${FOCUS_RING}`}
+              className={`hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full goltree-gold-btn text-xs font-semibold shadow-[0_1px_2px_rgba(200,172,112,0.25)] transition-colors ${FOCUS_RING}`}
             >
               <CandlestickChart className="w-3.5 h-3.5" />
               <span>Trade</span>
               <ArrowUpRight className="w-3.5 h-3.5 opacity-85" />
             </SmartLink>
 
-            <span className="hidden xl:inline-flex items-center px-3 py-1.5 rounded-full bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
+            <span className="hidden xl:inline-flex items-center px-3 py-1.5 rounded-full bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] text-xs font-semibold text-[#5F5B52] dark:text-[#CFC8B8]">
               $ USD
             </span>
 
             <Link
               href="/pa/payments/funding-wallet"
-              className={`hidden sm:flex h-9 w-9 rounded-full bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] items-center justify-center text-[#475569] dark:text-[#CBD5E1] hover:text-[#2563EB] dark:hover:text-[#60A5FA] hover:border-[#2563EB]/45 transition-colors ${FOCUS_RING}`}
+              className={`hidden sm:flex h-9 w-9 rounded-full bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] items-center justify-center text-[#5F5B52] dark:text-[#CFC8B8] hover:text-[#806633] dark:hover:text-[#D8BE86] hover:border-[#947840]/45 transition-colors ${FOCUS_RING}`}
               title="Main wallet"
             >
               <Wallet className="w-4 h-4" />
@@ -1145,17 +1145,17 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setPopover((p) => (p === 'balance' ? null : 'balance'))}
                 aria-expanded={popover === 'balance'}
-                className={`px-2.5 sm:px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#F4F7FC] dark:bg-[#162033] border transition-colors text-xs sm:text-sm font-bold font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9] cursor-pointer ${FOCUS_RING} ${
+                className={`px-2.5 sm:px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#F3F1EC] dark:bg-[#1A1A20] border transition-colors text-xs sm:text-sm font-bold font-mono tabular-nums text-[#171614] dark:text-[#F4F2EC] cursor-pointer ${FOCUS_RING} ${
                   popover === 'balance'
-                    ? 'border-[#2563EB] ring-2 ring-[#2563EB]/15'
-                    : 'border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB]/50'
+                    ? 'border-[#947840] ring-2 ring-[#947840]/15'
+                    : 'border-[#E2DDD2] dark:border-white/[0.075] hover:border-[#947840]/50'
                 }`}
               >
                 {formatUsdCents(totalBalanceCents, { hide: hideBalance })}
               </button>
 
               {popover === 'balance' && (
-                <div className="hidden sm:block absolute right-0 mt-2.5 w-72 bg-white dark:bg-[#0F172A] rounded-2xl border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_20px_50px_-14px_rgba(11,21,40,0.2)] dark:shadow-[0_20px_50px_-14px_rgba(0,0,0,0.65)] z-50">
+                <div className="hidden sm:block absolute right-0 mt-2.5 w-72 bg-[#FCFBFA] dark:bg-[#131317] rounded-2xl border border-[#E2DDD2] dark:border-white/[0.075] shadow-[0_20px_50px_-14px_rgba(23,22,20,0.2)] dark:shadow-[0_20px_50px_-14px_rgba(0,0,0,0.65)] z-50">
                   {renderBalancePanel()}
                 </div>
               )}
@@ -1168,22 +1168,22 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setPopover((p) => (p === 'notifications' ? null : 'notifications'))}
                 aria-label="Notifications"
                 aria-expanded={popover === 'notifications'}
-                className={`relative h-9 w-9 rounded-full bg-[#F4F7FC] dark:bg-[#162033] border flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] transition-colors cursor-pointer ${FOCUS_RING} ${
+                className={`relative h-9 w-9 rounded-full bg-[#F3F1EC] dark:bg-[#1A1A20] border flex items-center justify-center text-[#5F5B52] dark:text-[#CFC8B8] transition-colors cursor-pointer ${FOCUS_RING} ${
                   popover === 'notifications'
-                    ? 'border-[#2563EB] text-[#2563EB] dark:text-[#60A5FA]'
-                    : 'border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB]/50 hover:text-[#2563EB] dark:hover:text-[#60A5FA]'
+                    ? 'border-[#947840] text-[#947840] dark:text-[#D8BE86]'
+                    : 'border-[#E2DDD2] dark:border-white/[0.075] hover:border-[#947840]/50 hover:text-[#806633] dark:hover:text-[#D8BE86]'
                 }`}
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[#2563EB] text-white text-[9px] font-bold font-mono flex items-center justify-center shadow-sm">
+                  <span className="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[9px] font-bold font-mono flex items-center justify-center shadow-sm">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
               </button>
 
               {popover === 'notifications' && (
-                <div className="hidden sm:block absolute right-0 mt-2.5 w-[22rem] bg-white dark:bg-[#0F172A] rounded-2xl border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_20px_50px_-14px_rgba(11,21,40,0.2)] dark:shadow-[0_20px_50px_-14px_rgba(0,0,0,0.65)] z-50">
+                <div className="hidden sm:block absolute right-0 mt-2.5 w-[22rem] bg-[#FCFBFA] dark:bg-[#131317] rounded-2xl border border-[#E2DDD2] dark:border-white/[0.075] shadow-[0_20px_50px_-14px_rgba(23,22,20,0.2)] dark:shadow-[0_20px_50px_-14px_rgba(0,0,0,0.65)] z-50">
                   {renderNotificationsPanel()}
                 </div>
               )}
@@ -1194,7 +1194,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleTheme}
               title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className={`h-9 w-9 rounded-full bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] hover:text-[#2563EB] dark:hover:text-[#60A5FA] hover:border-[#2563EB]/50 transition-colors cursor-pointer ${FOCUS_RING}`}
+              className={`h-9 w-9 rounded-full bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#5F5B52] dark:text-[#CFC8B8] hover:text-[#806633] dark:hover:text-[#D8BE86] hover:border-[#947840]/50 transition-colors cursor-pointer ${FOCUS_RING}`}
               aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -1207,7 +1207,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setPopover((p) => (p === 'profile' ? null : 'profile'))}
                 aria-label="Profile menu"
                 aria-expanded={popover === 'profile'}
-                className={`h-9 w-9 rounded-full bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border-2 border-[#2563EB] dark:border-[#3B82F6] text-[#1E40AF] dark:text-[#60A5FA] text-xs font-bold flex items-center justify-center hover:bg-[#2563EB]/18 transition-colors cursor-pointer ${FOCUS_RING}`}
+                className={`h-9 w-9 rounded-full bg-[#947840]/10 dark:bg-[#C8AC70]/15 border-2 border-[#947840] dark:border-[#C8AC70] text-[#745B2B] dark:text-[#D8BE86] text-xs font-bold flex items-center justify-center hover:bg-[#947840]/18 transition-colors cursor-pointer ${FOCUS_RING}`}
               >
                 {user
                   ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || <User className="w-4 h-4" />
@@ -1215,7 +1215,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               </button>
 
               {popover === 'profile' && user && (
-                <div className="hidden sm:block absolute right-0 mt-2.5 w-64 bg-white dark:bg-[#0F172A] rounded-2xl border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_20px_50px_-14px_rgba(11,21,40,0.2)] dark:shadow-[0_20px_50px_-14px_rgba(0,0,0,0.65)] z-50">
+                <div className="hidden sm:block absolute right-0 mt-2.5 w-64 bg-[#FCFBFA] dark:bg-[#131317] rounded-2xl border border-[#E2DDD2] dark:border-white/[0.075] shadow-[0_20px_50px_-14px_rgba(23,22,20,0.2)] dark:shadow-[0_20px_50px_-14px_rgba(0,0,0,0.65)] z-50">
                   {renderProfilePanel()}
                 </div>
               )}
@@ -1224,13 +1224,17 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 overflow-x-hidden pb-24 lg:pb-10 px-3.5 sm:px-6 lg:px-7 py-5">
+        <main className="flex-1 min-w-0 overflow-x-hidden pb-24 lg:pb-8 px-3.5 sm:px-6 lg:px-7 py-5">
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar (pa-mobile-nav preserved for native app containers) */}
-      <nav className="pa-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-t border-[#DDE5F2] dark:border-[#1E293B] px-1 pt-1 pb-[env(safe-area-inset-bottom,0px)] grid grid-cols-5">
+      {/* Floating Capsule Pill Mobile Bottom Nav (pa-mobile-nav preserved for native app containers) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="pa-mobile-nav lg:hidden fixed bottom-3 left-3 right-3 mx-auto max-w-[420px] z-40 rounded-full px-1.5 py-1.5 goltree-capsule-nav grid grid-cols-5 items-center gap-0.5"
+        style={{ bottom: 'max(12px, env(safe-area-inset-bottom))' }}
+      >
         {[
           { label: 'Accounts', href: '/pa/trading/accounts', icon: Wallet },
           { label: 'Trade', href: terminalUrl, icon: LineChart },
@@ -1244,11 +1248,13 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             <SmartLink
               key={tab.label}
               href={tab.href}
-              className={`min-h-[46px] flex flex-col items-center justify-center py-1 text-[10px] font-semibold transition-colors rounded-lg ${FOCUS_RING} ${
-                active ? 'text-[#2563EB] dark:text-[#60A5FA]' : 'text-[#64748B] dark:text-[#94A3B8]'
+              className={`min-h-[46px] flex flex-col items-center justify-center py-1 px-1 text-[10px] font-semibold transition-all duration-150 rounded-full ${FOCUS_RING} ${
+                active
+                  ? 'bg-[#947840]/12 dark:bg-[#C8AC70]/16 text-[#745B2B] dark:text-[#D8BE86]'
+                  : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
               }`}
             >
-              <Icon className="w-5 h-5 mb-0.5" />
+              <Icon className="w-[18px] h-[18px] mb-0.5" />
               <span className="truncate max-w-full px-0.5">{tab.label}</span>
             </SmartLink>
           );
@@ -1260,16 +1266,16 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             onClick={() => setPlatformModalOpen(false)}
-            className="fixed inset-0 bg-[#0B1528]/55 backdrop-blur-[3px]"
+            className="fixed inset-0 bg-[#171614]/55 backdrop-blur-[3px]"
           />
-          <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9] rounded-2xl border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_24px_60px_-12px_rgba(11,21,40,0.35)] p-5">
-            <div className="flex items-center justify-between pb-4 border-b border-[#DDE5F2] dark:border-[#1E293B]">
+          <div className="relative z-10 w-full max-w-md bg-[#FCFBFA] dark:bg-[#131317] text-[#171614] dark:text-[#F4F2EC] rounded-2xl border border-[#E2DDD2] dark:border-white/[0.075] shadow-[0_24px_60px_-12px_rgba(23,22,20,0.35)] p-5">
+            <div className="flex items-center justify-between pb-4 border-b border-[#E2DDD2] dark:border-white/[0.075]">
               <h3 className="font-display text-base font-bold tracking-tight">Choose your platform</h3>
               <button
                 type="button"
                 onClick={() => setPlatformModalOpen(false)}
                 aria-label="Close platform selector"
-                className={`h-8 w-8 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white transition-colors cursor-pointer ${FOCUS_RING}`}
+                className={`h-8 w-8 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-white transition-colors cursor-pointer ${FOCUS_RING}`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1278,43 +1284,43 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               <SmartLink
                 href={terminalUrl}
                 onClick={() => setPlatformModalOpen(false)}
-                className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#2563EB]/45 hover:border-[#2563EB] transition-colors ${FOCUS_RING}`}
+                className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#947840]/45 hover:border-[#947840] transition-colors ${FOCUS_RING}`}
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-1.5 py-0.5 rounded bg-[#2563EB] text-white text-[10px] font-bold tracking-wide">
+                    <span className="px-1.5 py-0.5 rounded bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[10px] font-bold tracking-wide">
                       LIVE
                     </span>
                     <span className="font-semibold text-sm">Goltree Web</span>
                   </div>
-                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-[#6F6B61] dark:text-[#9E9A90] mt-1.5 leading-relaxed">
                     Our browser terminal: live charts, 40+ indicators and one-click trading.
                   </p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#947840] dark:text-[#D8BE86] shrink-0" />
               </SmartLink>
 
               <SmartLink
                 href={downloadUrl}
                 onClick={() => setPlatformModalOpen(false)}
-                className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-[#F8FAFD] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB]/45 transition-colors ${FOCUS_RING}`}
+                className={`flex items-center justify-between gap-3 p-4 rounded-xl bg-[#F7F5F0] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] hover:border-[#947840]/45 transition-colors ${FOCUS_RING}`}
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <Smartphone className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                    <Smartphone className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                     <span className="font-semibold text-sm">Mobile App (iOS &amp; Android)</span>
                   </div>
-                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1.5">
-                    Install Goltree v2.0.0 on iOS or Android — same login, same account.
+                  <p className="text-xs text-[#6F6B61] dark:text-[#9E9A90] mt-1.5">
+                    Install Goltree v2.1.0 on iOS or Android — same login, same account.
                   </p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#9E9A90] shrink-0" />
               </SmartLink>
 
               <SmartLink
                 href={terminalUrl}
                 onClick={() => setPlatformModalOpen(false)}
-                className={`w-full min-h-[44px] py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-[0_1px_2px_rgba(37,99,235,0.25)] flex items-center justify-center gap-2 text-sm font-semibold mt-2 transition-colors ${FOCUS_RING}`}
+                className={`w-full min-h-[44px] py-3 rounded-xl goltree-gold-btn shadow-[0_1px_2px_rgba(200,172,112,0.25)] flex items-center justify-center gap-2 text-sm font-semibold mt-2 transition-colors ${FOCUS_RING}`}
               >
                 <Sparkles className="w-4 h-4" />
                 <span>Continue with Goltree Web</span>

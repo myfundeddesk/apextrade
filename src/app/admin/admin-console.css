@@ -1,37 +1,39 @@
 /* Goltree Admin Console — Institutional Operations Design System
    Scoped cleanly under .ac-root so zero styles leak to landing, dashboard, or terminal.
-   Light-First Royal Cobalt (#2563EB) default with instant Dark Mode (#3B82F6) toggle. */
+   Dark-First Matte Obsidian (#0A0A0C) & Brushed Champagne-Gold (#C8AC70) default
+   with Warm Cashmere Alabaster (#F3F1EC) & Antique Gold (#947840) Light Mode toggle. */
 
 /* ======================================================================= tokens */
-.ac-root {
-  --ac-bg: #F4F7FC;
-  --ac-bg-2: #FFFFFF;
-  --ac-panel: #FFFFFF;
-  --ac-panel-2: #F0F4FB;
-  --ac-panel-3: #E6EDF8;
-  --ac-hover: #EDF2FA;
-  --ac-line: #DDE5F2;
-  --ac-line-2: #C5D2E8;
-  --ac-text: #0B1528;
-  --ac-text-2: #475569;
-  --ac-text-3: #64748B;
-  --ac-accent: #2563EB;
-  --ac-accent-2: #1D4ED8;
-  --ac-accent-ink: #FFFFFF;
-  --ac-accent-soft: rgba(37, 99, 235, 0.10);
-  --ac-accent-line: rgba(37, 99, 235, 0.35);
-  --ac-up: #089981;
-  --ac-down: #E11D48;
-  --ac-warn: #B45309;
-  --ac-info: #2563EB;
-  --ac-violet: #6D28D9;
-  --ac-up-soft: rgba(8, 153, 129, 0.10);
-  --ac-down-soft: rgba(225, 29, 72, 0.10);
-  --ac-warn-soft: rgba(180, 83, 9, 0.11);
-  --ac-info-soft: rgba(37, 99, 235, 0.10);
-  --ac-shadow-sm: 0 1px 2px rgba(11, 21, 40, 0.06), 0 1px 1px rgba(11, 21, 40, 0.03);
-  --ac-shadow: 0 18px 48px rgba(11, 21, 40, 0.14);
-  --ac-overlay: rgba(11, 21, 40, 0.45);
+.ac-root,
+.dark .ac-root {
+  --ac-bg: #0A0A0C;
+  --ac-bg-2: #0E0E12;
+  --ac-panel: #131317;
+  --ac-panel-2: #1A1A20;
+  --ac-panel-3: #22222A;
+  --ac-hover: #1D1D24;
+  --ac-line: #24242C;
+  --ac-line-2: #32323D;
+  --ac-text: #F4F2EC;
+  --ac-text-2: #A6A298;
+  --ac-text-3: #78746B;
+  --ac-accent: #C8AC70;
+  --ac-accent-2: #D8BE86;
+  --ac-accent-ink: #0B0B0E;
+  --ac-accent-soft: rgba(200, 172, 112, 0.14);
+  --ac-accent-line: rgba(200, 172, 112, 0.38);
+  --ac-up: #10B981;
+  --ac-down: #F43F5E;
+  --ac-warn: #F59E0B;
+  --ac-info: #D8BE86;
+  --ac-violet: #B8A5D8;
+  --ac-up-soft: rgba(16, 185, 129, 0.14);
+  --ac-down-soft: rgba(244, 63, 94, 0.15);
+  --ac-warn-soft: rgba(245, 158, 11, 0.15);
+  --ac-info-soft: rgba(200, 172, 112, 0.14);
+  --ac-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.42);
+  --ac-shadow: 0 20px 52px rgba(0, 0, 0, 0.62);
+  --ac-overlay: rgba(5, 5, 7, 0.72);
   --ac-r: 14px;
   --ac-r-sm: 9px;
   --ac-side-w: 252px;
@@ -41,7 +43,7 @@
   --ac-row-y: 11px;
   --ac-ctl-h: 36px;
   --ac-font: var(--font-admin, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif);
-  --ac-mono: var(--font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+  --ac-mono: var(--font-mono, "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
 
   background: var(--ac-bg);
   color: var(--ac-text);
@@ -51,35 +53,37 @@
   min-height: 100vh;
 }
 
-.dark .ac-root {
-  --ac-bg: #080D18;
-  --ac-bg-2: #0B1220;
-  --ac-panel: #0F172A;
-  --ac-panel-2: #162033;
-  --ac-panel-3: #1E293B;
-  --ac-hover: #172236;
-  --ac-line: #1E293B;
-  --ac-line-2: #334155;
-  --ac-text: #F1F5F9;
-  --ac-text-2: #94A3B8;
-  --ac-text-3: #64748B;
-  --ac-accent: #3B82F6;
-  --ac-accent-2: #60A5FA;
-  --ac-accent-ink: #FFFFFF;
-  --ac-accent-soft: rgba(59, 130, 246, 0.14);
-  --ac-accent-line: rgba(59, 130, 246, 0.42);
-  --ac-up: #10B981;
-  --ac-down: #F43F5E;
-  --ac-warn: #F59E0B;
-  --ac-info: #60A5FA;
-  --ac-violet: #A78BFA;
-  --ac-up-soft: rgba(16, 185, 129, 0.14);
-  --ac-down-soft: rgba(244, 63, 94, 0.15);
-  --ac-warn-soft: rgba(245, 158, 11, 0.15);
-  --ac-info-soft: rgba(96, 165, 250, 0.14);
-  --ac-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --ac-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
-  --ac-overlay: rgba(2, 6, 16, 0.68);
+:root:not(.dark) .ac-root,
+html[data-theme="light"] .ac-root,
+.light .ac-root {
+  --ac-bg: #F3F1EC;
+  --ac-bg-2: #FCFBFA;
+  --ac-panel: #FCFBFA;
+  --ac-panel-2: #EFECE4;
+  --ac-panel-3: #E6E2D7;
+  --ac-hover: #EAE6DC;
+  --ac-line: #E2DDD2;
+  --ac-line-2: #CFC8B8;
+  --ac-text: #171614;
+  --ac-text-2: #5F5B52;
+  --ac-text-3: #7C776D;
+  --ac-accent: #947840;
+  --ac-accent-2: #806633;
+  --ac-accent-ink: #FCFBFA;
+  --ac-accent-soft: rgba(148, 120, 64, 0.11);
+  --ac-accent-line: rgba(148, 120, 64, 0.36);
+  --ac-up: #089981;
+  --ac-down: #E11D48;
+  --ac-warn: #B45309;
+  --ac-info: #947840;
+  --ac-violet: #7C689E;
+  --ac-up-soft: rgba(8, 153, 129, 0.10);
+  --ac-down-soft: rgba(225, 29, 72, 0.10);
+  --ac-warn-soft: rgba(180, 83, 9, 0.11);
+  --ac-info-soft: rgba(148, 120, 64, 0.11);
+  --ac-shadow-sm: 0 1px 2px rgba(23, 22, 20, 0.06), 0 1px 1px rgba(23, 22, 20, 0.03);
+  --ac-shadow: 0 18px 48px rgba(23, 22, 20, 0.14);
+  --ac-overlay: rgba(10, 10, 12, 0.50);
 }
 
 .ac-root[data-density="compact"] {
@@ -817,7 +821,10 @@ button.ac-kpi:hover, a.ac-kpi:hover {
 .ac-badge.bad { background: var(--ac-down-soft); color: var(--ac-down); border-color: transparent; }
 .ac-badge.warn { background: var(--ac-warn-soft); color: var(--ac-warn); border-color: transparent; }
 .ac-badge.info { background: var(--ac-info-soft); color: var(--ac-info); border-color: transparent; }
-.ac-badge.vio { background: rgba(109, 40, 217, 0.12); color: var(--ac-violet); border-color: transparent; }
+.ac-badge.vio { background: rgba(184, 165, 216, 0.14); color: var(--ac-violet); border-color: transparent; }
+:root:not(.dark) .ac-badge.vio,
+html[data-theme="light"] .ac-badge.vio,
+.light .ac-badge.vio { background: rgba(124, 104, 158, 0.12); }
 
 .ac-live-dot {
   width: 9px;
@@ -830,9 +837,9 @@ button.ac-kpi:hover, a.ac-kpi:hover {
   flex: none;
 }
 @keyframes acPulse {
-  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
-  70% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(200, 172, 112, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(200, 172, 112, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 172, 112, 0); }
 }
 
 /* ======================================================================= tables */

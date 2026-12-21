@@ -43,7 +43,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Goltree — Multi-Asset Trading Platform',
   description:
-    'Trade Forex, Gold, Crypto, Indices, and Equities with Goltree. Institutional spreads, live TradingView terminal, instant UPI & crypto funding, and native Android & iOS apps.',
+    'Trade Forex, Gold, Crypto, Indices, and US Equities with Goltree. Matte obsidian institutional experience, live TradingView terminal, instant UPI & crypto funding, and native Android & iOS apps.',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -61,22 +61,23 @@ export const viewport: Viewport = {
   maximumScale: 5,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F4F7FC' },
-    { media: '(prefers-color-scheme: dark)', color: '#080D18' },
+    { media: '(prefers-color-scheme: dark)', color: '#0A0A0C' },
+    { media: '(prefers-color-scheme: light)', color: '#F3F1EC' },
   ],
 };
 
-// Light-first synchronous pre-paint script (v2 cookie key so users immediately receive the fresh Light-First Royal Cobalt theme across all subdomains)
-const THEME_BOOT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|;\\s*)gt_theme_v2=([^;]+)/);var p=m?decodeURIComponent(m[1]):(localStorage.getItem('goltree-theme-v2')||'light');var a=p==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(p==='dark'?'dark':'light');var r=document.documentElement;r.classList.toggle('dark',a==='dark');r.setAttribute('data-theme',a);r.style.colorScheme=a;}catch(e){}})();`;
+// Synchronous pre-paint script keeps Dark/Light theme 100% synced across goltree.com, dash, tv, and admin with zero flash.
+// Default: Dark Matte Obsidian & Brushed Champagne-Gold.
+const THEME_BOOT_SCRIPT = `(function(){try{document.cookie='gt_theme_v2=; path=/; max-age=0';if(location.hostname.indexOf('goltree.com')!==-1){document.cookie='gt_theme_v2=; path=/; domain=.goltree.com; max-age=0';}var m=document.cookie.match(/(?:^|;\\s*)gt_theme=([^;]+)/);var p=m?decodeURIComponent(m[1]):(localStorage.getItem('goltree-theme')||'dark');var a=p==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(p==='light'?'light':'dark');var r=document.documentElement;r.classList.toggle('dark',a==='dark');r.setAttribute('data-theme',a);r.style.colorScheme=a;}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const fontVars = `${dmSans.variable} ${hostGrotesk.variable} ${inter.variable} ${ibmPlexMono.variable} ${jetbrainsMono.variable}`;
   return (
-    <html lang="en" className={fontVars} data-theme="light" suppressHydrationWarning>
+    <html lang="en" className={`dark ${fontVars}`} data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-screen font-sans antialiased selection:bg-[#2563EB]/20 selection:text-[#0B1528] dark:selection:text-white">
+      <body className="min-h-screen font-sans antialiased selection:bg-[#C8AC70]/30 selection:text-[#F4F2EC]">
         <ThemeProvider>
           {children}
           <SitePopupBanner />

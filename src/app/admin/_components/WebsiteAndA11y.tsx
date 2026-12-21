@@ -121,16 +121,16 @@ const FALLBACK_A11Y: AccessibilityConfig = {
 };
 
 const cardCls =
-  'rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200/90 dark:border-white/[0.08] p-5 sm:p-6 shadow-sm space-y-4';
+  'rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200/90 dark:border-white/[0.08] p-5 sm:p-6 shadow-sm space-y-4';
 const inputCls =
-  'w-full h-10 px-3.5 rounded-xl bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs text-zinc-900 dark:text-[#F1F5F9] placeholder:text-zinc-400 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all';
+  'w-full h-10 px-3.5 rounded-xl bg-white dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs text-zinc-900 dark:text-[#F4F2EC] placeholder:text-zinc-400 outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20 transition-all';
 const textareaCls =
-  'w-full p-3.5 rounded-xl bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs text-zinc-900 dark:text-[#F1F5F9] placeholder:text-zinc-400 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all leading-relaxed';
+  'w-full p-3.5 rounded-xl bg-white dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs text-zinc-900 dark:text-[#F4F2EC] placeholder:text-zinc-400 outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20 transition-all leading-relaxed';
 const labelCls = 'block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5';
 const primaryBtnCls =
-  'goltree-gold-btn h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 disabled:opacity-50 disabled:pointer-events-none';
+  'goltree-gold-btn h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/60 dark:focus-visible:ring-[#C8AC70]/60 disabled:opacity-50 disabled:pointer-events-none';
 const secondaryBtnCls =
-  'h-10 px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0F172A] text-zinc-700 dark:text-zinc-200 hover:border-[#2563EB]/60 hover:bg-zinc-50 dark:hover:bg-white/[0.04] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/50';
+  'h-10 px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-[#FCFBFA] dark:bg-[#131317] text-zinc-700 dark:text-zinc-200 hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 hover:bg-zinc-50 dark:hover:bg-white/[0.04] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/50 dark:focus-visible:ring-[#C8AC70]/50';
 
 function MatteSwitch({
   checked,
@@ -148,8 +148,8 @@ function MatteSwitch({
       aria-checked={checked}
       aria-label={ariaLabel}
       onClick={() => onChange(!checked)}
-      className={`relative shrink-0 inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 ${
-        checked ? 'bg-[#2563EB]' : 'bg-zinc-300 dark:bg-zinc-700'
+      className={`relative shrink-0 inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/60 dark:focus-visible:ring-[#C8AC70]/60 ${
+        checked ? 'bg-[#947840] dark:bg-[#C8AC70]' : 'bg-zinc-300 dark:bg-zinc-700'
       }`}
     >
       <span
@@ -282,12 +282,12 @@ export function WebsiteCmsWorkspace({
       {/* Header + MFD Tabs */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA] mb-1">
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#947840] dark:text-[#D8BE86] mb-1">
             <Globe className="w-3.5 h-3.5" />
             Live Website Studio
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Plans &amp; Website CMS</h1>
-          <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 max-w-2xl">
+          <p className="text-xs text-[#7C776D] dark:text-[#A6A298] mt-1 max-w-2xl">
             Edit announcement bars, hero copy, trust metrics, visible landing sections, legal footer details, and live checkout payment / UPI QR settings.
           </p>
         </div>
@@ -299,7 +299,7 @@ export function WebsiteCmsWorkspace({
             className={secondaryBtnCls}
           >
             <span>View Live Site</span>
-            <ExternalLink className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
           </a>
           {cmsTab === 'SITE' && (
             <button
@@ -309,7 +309,7 @@ export function WebsiteCmsWorkspace({
               className={secondaryBtnCls}
               title="Reload from server"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#2563EB]' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#947840] dark:text-[#D8BE86]' : ''}`} />
               <span>Reload</span>
             </button>
           )}
@@ -352,8 +352,8 @@ export function WebsiteCmsWorkspace({
           </div>
 
       {loading ? (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-12 flex items-center justify-center gap-3 text-xs text-zinc-500">
-          <div className="h-5 w-5 rounded-full border-2 border-zinc-600 border-t-[#2563EB] animate-spin" />
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-12 flex items-center justify-center gap-3 text-xs text-zinc-500">
+          <div className="h-5 w-5 rounded-full border-2 border-zinc-600 border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
           <span>Loading live landing page content…</span>
         </div>
       ) : (
@@ -362,7 +362,7 @@ export function WebsiteCmsWorkspace({
           <section className={cardCls}>
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/80 dark:border-white/[0.06]">
               <div className="flex items-center gap-2.5">
-                <span className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#1D4ED8]/25 flex items-center justify-center">
+                <span className="h-9 w-9 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] border border-[#806633]/25 flex items-center justify-center">
                   <Megaphone className="w-4 h-4" />
                 </span>
                 <div>
@@ -391,11 +391,11 @@ export function WebsiteCmsWorkspace({
             </div>
 
             {form.announceEnabled && (
-              <div className="rounded-xl px-4 py-2.5 bg-zinc-900 dark:bg-[#080D18] border border-[#2563EB]/30 text-[11px] text-zinc-200 flex flex-wrap items-center justify-center gap-2.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+              <div className="rounded-xl px-4 py-2.5 bg-zinc-900 dark:bg-[#0E0E12] border border-[#947840]/30 dark:border-[#C8AC70]/30 text-[11px] text-zinc-200 flex flex-wrap items-center justify-center gap-2.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#947840] dark:bg-[#C8AC70]" />
                 <span className="truncate">{form.announceText || 'Announcement preview text…'}</span>
                 {form.announceCtaText && (
-                  <span className="px-2 py-0.5 rounded-md bg-[#2563EB]/20 text-[#2563EB] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[#947840]/20 dark:bg-[#C8AC70]/20 text-[#947840] dark:text-[#D8BE86] font-bold">
                     {form.announceCtaText} →
                   </span>
                 )}
@@ -439,7 +439,7 @@ export function WebsiteCmsWorkspace({
           {/* 2. Hero Section */}
           <section className={cardCls}>
             <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-200/80 dark:border-white/[0.06]">
-              <span className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#1D4ED8]/25 flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] border border-[#806633]/25 flex items-center justify-center">
                 <Sparkles className="w-4 h-4" />
               </span>
               <div>
@@ -478,7 +478,7 @@ export function WebsiteCmsWorkspace({
                   value={form.heroHighlight}
                   onChange={(e) => patch('heroHighlight', e.target.value)}
                   placeholder="Precision & Matte Luxury."
-                  className={`${inputCls} text-[#2563EB] dark:text-[#60A5FA] font-semibold`}
+                  className={`${inputCls} text-[#947840] dark:text-[#D8BE86] font-semibold`}
                 />
               </div>
               <div className="md:col-span-2">
@@ -539,9 +539,9 @@ export function WebsiteCmsWorkspace({
               ).map((item) => (
                 <div
                   key={item.idx}
-                  className="p-3.5 rounded-xl bg-white dark:bg-[#080D18] border border-zinc-200/80 dark:border-white/[0.07] space-y-2.5"
+                  className="p-3.5 rounded-xl bg-white dark:bg-[#0E0E12] border border-zinc-200/80 dark:border-white/[0.07] space-y-2.5"
                 >
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#947840] dark:text-[#D8BE86]">
                     Stat #{item.idx}
                   </div>
                   <div>
@@ -570,7 +570,7 @@ export function WebsiteCmsWorkspace({
           {/* 4. Section Visibility Switches */}
           <section className={cardCls}>
             <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-200/80 dark:border-white/[0.06]">
-              <span className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#1D4ED8]/25 flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] border border-[#806633]/25 flex items-center justify-center">
                 <LayoutTemplate className="w-4 h-4" />
               </span>
               <div>
@@ -587,11 +587,11 @@ export function WebsiteCmsWorkspace({
                 return (
                   <div
                     key={item.key}
-                    className="flex items-start justify-between gap-3.5 p-3.5 rounded-xl bg-white dark:bg-[#080D18] border border-zinc-200/80 dark:border-white/[0.07]"
+                    className="flex items-start justify-between gap-3.5 p-3.5 rounded-xl bg-white dark:bg-[#0E0E12] border border-zinc-200/80 dark:border-white/[0.07]"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold flex items-center gap-1.5">
-                        <Eye className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                        <Eye className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86] shrink-0" />
                         <span>{item.title}</span>
                       </div>
                       <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
@@ -612,7 +612,7 @@ export function WebsiteCmsWorkspace({
           {/* 5. Brand, Legal & Social Footer */}
           <section className={cardCls}>
             <div className="flex items-center gap-2.5 pb-3 border-b border-zinc-200/80 dark:border-white/[0.06]">
-              <span className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#1D4ED8]/25 flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] border border-[#806633]/25 flex items-center justify-center">
                 <ShieldCheck className="w-4 h-4" />
               </span>
               <div>
@@ -932,7 +932,7 @@ export function AccessibilityWorkspace({
             className={secondaryBtnCls}
           >
             <span>Public Statement</span>
-            <ExternalLink className="w-3.5 h-3.5 text-[#2563EB]" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
           </a>
           <button
             type="button"
@@ -940,7 +940,7 @@ export function AccessibilityWorkspace({
             disabled={loading}
             className={secondaryBtnCls}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#2563EB]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#947840] dark:text-[#D8BE86]' : ''}`} />
             <span>Reload</span>
           </button>
           <button type="submit" disabled={saving || loading} className={primaryBtnCls}>
@@ -951,8 +951,8 @@ export function AccessibilityWorkspace({
       </div>
 
       {loading ? (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-12 flex items-center justify-center gap-3 text-xs text-zinc-500">
-          <div className="h-5 w-5 rounded-full border-2 border-zinc-600 border-t-[#2563EB] animate-spin" />
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-12 flex items-center justify-center gap-3 text-xs text-zinc-500">
+          <div className="h-5 w-5 rounded-full border-2 border-zinc-600 border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
           <span>Loading accessibility configuration…</span>
         </div>
       ) : (
@@ -989,7 +989,7 @@ export function AccessibilityWorkspace({
               />
             </div>
 
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#080D18] border border-zinc-200/80 dark:border-white/[0.07] text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-[#0E0E12] border border-zinc-200/80 dark:border-white/[0.07] text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               <strong className="text-zinc-900 dark:text-white">Master Switch:</strong> When switched
               Off, the floating accessibility button disappears everywhere and active overrides pause
               (traders&apos; saved preferences are preserved and return when re-enabled).
@@ -1008,15 +1008,15 @@ export function AccessibilityWorkspace({
                       key={place.key}
                       className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all select-none ${
                         checked
-                          ? 'bg-[#2563EB]/[0.07] dark:bg-[#2563EB]/[0.08] border-[#2563EB]/45'
-                          : 'bg-white dark:bg-[#080D18] border-zinc-200/80 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15]'
+                          ? 'bg-[#947840]/[0.07] dark:bg-[#C8AC70]/[0.08] border-[#947840]/45 dark:border-[#C8AC70]/45'
+                          : 'bg-white dark:bg-[#0E0E12] border-zinc-200/80 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15]'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => togglePlace(place.key)}
-                        className="mt-0.5 h-4 w-4 rounded accent-[#1D4ED8] shrink-0 cursor-pointer"
+                        className="mt-0.5 h-4 w-4 rounded accent-[#806633] shrink-0 cursor-pointer"
                       />
                       <span className="min-w-0">
                         <span className="block text-xs font-bold text-zinc-900 dark:text-white">
@@ -1050,7 +1050,7 @@ export function AccessibilityWorkspace({
                       className={`h-10 rounded-xl text-xs font-bold border transition-all ${
                         form.position === opt.val
                           ? 'goltree-gold-btn'
-                          : 'bg-white dark:bg-[#080D18] border-zinc-200 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400 hover:border-[#2563EB]/50'
+                          : 'bg-white dark:bg-[#0E0E12] border-zinc-200 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400 hover:border-[#947840]/50 dark:hover:border-[#C8AC70]/50'
                       }`}
                     >
                       {opt.label}
@@ -1081,7 +1081,7 @@ export function AccessibilityWorkspace({
           <section className={cardCls}>
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/80 dark:border-white/[0.06]">
               <div className="flex items-center gap-2.5">
-                <span className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#1D4ED8]/25 flex items-center justify-center">
+                <span className="h-9 w-9 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] border border-[#806633]/25 flex items-center justify-center">
                   <Sliders className="w-4 h-4" />
                 </span>
                 <div>
@@ -1097,14 +1097,14 @@ export function AccessibilityWorkspace({
                 <button
                   type="button"
                   onClick={() => setAllFeatures(true)}
-                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] hover:border-[#2563EB] text-[11px] font-semibold transition-colors"
+                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0E0E12] hover:border-[#947840] dark:hover:border-[#C8AC70] text-[11px] font-semibold transition-colors"
                 >
                   Enable All
                 </button>
                 <button
                   type="button"
                   onClick={() => setAllFeatures(false)}
-                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] hover:border-[#E11D48] text-[11px] font-semibold transition-colors"
+                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0E0E12] hover:border-[#E11D48] text-[11px] font-semibold transition-colors"
                 >
                   Disable All
                 </button>
@@ -1119,15 +1119,15 @@ export function AccessibilityWorkspace({
                     key={feat.key}
                     className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all select-none ${
                       checked
-                        ? 'bg-[#2563EB]/[0.06] dark:bg-[#2563EB]/[0.07] border-[#2563EB]/40'
-                        : 'bg-white dark:bg-[#080D18] border-zinc-200/80 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15]'
+                        ? 'bg-[#947840]/[0.06] dark:bg-[#C8AC70]/[0.07] border-[#947840]/40 dark:border-[#C8AC70]/40'
+                        : 'bg-white dark:bg-[#0E0E12] border-zinc-200/80 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15]'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleFeature(feat.key)}
-                      className="mt-0.5 h-4 w-4 rounded accent-[#1D4ED8] shrink-0 cursor-pointer"
+                      className="mt-0.5 h-4 w-4 rounded accent-[#806633] shrink-0 cursor-pointer"
                     />
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-zinc-900 dark:text-white">
@@ -1165,14 +1165,14 @@ export function AccessibilityWorkspace({
                   onClick={() =>
                     setForm((p) => ({ ...p, languages: languages.map((l) => l.code) }))
                   }
-                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] hover:border-[#2563EB] text-[11px] font-semibold transition-colors"
+                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0E0E12] hover:border-[#947840] dark:hover:border-[#C8AC70] text-[11px] font-semibold transition-colors"
                 >
                   Select All 14
                 </button>
                 <button
                   type="button"
                   onClick={() => setForm((p) => ({ ...p, languages: ['en'] }))}
-                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] hover:border-zinc-400 text-[11px] font-semibold transition-colors"
+                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0E0E12] hover:border-zinc-400 text-[11px] font-semibold transition-colors"
                 >
                   English Only
                 </button>
@@ -1192,14 +1192,14 @@ export function AccessibilityWorkspace({
                     aria-pressed={selected}
                     className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs transition-all duration-150 ${
                       isEn
-                        ? 'bg-[#2563EB]/18 border-[#2563EB]/55 text-zinc-900 dark:text-[#F1F5F9] cursor-default'
+                        ? 'bg-[#947840]/18 dark:bg-[#C8AC70]/18 border-[#947840]/55 dark:border-[#C8AC70]/55 text-zinc-900 dark:text-[#F4F2EC] cursor-default'
                         : selected
-                        ? 'bg-[#2563EB] border-[#2563EB]/40 text-[#FAF9F6] shadow-xs active:scale-[0.98]'
-                        : 'bg-white dark:bg-[#080D18] border-zinc-200 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400 hover:border-[#2563EB]/60 hover:text-zinc-900 dark:hover:text-white active:scale-[0.98]'
+                        ? 'bg-[#947840] dark:bg-[#C8AC70] border-[#947840]/40 dark:border-[#C8AC70]/40 text-[#FAF9F6] shadow-xs active:scale-[0.98]'
+                        : 'bg-white dark:bg-[#0E0E12] border-zinc-200 dark:border-white/[0.1] text-zinc-600 dark:text-zinc-400 hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 hover:text-zinc-900 dark:hover:text-white active:scale-[0.98]'
                     }`}
                   >
                     {isEn ? (
-                      <Lock className="w-3 h-3 text-[#2563EB]" />
+                      <Lock className="w-3 h-3 text-[#947840] dark:text-[#D8BE86]" />
                     ) : selected ? (
                       <Check className="w-3 h-3" />
                     ) : null}
@@ -1227,13 +1227,13 @@ export function AccessibilityWorkspace({
           <section className={cardCls}>
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-zinc-200/80 dark:border-white/[0.06]">
               <div className="flex items-center gap-2.5">
-                <span className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] border border-[#1D4ED8]/25 flex items-center justify-center">
+                <span className="h-9 w-9 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] border border-[#806633]/25 flex items-center justify-center">
                   <FileText className="w-4 h-4" />
                 </span>
                 <div>
                   <h2 className="text-sm font-bold">Public Accessibility Statement</h2>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Published on <code className="font-mono text-[#2563EB]">/accessibility</code> for regulatory &amp; trader transparency.
+                    Published on <code className="font-mono text-[#947840] dark:text-[#D8BE86]">/accessibility</code> for regulatory &amp; trader transparency.
                   </p>
                 </div>
               </div>
@@ -1241,7 +1241,7 @@ export function AccessibilityWorkspace({
                 href={a11yPageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-bold text-[#947840] dark:text-[#D8BE86] hover:underline inline-flex items-center gap-1"
               >
                 <span>Open /accessibility</span>
                 <ExternalLink className="w-3.5 h-3.5" />

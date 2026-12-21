@@ -204,18 +204,18 @@ function ProofLightboxModal({
       aria-label="Payment proof screenshot"
     >
       <div
-        className="fixed inset-0 bg-[#0B1528]/75 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-[#050507]/80 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-2xl max-h-[92vh] overflow-hidden rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] shadow-2xl flex flex-col">
-        <div className="px-5 py-3.5 border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0B1220] flex items-center justify-between gap-3">
+      <div className="relative z-10 w-full max-w-2xl max-h-[92vh] overflow-hidden rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-2xl flex flex-col">
+        <div className="px-5 py-3.5 border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC] dark:bg-[#0E0E12] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-bold text-[#0B1528] dark:text-[#F1F5F9] truncate">
+            <div className="text-sm font-bold text-[#171614] dark:text-[#F4F2EC] truncate">
               Payment Proof · <span className="font-mono">{tx.reference}</span>
             </div>
-            <div className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
+            <div className="text-xs text-[#7C776D] dark:text-[#A6A298] truncate">
               {tx.user.firstName} {tx.user.lastName} ({tx.user.email}) ·{' '}
-              <span className="font-mono font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
+              <span className="font-mono font-semibold text-[#171614] dark:text-[#F4F2EC]">
                 {formatUsdCents(tx.amountCents)}
               </span>
               {proof.inrAmount ? ` (₹${proof.inrAmount.toLocaleString('en-IN')})` : ''}
@@ -233,29 +233,29 @@ function ProofLightboxModal({
 
         <div className="p-5 overflow-y-auto flex-1 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B]">
-              <div className="text-[11px] font-semibold text-[#64748B]">Method</div>
-              <div className="font-bold text-[#0B1528] dark:text-[#F1F5F9] mt-0.5">
+            <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C]">
+              <div className="text-[11px] font-semibold text-[#7C776D]">Method</div>
+              <div className="font-bold text-[#171614] dark:text-[#F4F2EC] mt-0.5">
                 {TX_METHOD_LABEL[tx.method] || tx.method}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] sm:col-span-2">
-              <div className="text-[11px] font-semibold text-[#64748B]">UTR / TX Reference</div>
-              <div className="font-mono font-bold text-[#2563EB] dark:text-[#60A5FA] mt-0.5 break-all">
+            <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] sm:col-span-2">
+              <div className="text-[11px] font-semibold text-[#7C776D]">UTR / TX Reference</div>
+              <div className="font-mono font-bold text-[#947840] dark:text-[#D8BE86] mt-0.5 break-all">
                 {proof.utr || '—'}
               </div>
             </div>
           </div>
 
           {proof.notes && (
-            <div className="p-3 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-xs text-[#475569] dark:text-[#94A3B8]">
-              <span className="font-semibold text-[#0B1528] dark:text-[#F1F5F9]">Client note:</span>{' '}
+            <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] text-xs text-[#5F5B52] dark:text-[#A6A298]">
+              <span className="font-semibold text-[#171614] dark:text-[#F4F2EC]">Client note:</span>{' '}
               {proof.notes}
             </div>
           )}
 
           {proof.screenshotUrl ? (
-            <div className="rounded-xl border border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#080D18] p-3 flex flex-col items-center">
+            <div className="rounded-xl border border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC] dark:bg-[#0E0E12] p-3 flex flex-col items-center">
               <img
                 src={proof.screenshotUrl}
                 alt={`Payment screenshot for ${tx.reference}`}
@@ -266,7 +266,7 @@ function ProofLightboxModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 download={`proof-${tx.reference}.png`}
-                className="mt-3 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1"
+                className="mt-3 text-xs font-semibold text-[#947840] dark:text-[#D8BE86] hover:underline inline-flex items-center gap-1"
               >
                 <Download className="w-3.5 h-3.5" /> Open / Download full image
               </a>
@@ -279,8 +279,8 @@ function ProofLightboxModal({
           )}
         </div>
 
-        <div className="px-5 py-3.5 border-t border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0B1220] flex items-center justify-between gap-2">
-          <span className="text-xs text-[#64748B]">
+        <div className="px-5 py-3.5 border-t border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC] dark:bg-[#0E0E12] flex items-center justify-between gap-2">
+          <span className="text-xs text-[#7C776D]">
             Submitted {formatDateTime(tx.createdAt)}
           </span>
           <div className="flex items-center gap-2">
@@ -443,7 +443,7 @@ export function PaymentSettingsWorkspace({
     QRCode.toDataURL(upiUri, {
       width: 240,
       margin: 2,
-      color: { dark: '#0B1528', light: '#FFFFFF' },
+      color: { dark: '#0A0A0C', light: '#FFFFFF' },
     })
       .then((url) => {
         if (!cancelled) setGeneratedQrDataUrl(url);
@@ -661,7 +661,7 @@ export function PaymentSettingsWorkspace({
         <form onSubmit={handleSaveUpi} className="ac-card">
           <div className="ac-card-h">
             <div className="flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6]" />
+              <Smartphone className="w-4 h-4 text-[#947840] dark:text-[#C8AC70]" />
               <h2>UPI Payment &amp; QR Code Details</h2>
               <span className="sub">shown live at checkout</span>
             </div>
@@ -727,11 +727,11 @@ export function PaymentSettingsWorkspace({
             </div>
 
             {/* Custom QR Image URL + Upload + Live Preview */}
-            <div className="rounded-xl p-4 bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] space-y-3.5">
+            <div className="rounded-xl p-4 bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] space-y-3.5">
               <div className="flex flex-col sm:flex-row gap-4 items-start">
                 {/* Live QR Preview Box */}
                 <div className="shrink-0 flex flex-col items-center">
-                  <div className="w-[152px] h-[152px] rounded-xl bg-white border border-[#DDE5F2] p-2.5 flex items-center justify-center shadow-xs">
+                  <div className="w-[152px] h-[152px] rounded-xl bg-white border border-[#E2DDD2] p-2.5 flex items-center justify-center shadow-xs">
                     {effectiveQrSrc ? (
                       <img
                         src={effectiveQrSrc}
@@ -739,10 +739,10 @@ export function PaymentSettingsWorkspace({
                         className="w-full h-full object-contain rounded"
                       />
                     ) : (
-                      <QrCode className="w-12 h-12 text-[#94A3B8]" />
+                      <QrCode className="w-12 h-12 text-[#A6A298]" />
                     )}
                   </div>
-                  <span className="mt-1.5 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] text-center">
+                  <span className="mt-1.5 text-[11px] font-semibold text-[#7C776D] dark:text-[#A6A298] text-center">
                     {upiQrImage.trim()
                       ? 'Custom QR (Active)'
                       : `Auto UPI QR · $100 (₹${previewInrAmount.toLocaleString('en-IN')})`}
@@ -784,7 +784,7 @@ export function PaymentSettingsWorkspace({
                       </button>
                     )}
                   </div>
-                  <p className="text-[11.5px] text-[#64748B] dark:text-[#94A3B8] leading-snug">
+                  <p className="text-[11.5px] text-[#7C776D] dark:text-[#A6A298] leading-snug">
                     Leave blank to automatically generate a dynamic UPI QR code with the trader&apos;s exact INR amount. Upload a PNG/JPG/WebP to override with a static bank QR.
                   </p>
                 </div>
@@ -793,8 +793,8 @@ export function PaymentSettingsWorkspace({
 
             {/* Toggles */}
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] cursor-pointer">
-                <span className="text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] cursor-pointer">
+                <span className="text-xs font-semibold text-[#171614] dark:text-[#F4F2EC]">
                   Deposit Enabled
                 </span>
                 <span className="ac-switch">
@@ -806,8 +806,8 @@ export function PaymentSettingsWorkspace({
                   <span />
                 </span>
               </label>
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] cursor-pointer">
-                <span className="text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] cursor-pointer">
+                <span className="text-xs font-semibold text-[#171614] dark:text-[#F4F2EC]">
                   Withdrawal Enabled
                 </span>
                 <span className="ac-switch">
@@ -882,7 +882,7 @@ export function PaymentSettingsWorkspace({
         <div className="ac-card">
           <div className="ac-card-h">
             <div className="flex items-center gap-2">
-              <Coins className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6]" />
+              <Coins className="w-4 h-4 text-[#947840] dark:text-[#C8AC70]" />
               <h2>Crypto Wallets &amp; Bank Wire Details</h2>
             </div>
             <span className="ac-xs ac-subtle">{otherMethods.length} rails</span>
@@ -908,12 +908,12 @@ export function PaymentSettingsWorkspace({
 
             {activeRail ? (
               <form onSubmit={handleSaveOtherRail} className="space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DDE5F2] dark:border-[#1E293B]">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2DDD2] dark:border-[#24242C]">
                   <div>
-                    <div className="text-sm font-bold text-[#0B1528] dark:text-[#F1F5F9]">
+                    <div className="text-sm font-bold text-[#171614] dark:text-[#F4F2EC]">
                       {activeRail.name}
                     </div>
-                    <div className="text-[11px] font-mono text-[#64748B]">
+                    <div className="text-[11px] font-mono text-[#7C776D]">
                       {activeRail.id} · {activeRail.kind}
                     </div>
                   </div>
@@ -1446,7 +1446,7 @@ export function TreasuryWorkspace({
 
         {subTab !== 'UPI_QR' && subTab !== 'RAILS' && (
           <div className="relative flex-1 min-w-[240px] max-w-sm ml-auto">
-            <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[#7C776D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={txQuery}
@@ -1545,7 +1545,7 @@ export function TreasuryWorkspace({
                             {formatUsdCents(tx.amountCents)}
                           </div>
                           {displayInr !== null && (
-                            <div className="ac-xs ac-num text-[#2563EB] dark:text-[#60A5FA]">
+                            <div className="ac-xs ac-num text-[#947840] dark:text-[#D8BE86]">
                               ₹{displayInr.toLocaleString('en-IN')}
                             </div>
                           )}
@@ -1566,12 +1566,12 @@ export function TreasuryWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => setProofTx(tx)}
-                                  className="inline-flex items-center gap-1 text-[#2563EB] dark:text-[#60A5FA] font-semibold hover:underline"
+                                  className="inline-flex items-center gap-1 text-[#947840] dark:text-[#D8BE86] font-semibold hover:underline"
                                 >
                                   <Eye className="w-3 h-3" /> View Screenshot
                                 </button>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[#64748B]">
+                                <span className="inline-flex items-center gap-1 text-[#7C776D]">
                                   <ImageIcon className="w-3 h-3 opacity-60" /> no screenshot
                                 </span>
                               )}
@@ -1670,14 +1670,14 @@ export function TreasuryWorkspace({
               <div key={pm.id} className="ac-card p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#947840]/10 dark:bg-[#C8AC70]/10 text-[#947840] dark:text-[#D8BE86] flex items-center justify-center shrink-0">
                       <CreditCard className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-bold text-sm truncate text-[#0B1528] dark:text-[#F1F5F9]">
+                      <div className="font-bold text-sm truncate text-[#171614] dark:text-[#F4F2EC]">
                         {pm.name}
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] truncate">
+                      <div className="text-[11px] font-mono text-[#7C776D] truncate">
                         {pm.id} · {pm.kind}
                       </div>
                     </div>
@@ -1711,14 +1711,14 @@ export function TreasuryWorkspace({
                 </div>
 
                 {(receivePreview || pm.instructions) && (
-                  <div className="rounded-xl p-2.5 bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] space-y-1 text-[11.5px]">
+                  <div className="rounded-xl p-2.5 bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] space-y-1 text-[11.5px]">
                     {receivePreview && (
-                      <div className="font-mono text-[#2563EB] dark:text-[#60A5FA] truncate">
+                      <div className="font-mono text-[#947840] dark:text-[#D8BE86] truncate">
                         {receivePreview}
                       </div>
                     )}
                     {pm.instructions && (
-                      <div className="text-[#64748B] dark:text-[#94A3B8] line-clamp-2">
+                      <div className="text-[#7C776D] dark:text-[#A6A298] line-clamp-2">
                         {pm.instructions}
                       </div>
                     )}
@@ -1727,7 +1727,7 @@ export function TreasuryWorkspace({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[10.5px] font-semibold text-[#64748B] mb-1">
+                    <label className="block text-[10.5px] font-semibold text-[#7C776D] mb-1">
                       Min ($)
                     </label>
                     <input
@@ -1739,7 +1739,7 @@ export function TreasuryWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10.5px] font-semibold text-[#64748B] mb-1">
+                    <label className="block text-[10.5px] font-semibold text-[#7C776D] mb-1">
                       Max ($)
                     </label>
                     <input
@@ -1751,7 +1751,7 @@ export function TreasuryWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10.5px] font-semibold text-[#64748B] mb-1">
+                    <label className="block text-[10.5px] font-semibold text-[#7C776D] mb-1">
                       Fee (%)
                     </label>
                     <input
@@ -1765,7 +1765,7 @@ export function TreasuryWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10.5px] font-semibold text-[#64748B] mb-1">
+                    <label className="block text-[10.5px] font-semibold text-[#7C776D] mb-1">
                       ETA
                     </label>
                     <input
@@ -1814,7 +1814,7 @@ export function TreasuryWorkspace({
 }
 
 /* ============================================================================
- * KYC VERIFICATION QUEUE WORKSPACE (Light-First Royal Cobalt)
+ * KYC VERIFICATION QUEUE WORKSPACE (Dark-First Matte Obsidian & Champagne-Gold)
  * ============================================================================ */
 export function KycWorkspace({
   pendingKyc,

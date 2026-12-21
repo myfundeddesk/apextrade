@@ -37,15 +37,15 @@ import type {
 } from './types';
 
 const ASSET_PALETTE: Record<string, { color: string; label: string }> = {
-  FOREX: { color: '#2563EB', label: 'Forex' },
-  METALS: { color: '#60A5FA', label: 'Metals' },
-  CRYPTO: { color: '#089981', label: 'Crypto' },
-  INDICES: { color: '#5E88C7', label: 'Indices' },
+  FOREX: { color: '#C8AC70', label: 'Forex' },
+  METALS: { color: '#D8BE86', label: 'Metals' },
+  CRYPTO: { color: '#10B981', label: 'Crypto' },
+  INDICES: { color: '#B8A5D8', label: 'Indices' },
   ENERGIES: { color: '#D48A4E', label: 'Energies' },
   STOCKS: { color: '#A579C9', label: 'Stocks' },
 };
 
-const FALLBACK_COLORS = ['#2563EB', '#089981', '#5E88C7', '#D48A4E', '#A579C9', '#E11D48'];
+const FALLBACK_COLORS = ['#C8AC70', '#10B981', '#B8A5D8', '#D48A4E', '#D8BE86', '#F43F5E'];
 
 export function formatUptime(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -138,9 +138,9 @@ function Cashflow14dSvgChart({
   return (
     <div className="space-y-3">
       {/* Interactive Inspector Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.06] text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.06] text-[11px]">
         <div className="flex items-center gap-2 font-mono">
-          <span className="px-2 py-0.5 rounded-md bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] font-bold">
+          <span className="px-2 py-0.5 rounded-md bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] font-bold">
             {activeDay?.date || '—'}
           </span>
           <span className="text-zinc-500">
@@ -156,7 +156,7 @@ function Cashflow14dSvgChart({
           </span>
           <span
             className={`font-bold ${
-              (activeDay?.netCents ?? 0) >= 0 ? 'text-[#2563EB]' : 'text-[#E11D48]'
+              (activeDay?.netCents ?? 0) >= 0 ? 'text-[#947840] dark:text-[#D8BE86]' : 'text-[#E11D48]'
             }`}
           >
             Net: {formatUsdCents(activeDay?.netCents ?? 0, { sign: true })}
@@ -178,8 +178,8 @@ function Cashflow14dSvgChart({
         >
           <defs>
             <linearGradient id="gt-vol-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2563EB" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#C8AC70" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#C8AC70" stopOpacity="0.01" />
             </linearGradient>
             <linearGradient id="gt-dep-grad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#089981" stopOpacity="0.95" />
@@ -231,7 +231,7 @@ function Cashflow14dSvgChart({
                   y={y + 3.5}
                   textAnchor="start"
                   fontSize="9"
-                  className="fill-[#2563EB] font-mono"
+                  className="fill-[#C8AC70] font-mono"
                 >
                   {v.toFixed(1)}L
                 </text>
@@ -244,7 +244,7 @@ function Cashflow14dSvgChart({
               <path d={volArea} fill="url(#gt-vol-grad)" />
               <polyline
                 fill="none"
-                stroke="#2563EB"
+                stroke="#C8AC70"
                 strokeWidth="1.75"
                 strokeDasharray="4 3"
                 points={volLine}
@@ -271,7 +271,7 @@ function Cashflow14dSvgChart({
                   width={Math.max(4, slotW - 4)}
                   height={innerH}
                   rx={6}
-                  fill="#2563EB"
+                  fill="#C8AC70"
                   fillOpacity={isHover ? 0.08 : 0}
                 />
                 {/* Deposit bar */}
@@ -301,7 +301,7 @@ function Cashflow14dSvgChart({
                     y={H - 12}
                     textAnchor="middle"
                     fontSize="9.5"
-                    className={`font-mono ${isHover ? 'fill-[#2563EB] font-bold' : 'fill-zinc-400'}`}
+                    className={`font-mono ${isHover ? 'fill-[#C8AC70] font-bold' : 'fill-zinc-400'}`}
                   >
                     {d.date.slice(5)}
                   </text>
@@ -315,7 +315,7 @@ function Cashflow14dSvgChart({
             <>
               <polyline
                 fill="none"
-                stroke="#2563EB"
+                stroke="#C8AC70"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -327,8 +327,8 @@ function Cashflow14dSvgChart({
                   cx={p.x}
                   cy={p.y}
                   r={hoveredIdx === idx ? 4.5 : 2.6}
-                  fill={hoveredIdx === idx ? '#F5E7C6' : '#2563EB'}
-                  stroke="#080D18"
+                  fill={hoveredIdx === idx ? '#F5E7C6' : '#C8AC70'}
+                  stroke="#0E0E12"
                   strokeWidth="1.2"
                   className="pointer-events-none"
                 />
@@ -416,7 +416,7 @@ function AssetClassDonut({ breakdown }: { breakdown: AdminAssetClassBreakdown[] 
           <span className="text-base font-mono font-bold tabular-nums leading-tight mt-0.5">
             {(activeSeg ? activeSeg.volumeLots : totalLots).toFixed(2)}
           </span>
-          <span className="text-[10px] font-mono text-[#2563EB]">
+          <span className="text-[10px] font-mono text-[#947840] dark:text-[#D8BE86]">
             {activeSeg
               ? `${(activeSeg.share * 100).toFixed(1)}%`
               : `${formatUsdCents(totalComms)} fee`}
@@ -438,8 +438,8 @@ function AssetClassDonut({ breakdown }: { breakdown: AdminAssetClassBreakdown[] 
               onMouseLeave={() => setActiveCat(null)}
               className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition-colors cursor-default ${
                 activeCat === seg.category
-                  ? 'bg-[#2563EB]/10 border-[#2563EB]/35'
-                  : 'bg-zinc-50/70 dark:bg-[#080D18]/70 border-zinc-200/70 dark:border-white/[0.05]'
+                  ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/10 border-[#947840]/35 dark:border-[#C8AC70]/35'
+                  : 'bg-zinc-50/70 dark:bg-[#0E0E12]/70 border-zinc-200/70 dark:border-white/[0.05]'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -528,7 +528,7 @@ function PnlDistributionHistogram({ buckets }: { buckets: AdminPnlBucket[] }) {
           const bh = b.count > 0 ? Math.max(6, (b.count / maxCount) * innerH) : 3;
           const by = padT + innerH - bh;
           const fill =
-            b.tone === 'down' ? '#E11D48' : b.tone === 'up' ? '#089981' : '#2563EB';
+            b.tone === 'down' ? '#E11D48' : b.tone === 'up' ? '#089981' : '#C8AC70';
           const isHover = hoverIdx === i;
           const pct = totalTraders > 0 ? ((b.count / totalTraders) * 100).toFixed(0) : '0';
 
@@ -561,7 +561,7 @@ function PnlDistributionHistogram({ buckets }: { buckets: AdminPnlBucket[] }) {
                 y={H - 18}
                 textAnchor="middle"
                 fontSize="9"
-                className={`font-mono ${isHover ? 'fill-[#2563EB] font-bold' : 'fill-zinc-400'}`}
+                className={`font-mono ${isHover ? 'fill-[#C8AC70] font-bold' : 'fill-zinc-400'}`}
               >
                 {b.label}
               </text>
@@ -623,14 +623,14 @@ export function OverviewExecutiveCharts({
   return (
     <div className="space-y-5">
       {/* Live Brokerage Telemetry Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#17161B] to-[#0F172A] text-white border border-[#2563EB]/25 px-4 py-3 shadow-md">
+      <div className="rounded-2xl bg-gradient-to-r from-[#131317] via-[#17161B] to-[#131317] text-white border border-[#947840]/25 dark:border-[#C8AC70]/25 px-4 py-3 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-[11px]">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#089981]/15 border border-[#089981]/30 text-[#089981] font-bold">
               <span className="h-2 w-2 rounded-full bg-[#089981] animate-pulse" />
               {health ? health.tableCounts.activeSessions : '—'} Active Sessions
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2563EB]/15 border border-[#2563EB]/30 text-[#2563EB] dark:text-[#60A5FA] font-mono font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#947840]/15 dark:bg-[#C8AC70]/15 border border-[#947840]/30 dark:border-[#C8AC70]/30 text-[#947840] dark:text-[#D8BE86] font-mono font-bold">
               <Radio className="w-3 h-3" />
               Market Feed: {liveQuotesCount}/{totalInstrumentsCount || 32} Live
             </span>
@@ -648,14 +648,14 @@ export function OverviewExecutiveCharts({
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold ${
                 health?.cfAccessConfigured
                   ? 'bg-[#089981]/12 border-[#089981]/25 text-[#10B981]'
-                  : 'bg-[#2563EB]/12 border-[#2563EB]/25 text-[#2563EB] dark:text-[#60A5FA]'
+                  : 'bg-[#947840]/12 dark:bg-[#C8AC70]/12 border-[#947840]/25 dark:border-[#C8AC70]/25 text-[#947840] dark:text-[#D8BE86]'
               }`}
             >
               <ShieldCheck className="w-3 h-3" />
               CF Access: {health ? (health.cfAccessConfigured ? 'Zero Trust' : 'Session Mode') : '…'}
             </span>
             <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] text-zinc-300 font-mono">
-              <Cpu className="w-3 h-3 text-[#2563EB]" />
+              <Cpu className="w-3 h-3 text-[#947840] dark:text-[#D8BE86]" />
               {health
                 ? `${health.memoryRssMb} MB · Up ${formatUptime(health.uptimeSeconds)}`
                 : 'Telemetry syncing…'}
@@ -673,7 +673,7 @@ export function OverviewExecutiveCharts({
             <button
               type="button"
               onClick={onRefresh}
-              className="h-7 px-2.5 rounded-lg bg-[#2563EB]/20 hover:bg-[#2563EB]/30 border border-[#2563EB]/40 text-[#E6CFA0] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
+              className="h-7 px-2.5 rounded-lg bg-[#947840]/20 dark:bg-[#C8AC70]/20 hover:bg-[#947840]/30 dark:hover:bg-[#C8AC70]/30 border border-[#947840]/40 dark:border-[#C8AC70]/40 text-[#E6CFA0] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin' : ''}`} />
               Refresh
@@ -686,11 +686,11 @@ export function OverviewExecutiveCharts({
 
       {/* Main Executive Charts Row: 14-Day Cashflow + Asset Class Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
+        <div className="lg:col-span-8 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#2563EB]" />
+                <BarChart3 className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 14-Day Treasury Cashflow &amp; Net Flow
               </h2>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -704,36 +704,36 @@ export function OverviewExecutiveCharts({
               <span className="inline-flex items-center gap-1.5 text-[#E11D48]">
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#E11D48]" /> Withdrawals
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#2563EB]">
-                <span className="h-0.5 w-3.5 bg-[#2563EB] rounded-full" /> Net Flow
+              <span className="inline-flex items-center gap-1.5 text-[#947840] dark:text-[#D8BE86]">
+                <span className="h-0.5 w-3.5 bg-[#947840] dark:bg-[#C8AC70] rounded-full" /> Net Flow
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.06]">
+            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.06]">
               <div className="text-[10px] uppercase font-bold text-zinc-500">14d Deposits</div>
               <div className="text-sm font-mono font-bold text-[#089981] mt-0.5 tabular-nums">
                 {formatUsdCents(totals14d.dep)}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.06]">
+            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.06]">
               <div className="text-[10px] uppercase font-bold text-zinc-500">14d Withdrawals</div>
               <div className="text-sm font-mono font-bold text-[#E11D48] mt-0.5 tabular-nums">
                 {formatUsdCents(totals14d.wdr)}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.06]">
+            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.06]">
               <div className="text-[10px] uppercase font-bold text-zinc-500">14d Net Flow</div>
               <div
                 className={`text-sm font-mono font-bold mt-0.5 tabular-nums ${
-                  totals14d.net >= 0 ? 'text-[#2563EB]' : 'text-[#E11D48]'
+                  totals14d.net >= 0 ? 'text-[#947840] dark:text-[#D8BE86]' : 'text-[#E11D48]'
                 }`}
               >
                 {formatUsdCents(totals14d.net, { sign: true })}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.06]">
+            <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.06]">
               <div className="text-[10px] uppercase font-bold text-zinc-500">14d Volume</div>
               <div className="text-sm font-mono font-bold text-zinc-900 dark:text-white mt-0.5 tabular-nums">
                 {totals14d.vol.toFixed(2)} lots
@@ -745,11 +745,11 @@ export function OverviewExecutiveCharts({
         </div>
 
         {/* Asset Class Volume Donut */}
-        <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
+        <div className="lg:col-span-4 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#2563EB]" />
+                <Layers className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 Asset Class Volume
               </h2>
               <p className="text-[11px] text-zinc-500">Lots &amp; commission revenue mix</p>
@@ -757,7 +757,7 @@ export function OverviewExecutiveCharts({
             <button
               type="button"
               onClick={() => onNavigate('analytics')}
-              className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1"
+              className="text-[11px] font-bold text-[#947840] dark:text-[#D8BE86] hover:underline inline-flex items-center gap-1"
             >
               Desk <ArrowRight className="w-3 h-3" />
             </button>
@@ -767,11 +767,11 @@ export function OverviewExecutiveCharts({
       </div>
 
       {/* Top Traded Symbols Net Long/Short Dealing-Desk Imbalance Bars */}
-      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+      <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold flex items-center gap-2">
-              <Scale className="w-4 h-4 text-[#2563EB]" />
+              <Scale className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
               Dealing-Desk Net Long / Short Exposure Imbalance
             </h2>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -781,7 +781,7 @@ export function OverviewExecutiveCharts({
           <button
             type="button"
             onClick={() => onNavigate('analytics')}
-            className="h-8 px-3 rounded-xl bg-[#2563EB]/15 hover:bg-[#2563EB]/25 border border-[#2563EB]/30 text-[#2563EB] dark:text-[#60A5FA] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="h-8 px-3 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 hover:bg-[#947840]/25 dark:hover:bg-[#C8AC70]/25 border border-[#947840]/30 dark:border-[#C8AC70]/30 text-[#947840] dark:text-[#D8BE86] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
           >
             Full Dealing Desk <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -806,7 +806,7 @@ export function OverviewExecutiveCharts({
               return (
                 <div
                   key={row.symbol}
-                  className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.06] space-y-2"
+                  className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.06] space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -834,7 +834,7 @@ export function OverviewExecutiveCharts({
                       <span
                         className={`hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
                           row.brokerBookPnlCents >= 0
-                            ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
+                            ? 'bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86]'
                             : 'bg-[#E11D48]/15 text-[#E11D48]'
                         }`}
                         title="Broker B-Book P&L"
@@ -940,8 +940,8 @@ export function AnalyticsDealingDeskWorkspace({
 
   if (!analytics) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-12 text-center space-y-3">
-        <div className="h-8 w-8 rounded-full border-2 border-zinc-700 border-t-[#2563EB] animate-spin mx-auto" />
+      <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-12 text-center space-y-3">
+        <div className="h-8 w-8 rounded-full border-2 border-zinc-700 border-t-[#947840] dark:border-t-[#C8AC70] animate-spin mx-auto" />
         <div className="text-xs font-semibold text-zinc-500">
           Loading Institutional Dealing-Desk Intelligence…
         </div>
@@ -956,14 +956,14 @@ export function AnalyticsDealingDeskWorkspace({
     {
       label: 'Total Registered Users',
       count: cohorts.totalUsers,
-      color: 'from-[#1D4ED8] to-[#2563EB]',
-      textTone: 'text-[#2563EB]',
+      color: 'from-[#806633] to-[#C8AC70]',
+      textTone: 'text-[#947840] dark:text-[#C8AC70]',
     },
     {
       label: 'Email Verified',
       count: cohorts.emailVerified,
-      color: 'from-[#5E88C7] to-[#7DA6E0]',
-      textTone: 'text-[#7DA6E0]',
+      color: 'from-[#947840] to-[#D8BE86]',
+      textTone: 'text-[#947840] dark:text-[#D8BE86]',
     },
     {
       label: 'KYC Approved',
@@ -974,8 +974,8 @@ export function AnalyticsDealingDeskWorkspace({
     {
       label: 'Real Account Funded',
       count: cohorts.withRealAccounts,
-      color: 'from-[#2563EB] to-[#E5C98D]',
-      textTone: 'text-[#E5C98D]',
+      color: 'from-[#C8AC70] to-[#E5C98D]',
+      textTone: 'text-[#947840] dark:text-[#E5C98D]',
     },
     {
       label: 'Actively Trading (Open Pos)',
@@ -1034,9 +1034,9 @@ export function AnalyticsDealingDeskWorkspace({
                 ])
               )
             }
-            className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0F172A] hover:border-[#2563EB]/60 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-[#FCFBFA] dark:bg-[#131317] hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-[#2563EB]" /> Export Book CSV
+            <Download className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" /> Export Book CSV
           </button>
           <button
             type="button"
@@ -1088,7 +1088,7 @@ export function AnalyticsDealingDeskWorkspace({
             label: 'Broker Net B-Book P&L',
             value: formatUsdCents(summary.brokerNetPnlCents, { sign: true }),
             sub: 'Desk P&L + commissions',
-            tone: summary.brokerNetPnlCents >= 0 ? 'text-[#2563EB]' : 'text-[#E11D48]',
+            tone: summary.brokerNetPnlCents >= 0 ? 'text-[#947840] dark:text-[#D8BE86]' : 'text-[#E11D48]',
             icon: Crown,
             highlight: true,
           },
@@ -1105,9 +1105,9 @@ export function AnalyticsDealingDeskWorkspace({
           return (
             <div
               key={kpi.label}
-              className={`rounded-2xl bg-white dark:bg-[#0F172A] p-4 shadow-sm border ${
+              className={`rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] p-4 shadow-sm border ${
                 kpi.highlight
-                  ? 'border-[#2563EB]/50 ring-1 ring-[#2563EB]/15'
+                  ? 'border-[#947840]/50 dark:border-[#C8AC70]/50 ring-1 ring-[#947840]/15 dark:ring-[#C8AC70]/15'
                   : 'border-zinc-200 dark:border-white/[0.08]'
               }`}
             >
@@ -1115,7 +1115,7 @@ export function AnalyticsDealingDeskWorkspace({
                 <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 truncate">
                   {kpi.label}
                 </span>
-                <Icon className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                <Icon className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86] shrink-0" />
               </div>
               <div className={`text-lg font-mono font-bold mt-2 tabular-nums truncate ${kpi.tone}`}>
                 {kpi.value}
@@ -1130,24 +1130,24 @@ export function AnalyticsDealingDeskWorkspace({
 
       {/* Full 14-Day Cashflow & Trade Volume Dual Chart + Trader P&L Distribution Histogram */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-7 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
+        <div className="xl:col-span-7 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#2563EB]" />
+                <BarChart3 className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 14-Day Cashflow &amp; Trade Volume Dual Chart
               </h2>
               <p className="text-[11px] text-zinc-500">
                 Daily deposits &amp; withdrawals paired with {chartMode === 'VOLUME' ? 'trading volume (lots)' : 'net cashflow line'}
               </p>
             </div>
-            <div className="inline-flex rounded-xl p-1 bg-zinc-100 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="inline-flex rounded-xl p-1 bg-zinc-100 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setChartMode('VOLUME')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   chartMode === 'VOLUME'
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                     : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
@@ -1158,7 +1158,7 @@ export function AnalyticsDealingDeskWorkspace({
                 onClick={() => setChartMode('CASHFLOW')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   chartMode === 'CASHFLOW'
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                     : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
@@ -1169,11 +1169,11 @@ export function AnalyticsDealingDeskWorkspace({
           <Cashflow14dSvgChart days={cashflow14d} showVolumeOverlay={chartMode === 'VOLUME'} />
         </div>
 
-        <div className="xl:col-span-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
+        <div className="xl:col-span-5 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold flex items-center gap-2">
-                <TrendingDown className="w-4 h-4 text-[#2563EB]" />
+                <TrendingDown className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 Trader P&amp;L Distribution Histogram
               </h2>
               <p className="text-[11px] text-zinc-500">
@@ -1189,9 +1189,9 @@ export function AnalyticsDealingDeskWorkspace({
                 {pnlDistribution.filter((b) => b.tone === 'down').reduce((s, b) => s + b.count, 0)}
               </div>
             </div>
-            <div className="p-2 rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/20">
+            <div className="p-2 rounded-xl bg-[#947840]/10 dark:bg-[#C8AC70]/10 border border-[#947840]/20 dark:border-[#C8AC70]/20">
               <div className="text-[10px] text-zinc-400">Flat ($0)</div>
-              <div className="font-mono font-bold text-[#2563EB]">
+              <div className="font-mono font-bold text-[#947840] dark:text-[#D8BE86]">
                 {pnlDistribution.filter((b) => b.tone === 'neutral').reduce((s, b) => s + b.count, 0)}
               </div>
             </div>
@@ -1207,11 +1207,11 @@ export function AnalyticsDealingDeskWorkspace({
 
       {/* Trader Funnel & Cohort Breakdown + Asset Class Volume */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+        <div className="lg:col-span-7 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#2563EB]" />
+                <Users className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                 Trader Acquisition Funnel &amp; Cohort Conversion
               </h2>
               <p className="text-[11px] text-zinc-500">
@@ -1222,7 +1222,7 @@ export function AnalyticsDealingDeskWorkspace({
               <span className="px-2 py-0.5 rounded-full bg-[#089981]/15 text-[#089981]">
                 +{cohorts.newLast7d} New 7d
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]">
+              <span className="px-2 py-0.5 rounded-full bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86]">
                 {cohorts.kycPending} KYC Pending
               </span>
               <span className="px-2 py-0.5 rounded-full bg-[#E11D48]/15 text-[#E11D48]">
@@ -1240,7 +1240,7 @@ export function AnalyticsDealingDeskWorkspace({
                 <div key={stage.label} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="h-5 w-5 rounded-md bg-zinc-100 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <span className="h-5 w-5 rounded-md bg-zinc-100 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <span className="font-semibold truncate">{stage.label}</span>
@@ -1257,7 +1257,7 @@ export function AnalyticsDealingDeskWorkspace({
                       </span>
                     </div>
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-zinc-100 dark:bg-[#080D18] overflow-hidden">
+                  <div className="h-2.5 w-full rounded-full bg-zinc-100 dark:bg-[#0E0E12] overflow-hidden">
                     <div
                       className={`h-full rounded-full bg-gradient-to-r ${stage.color} transition-all duration-500`}
                       style={{ width: `${Math.max(stage.count > 0 ? 4 : 0, Math.min(100, overallPct))}%` }}
@@ -1269,10 +1269,10 @@ export function AnalyticsDealingDeskWorkspace({
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+        <div className="lg:col-span-5 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
           <div>
             <h2 className="text-sm font-bold flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#2563EB]" />
+              <Layers className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
               Asset Class Revenue &amp; Lot Mix
             </h2>
             <p className="text-[11px] text-zinc-500">
@@ -1284,11 +1284,11 @@ export function AnalyticsDealingDeskWorkspace({
       </div>
 
       {/* Live Dealing-Desk Symbol Book Table */}
-      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+      <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold flex items-center gap-2">
-              <Scale className="w-4 h-4 text-[#2563EB]" />
+              <Scale className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
               Live Dealing-Desk Symbol Book ({filteredBook.length})
             </h2>
             <p className="text-[11px] text-zinc-500">
@@ -1303,7 +1303,7 @@ export function AnalyticsDealingDeskWorkspace({
                 value={symbolSearch}
                 onChange={(e) => setSymbolSearch(e.target.value)}
                 placeholder="Search symbol…"
-                className="h-8 pl-8 pr-3 w-40 sm:w-48 rounded-lg bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
+                className="h-8 pl-8 pr-3 w-40 sm:w-48 rounded-lg bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
               />
             </div>
             <div className="flex flex-wrap items-center gap-1">
@@ -1314,8 +1314,8 @@ export function AnalyticsDealingDeskWorkspace({
                   onClick={() => setCatFilter(cat)}
                   className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-colors ${
                     catFilter === cat
-                      ? 'bg-[#2563EB] text-white'
-                      : 'bg-zinc-100 dark:bg-[#080D18] text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                      ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                      : 'bg-zinc-100 dark:bg-[#0E0E12] text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
                   {cat}
@@ -1327,7 +1327,7 @@ export function AnalyticsDealingDeskWorkspace({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+            <thead className="bg-zinc-50 dark:bg-[#0E0E12] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Symbol</th>
                 <th className="text-left px-3 py-2.5 font-semibold">Category</th>
@@ -1337,7 +1337,7 @@ export function AnalyticsDealingDeskWorkspace({
                   <button
                     type="button"
                     onClick={() => toggleSort('netExposureLots')}
-                    className="inline-flex items-center gap-1 hover:text-[#2563EB]"
+                    className="inline-flex items-center gap-1 hover:text-[#947840] dark:hover:text-[#D8BE86]"
                   >
                     Net Exposure <ArrowDownUp className="w-3 h-3" />
                   </button>
@@ -1346,7 +1346,7 @@ export function AnalyticsDealingDeskWorkspace({
                   <button
                     type="button"
                     onClick={() => toggleSort('openPositions')}
-                    className="inline-flex items-center gap-1 hover:text-[#2563EB]"
+                    className="inline-flex items-center gap-1 hover:text-[#947840] dark:hover:text-[#D8BE86]"
                   >
                     Open <ArrowDownUp className="w-3 h-3" />
                   </button>
@@ -1356,7 +1356,7 @@ export function AnalyticsDealingDeskWorkspace({
                   <button
                     type="button"
                     onClick={() => toggleSort('totalVolumeLots')}
-                    className="inline-flex items-center gap-1 hover:text-[#2563EB]"
+                    className="inline-flex items-center gap-1 hover:text-[#947840] dark:hover:text-[#D8BE86]"
                   >
                     Total Vol <ArrowDownUp className="w-3 h-3" />
                   </button>
@@ -1366,7 +1366,7 @@ export function AnalyticsDealingDeskWorkspace({
                   <button
                     type="button"
                     onClick={() => toggleSort('brokerBookPnlCents')}
-                    className="inline-flex items-center gap-1 hover:text-[#2563EB]"
+                    className="inline-flex items-center gap-1 hover:text-[#947840] dark:hover:text-[#D8BE86]"
                   >
                     Broker Book <ArrowDownUp className="w-3 h-3" />
                   </button>
@@ -1375,7 +1375,7 @@ export function AnalyticsDealingDeskWorkspace({
                   <button
                     type="button"
                     onClick={() => toggleSort('commissionCents')}
-                    className="inline-flex items-center gap-1 hover:text-[#2563EB]"
+                    className="inline-flex items-center gap-1 hover:text-[#947840] dark:hover:text-[#D8BE86]"
                   >
                     Comms <ArrowDownUp className="w-3 h-3" />
                   </button>
@@ -1457,7 +1457,7 @@ export function AnalyticsDealingDeskWorkspace({
                       </td>
                       <td
                         className={`px-3 ${cellPy} text-right font-mono font-bold tabular-nums whitespace-nowrap ${
-                          row.brokerBookPnlCents >= 0 ? 'text-[#2563EB]' : 'text-[#E11D48]'
+                          row.brokerBookPnlCents >= 0 ? 'text-[#947840] dark:text-[#D8BE86]' : 'text-[#E11D48]'
                         }`}
                       >
                         {formatUsdCents(row.brokerBookPnlCents, { sign: true })}
@@ -1513,11 +1513,11 @@ function LeaderboardCard({
   onInspectUser: (userId: string) => void;
 }) {
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+    <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
       <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold flex items-center gap-2">
-            <Icon className="w-4 h-4 text-[#2563EB]" />
+            <Icon className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
             {title}
           </h3>
           <p className="text-[11px] text-zinc-500">{subtitle}</p>
@@ -1544,12 +1544,12 @@ function LeaderboardCard({
                   <span
                     className={`h-7 w-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
                       idx === 0
-                        ? 'bg-[#2563EB] text-white'
+                        ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                         : idx === 1
                         ? 'bg-zinc-300 dark:bg-zinc-700 text-zinc-900 dark:text-white'
                         : idx === 2
-                        ? 'bg-[#2563EB]/35 text-[#2563EB] dark:text-[#60A5FA]'
-                        : 'bg-zinc-100 dark:bg-[#080D18] text-zinc-500'
+                        ? 'bg-[#947840]/35 dark:bg-[#C8AC70]/35 text-[#947840] dark:text-[#D8BE86]'
+                        : 'bg-zinc-100 dark:bg-[#0E0E12] text-zinc-500'
                     }`}
                   >
                     #{idx + 1}
@@ -1585,7 +1585,7 @@ function LeaderboardCard({
                     </>
                   ) : (
                     <>
-                      <div className="text-xs font-bold text-[#2563EB]">
+                      <div className="text-xs font-bold text-[#947840] dark:text-[#D8BE86]">
                         {t.volumeLots.toFixed(2)} lots
                       </div>
                       <div

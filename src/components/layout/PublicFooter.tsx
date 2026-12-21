@@ -133,7 +133,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
 
   return (
     <>
-      <footer className="border-t border-[#DDE5F2] dark:border-[#1E293B] bg-white dark:bg-[#0B1120]">
+      <footer className="border-t border-[#E2DDD2] dark:border-white/[0.075] bg-[#FCFBFA] dark:bg-[#0F0F12]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 pb-10">
           {/* 5 Clean Columns: Brand+Newsletter+Apps (2-col span) + 4 link columns */}
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-x-6 gap-y-10 pb-12">
@@ -145,65 +145,65 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                   className="inline-flex items-center gap-2.5 font-display font-bold text-base tracking-[-0.025em]"
                 >
                   <span
-                    className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white font-display font-extrabold text-[15px] inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(37,99,235,0.45)] shrink-0"
+                    className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#D8BE86] via-[#C8AC70] to-[#9E8147] text-[#0B0B0E] border border-[#D8BE86]/45 font-display font-extrabold text-[15px] inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(200,172,112,0.45)] shrink-0"
                     aria-hidden="true"
                   >
                     G
                   </span>
-                  <span className="text-[#0B1528] dark:text-[#F1F5F9]">
-                    Gol<span className="text-[#2563EB] dark:text-[#60A5FA]">tree</span>
+                  <span className="text-[#171614] dark:text-[#F4F2EC]">
+                    Gol<span className="text-[#947840] dark:text-[#D8BE86]">tree</span>
                   </span>
                 </Link>
-                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed max-w-[38ch]">
+                <p className="text-xs text-[#5F5B52] dark:text-[#9E9A90] leading-relaxed max-w-[38ch]">
                   Multi-asset trading desk for Forex, Gold, Crypto, Indices, and US Equities.{' '}
-                  <span className="text-[#64748B] dark:text-[#64748B]">{cms.companyAddress}</span>
+                  <span className="text-[#6F6B61] dark:text-[#6F6C64]">{cms.companyAddress}</span>
                 </p>
               </div>
 
               {/* Prominent Android & iOS App Download Badges */}
               <div className="space-y-2.5">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
                   Mobile Apps · Trade Anywhere
                 </div>
                 <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 max-w-md">
                   <a
-                    href="/downloads/Goltree-v2.0.0.apk"
-                    download="Goltree-v2.0.0.apk"
-                    className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#0B1528] dark:bg-[#162033] text-white border border-[#1E293B] hover:border-[#2563EB] hover:bg-[#11203D] transition-colors"
+                    href="/downloads/Goltree-v2.1.0.apk"
+                    download="Goltree-v2.1.0.apk"
+                    className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#171614] dark:bg-[#1A1A20] text-[#F4F2EC] border border-[#C8AC70]/25 hover:border-[#C8AC70]/60 hover:bg-[#211E18] transition-colors"
                   >
-                    <span className="h-8 w-8 rounded-lg bg-[#2563EB]/20 text-[#60A5FA] flex items-center justify-center shrink-0">
+                    <span className="h-8 w-8 rounded-lg bg-[#C8AC70]/15 text-[#D8BE86] flex items-center justify-center shrink-0">
                       <AndroidMark className="w-5 h-5" />
                     </span>
                     <span className="min-w-0 leading-tight">
-                      <span className="block text-[11.5px] font-bold truncate group-hover:text-[#93C5FD] transition-colors">
+                      <span className="block text-[11.5px] font-bold truncate group-hover:text-[#D8BE86] transition-colors">
                         Download for Android
                       </span>
-                      <span className="block text-[10px] text-[#94A3B8] font-mono truncate">
-                        Direct APK · v2.0.0
+                      <span className="block text-[10px] text-[#9E9A90] font-mono truncate">
+                        Direct APK · v2.1.0
                       </span>
                     </span>
                   </a>
 
                   <Link
                     href="/download#ios"
-                    className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] text-[#0B1528] dark:text-white border border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB]/60 transition-colors"
+                    className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] text-[#171614] dark:text-[#F4F2EC] border border-[#E2DDD2] dark:border-white/[0.075] hover:border-[#947840]/55 dark:hover:border-[#C8AC70]/45 transition-colors"
                   >
-                    <span className="h-8 w-8 rounded-lg bg-[#0B1528]/8 dark:bg-white/10 text-[#0B1528] dark:text-white flex items-center justify-center shrink-0">
+                    <span className="h-8 w-8 rounded-lg bg-[#171614]/8 dark:bg-white/10 text-[#171614] dark:text-white flex items-center justify-center shrink-0">
                       <AppleMark className="w-5 h-5" />
                     </span>
                     <span className="min-w-0 leading-tight">
-                      <span className="block text-[11.5px] font-bold truncate group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">
+                      <span className="block text-[11.5px] font-bold truncate group-hover:text-[#806633] dark:group-hover:text-[#D8BE86] transition-colors">
                         Download for iOS
                       </span>
-                      <span className="block text-[10px] text-[#64748B] dark:text-[#94A3B8] font-mono truncate">
-                        iPhone &amp; iPad · v2.0.0
+                      <span className="block text-[10px] text-[#6F6B61] dark:text-[#9E9A90] font-mono truncate">
+                        iPhone &amp; iPad · v2.1.0
                       </span>
                     </span>
                   </Link>
                 </div>
                 <Link
                   href="/download"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E40AF] dark:text-[#60A5FA] hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#745B2B] dark:text-[#D8BE86] hover:underline"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>QR code &amp; SHA-256 verification center</span>
@@ -215,13 +215,13 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
               <form onSubmit={handleSubscribe} className="space-y-2 max-w-md">
                 <label
                   htmlFor="footer-newsletter-email"
-                  className="block text-[11px] font-semibold text-[#0B1528] dark:text-[#CBD5E1]"
+                  className="block text-[11px] font-semibold text-[#171614] dark:text-[#CFC8B8]"
                 >
                   Weekly market digest &amp; platform updates
                 </label>
                 <div className="flex flex-col min-[380px]:flex-row gap-2">
                   <div className="relative flex-1 min-w-0">
-                    <Mail className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-3.5 h-3.5 text-[#6F6B61] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="footer-newsletter-email"
                       type="email"
@@ -230,13 +230,13 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full h-10 pl-8 pr-3 rounded-xl text-xs bg-[#F4F7FC] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] text-[#0B1528] dark:text-[#F1F5F9] placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                      className="w-full h-10 pl-8 pr-3 rounded-xl text-xs bg-[#F3F1EC] dark:bg-[#131317] border border-[#E2DDD2] dark:border-white/[0.075] text-[#171614] dark:text-[#F4F2EC] placeholder:text-[#6F6B61] focus:outline-none focus:border-[#947840] focus:ring-2 focus:ring-[#947840]/15"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="h-10 px-4 rounded-xl shrink-0 bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                    className="h-10 px-4 rounded-xl shrink-0 goltree-gold-btn text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {submitting ? 'Sending…' : 'Subscribe'}
                   </button>
@@ -248,7 +248,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                       feedback.kind === 'success'
                         ? 'text-[#067663] dark:text-[#34D399]'
                         : feedback.kind === 'info'
-                        ? 'text-[#1E40AF] dark:text-[#60A5FA]'
+                        ? 'text-[#745B2B] dark:text-[#D8BE86]'
                         : 'text-[#BE123C] dark:text-[#FB7185]'
                     }`}
                   >
@@ -263,32 +263,32 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
 
             {/* Column 2: Markets */}
             <div className="space-y-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
                 Markets
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+              <ul className="space-y-2.5 text-xs text-[#5F5B52] dark:text-[#9E9A90]">
                 <li>
-                  <Link href="/markets?category=FOREX" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/markets?category=FOREX" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Forex
                   </Link>
                 </li>
                 <li>
-                  <Link href="/markets?category=METALS" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/markets?category=METALS" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Metals
                   </Link>
                 </li>
                 <li>
-                  <Link href="/markets?category=CRYPTO" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/markets?category=CRYPTO" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Crypto
                   </Link>
                 </li>
                 <li>
-                  <Link href="/markets?category=INDICES" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/markets?category=INDICES" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Indices
                   </Link>
                 </li>
                 <li>
-                  <Link href="/markets?category=STOCKS" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/markets?category=STOCKS" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Stocks
                   </Link>
                 </li>
@@ -297,32 +297,32 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
 
             {/* Column 3: Platform */}
             <div className="space-y-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
                 Platform
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+              <ul className="space-y-2.5 text-xs text-[#5F5B52] dark:text-[#9E9A90]">
                 <li>
-                  <Link href={urls.terminal} className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href={urls.terminal} className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Web Terminal
                   </Link>
                 </li>
                 <li>
-                  <Link href={urls.dashboard} className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href={urls.dashboard} className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Client Portal
                   </Link>
                 </li>
                 <li>
-                  <Link href="/download" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/download" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Download App
                   </Link>
                 </li>
                 <li>
-                  <Link href="/accounts" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/accounts" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Account Tiers
                   </Link>
                 </li>
                 <li>
-                  <Link href="/platforms" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/platforms" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     API &amp; MT5
                   </Link>
                 </li>
@@ -331,32 +331,32 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
 
             {/* Column 4: Company */}
             <div className="space-y-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
                 Company
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+              <ul className="space-y-2.5 text-xs text-[#5F5B52] dark:text-[#9E9A90]">
                 <li>
-                  <Link href="/how-it-works" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/how-it-works" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     How it works
                   </Link>
                 </li>
                 <li>
-                  <Link href="/rules" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/rules" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Trading Rules
                   </Link>
                 </li>
                 <li>
-                  <Link href="/status" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/status" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     System Status
                   </Link>
                 </li>
                 <li>
-                  <Link href="/faq" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/faq" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     FAQ
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/contact" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Contact
                   </Link>
                 </li>
@@ -365,27 +365,27 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
 
             {/* Column 5: Compliance */}
             <div className="space-y-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
                 Compliance
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+              <ul className="space-y-2.5 text-xs text-[#5F5B52] dark:text-[#9E9A90]">
                 <li>
-                  <Link href="/accessibility" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/accessibility" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Accessibility (Alt+A)
                   </Link>
                 </li>
                 <li>
-                  <Link href="/legal" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/legal" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Legal &amp; Terms
                   </Link>
                 </li>
                 <li>
-                  <Link href="/legal#risk" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/legal#risk" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Risk Disclosure
                   </Link>
                 </li>
                 <li>
-                  <Link href="/legal#privacy" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors">
+                  <Link href="/legal#privacy" className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors">
                     Privacy Policy
                   </Link>
                 </li>
@@ -394,12 +394,12 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
           </div>
 
           {/* Risk Warning + Bottom Bar */}
-          <div className="pt-8 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-4">
-            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
-              <strong className="text-[#0B1528] dark:text-[#CBD5E1]">Risk Warning:</strong>{' '}
+          <div className="pt-8 border-t border-[#E2DDD2] dark:border-white/[0.075] space-y-4">
+            <p className="text-[11px] text-[#6F6B61] dark:text-[#9E9A90] leading-relaxed">
+              <strong className="text-[#171614] dark:text-[#CFC8B8]">Risk Warning:</strong>{' '}
               {cms.riskDisclaimer}
             </p>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#6F6B61] dark:text-[#9E9A90]">
               <span>
                 © 2024–{new Date().getFullYear()} {cms.companyName}. All rights reserved.
               </span>
@@ -409,7 +409,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                     href={cms.socialTwitter}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                    className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors"
                   >
                     X / Twitter
                   </a>
@@ -419,7 +419,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                     href={cms.socialTelegram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                    className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors"
                   >
                     Telegram
                   </a>
@@ -429,7 +429,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                     href={cms.socialInstagram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                    className="hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors"
                   >
                     Instagram
                   </a>
@@ -437,7 +437,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                 {cms.supportEmail && (
                   <a
                     href={`mailto:${cms.supportEmail}`}
-                    className="text-[#1E40AF] dark:text-[#60A5FA] font-medium hover:underline"
+                    className="text-[#745B2B] dark:text-[#D8BE86] font-medium hover:underline"
                   >
                     {cms.supportEmail}
                   </a>

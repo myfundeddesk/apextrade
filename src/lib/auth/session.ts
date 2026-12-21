@@ -25,7 +25,10 @@ export async function getRequestMeta() {
   const ip =
     h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || '127.0.0.1';
   const host = (h.get('x-forwarded-host') || h.get('host') || '').split(':')[0].toLowerCase();
-  return { ip, userAgent: h.get('user-agent') || 'Unknown', host };
+  const userAgent = h.get('user-agent') || 'Unknown';
+  const isNative =
+    h.get('x-goltree-client') === 'native' || /GoltreeApp|GoltreeNative/i.test(userAgent);
+  return { ip, userAgent, host, isNative };
 }
 
 export async function getCookieDomain(): Promise<string | undefined> {
@@ -38,22 +41,42 @@ export async function getCookieDomain(): Promise<string | undefined> {
 }
 
 /**
- * Creates a single active USER session row (atomically revoking all previous active
- * sessions for this user so multiple concurrent sessions cannot exist) and sets the
- * cross-subdomain `.goltree.com` cookie so the user never has to sign in again across
- * goltree.com, dash.goltree.com, and tv.goltree.com.
+ * Creates a clean persistent USER session shared across goltree.com, dash.goltree.com,
+ * and tv.goltree.com via the canonical `.goltree.com` cookie (`apx_session`, 30 days).
+ *
+ * Enforces 1 active WEB session + 1 active NATIVE_APP session per user so signing in on
+ * your phone app never unexpectedly kicks you out of your desktop browser (and stale
+ * duplicate logins in the same device class are cleanly revoked).
  */
 export async function createSession(user: Pick<User, 'id' | 'role'>) {
   const meta = await getRequestMeta();
+  const uaTag = meta.isNative ? '[NATIVE]' : '[WEB]';
+  const storedUa = meta.userAgent.startsWith('[') ? meta.userAgent : `${uaTag} ${meta.userAgent}`;
 
-  // Enforce strict single active session per user (no multiple sessions)
-  await db.session.updateMany({
+  // Revoke previous active sessions only within the same platform class (WEB vs NATIVE)
+  // AND skip any admin-panel sessions (tagged [ADMIN]) so user & admin never interfere.
+  const activeSessions = await db.session.findMany({
     where: { userId: user.id, revokedAt: null },
-    data: { revokedAt: new Date() },
+    select: { id: true, userAgent: true },
   });
+  const toRevoke = activeSessions
+    .filter((s) => {
+      const ua = s.userAgent || '';
+      if (ua.startsWith('[ADMIN]')) return false;
+      const prevNative = ua.startsWith('[NATIVE]') || /GoltreeApp|GoltreeNative/i.test(ua);
+      return prevNative === meta.isNative;
+    })
+    .map((s) => s.id);
+
+  if (toRevoke.length > 0) {
+    await db.session.updateMany({
+      where: { id: { in: toRevoke } },
+      data: { revokedAt: new Date() },
+    });
+  }
 
   const session = await db.session.create({
-    data: { userId: user.id, ip: meta.ip, userAgent: meta.userAgent },
+    data: { userId: user.id, ip: meta.ip, userAgent: storedUa },
   });
   const token = await signSessionToken(
     {
@@ -69,6 +92,11 @@ export async function createSession(user: Pick<User, 'id' | 'role'>) {
     (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://') ||
     meta.host.endsWith('goltree.com');
   const domain = await getCookieDomain();
+
+  // Always clear any legacy host-only apx_session cookie when setting the canonical .goltree.com cookie
+  if (domain) {
+    jar.delete(SESSION_COOKIE);
+  }
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -77,12 +105,13 @@ export async function createSession(user: Pick<User, 'id' | 'role'>) {
     ...(domain ? { domain } : {}),
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
+
   await db.auditLog.create({
     data: {
       userId: user.id,
       action: 'LOGIN',
       ip: meta.ip,
-      details: JSON.stringify({ ua: meta.userAgent, singleSession: true }),
+      details: JSON.stringify({ ua: meta.userAgent, platform: meta.isNative ? 'NATIVE' : 'WEB' }),
     },
   });
   return session;
@@ -90,7 +119,7 @@ export async function createSession(user: Pick<User, 'id' | 'role'>) {
 
 /**
  * Creates a completely isolated ADMIN session strictly for the Admin Console (`gt_admin_session`).
- * Host-only cookie (NEVER shared with user subdomains) and enforces single active admin session.
+ * Host-only cookie (NEVER shared with user subdomains).
  */
 export async function createAdminSession(admin: Pick<User, 'id' | 'role'>) {
   if (admin.role !== 'ADMIN') {
@@ -98,9 +127,13 @@ export async function createAdminSession(admin: Pick<User, 'id' | 'role'>) {
   }
   const meta = await getRequestMeta();
 
-  // Enforce strict single active session for this admin account
+  // Revoke previous active admin sessions for this staff account
   await db.session.updateMany({
-    where: { userId: admin.id, revokedAt: null },
+    where: {
+      userId: admin.id,
+      revokedAt: null,
+      userAgent: { startsWith: '[ADMIN]' },
+    },
     data: { revokedAt: new Date() },
   });
 
@@ -125,7 +158,6 @@ export async function createAdminSession(admin: Pick<User, 'id' | 'role'>) {
     (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://') ||
     meta.host.endsWith('goltree.com');
 
-  // Host-only cookie: strictly isolated to admin.goltree.com (or localhost in dev)
   jar.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -139,7 +171,7 @@ export async function createAdminSession(admin: Pick<User, 'id' | 'role'>) {
       userId: admin.id,
       action: 'ADMIN_LOGIN',
       ip: meta.ip,
-      details: JSON.stringify({ ua: meta.userAgent, host: meta.host, singleSession: true }),
+      details: JSON.stringify({ ua: meta.userAgent, host: meta.host }),
     },
   });
   return session;
@@ -159,7 +191,7 @@ export async function destroySession() {
   const domain = await getCookieDomain();
   jar.delete(SESSION_COOKIE);
   if (domain) {
-    jar.set(SESSION_COOKIE, '', { path: '/', domain, maxAge: 0 });
+    jar.set(SESSION_COOKIE, '', { path: '/', domain, maxAge: 0, httpOnly: true, sameSite: 'lax', secure: true });
   }
 }
 
@@ -181,25 +213,32 @@ export async function destroyAdminSession() {
 /** Returns the signed-in USER and session id, or null. Validates the session row is not revoked. */
 export async function getSession(): Promise<{ user: User; sessionId: string } | null> {
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  const claims = await verifySessionToken(token);
-  if (!claims) return null;
-  const session = await db.session.findUnique({
-    where: { id: claims.sid },
-    include: { user: true },
-  });
-  if (!session || session.revokedAt || session.userId !== claims.uid) return null;
-  if (session.user.status !== 'ACTIVE') return null;
-  if (Date.now() - session.lastSeenAt.getTime() > 5 * 60 * 1000) {
-    await db.session
-      .update({ where: { id: session.id }, data: { lastSeenAt: new Date() } })
-      .catch(() => undefined);
+  // Read ALL apx_session cookies in case a legacy host-only cookie lingers alongside .goltree.com
+  const allCookies = jar.getAll(SESSION_COOKIE);
+  if (!allCookies.length) return null;
+
+  for (const cookieEntry of allCookies) {
+    const token = cookieEntry.value;
+    if (!token) continue;
+    const claims = await verifySessionToken(token);
+    if (!claims || claims.scope === 'ADMIN') continue;
+    const session = await db.session.findUnique({
+      where: { id: claims.sid },
+      include: { user: true },
+    });
+    if (!session || session.revokedAt || session.userId !== claims.uid) continue;
+    if (session.user.status !== 'ACTIVE') continue;
+    if (Date.now() - session.lastSeenAt.getTime() > 5 * 60 * 1000) {
+      await db.session
+        .update({ where: { id: session.id }, data: { lastSeenAt: new Date() } })
+        .catch(() => undefined);
+    }
+    return { user: session.user, sessionId: session.id };
   }
-  return { user: session.user, sessionId: session.id };
+  return null;
 }
 
-/** Returns the signed-in ADMIN from the isolated `gt_admin_session` cookie (never user `apx_session`). */
+/** Returns the signed-in ADMIN from the isolated `gt_admin_session` cookie. */
 export async function getAdminSession(): Promise<{ user: User; sessionId: string } | null> {
   const jar = await cookies();
   const token = jar.get(ADMIN_SESSION_COOKIE)?.value;
@@ -231,10 +270,9 @@ export async function getCurrentAdmin(): Promise<User | null> {
   return (await getAdminSession())?.user ?? null;
 }
 
-/** For server components / pages: redirects to /login when signed out. */
 export async function requireUserPage(nextPath?: string) {
   const user = await getCurrentUser();
-  if (!user) redirect(`/login${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ''}`);
+  if (!user) redirect(`/api/auth/session-reset${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ''}`);
   return user;
 }
 
@@ -270,7 +308,6 @@ export async function requireAdminPage() {
   return admin;
 }
 
-/** For route handlers: throws 401/403 ApiError. */
 export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) throw new ApiError(401, 'You need to sign in.');

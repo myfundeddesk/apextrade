@@ -122,7 +122,7 @@ function getMethodMeta(method: PaymentMethod) {
       shortName: 'UPI Payout',
       subLabel: 'Instant INR to GPay / PhonePe / Paytm',
       icon: <Smartphone className="w-5 h-5" />,
-      badgeBg: 'bg-blue-50 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400',
+      badgeBg: 'bg-[#947840]/12 text-[#947840] dark:bg-[#C8AC70]/15 dark:text-[#D8BE86]',
     };
   }
   if (method.id === 'CRYPTO_USDT_TRC20') {
@@ -138,7 +138,7 @@ function getMethodMeta(method: PaymentMethod) {
       shortName: 'USDT (ERC20)',
       subLabel: 'Ethereum Mainnet',
       icon: <Coins className="w-5 h-5" />,
-      badgeBg: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
+      badgeBg: 'bg-[#947840]/12 text-[#806633] dark:bg-[#C8AC70]/15 dark:text-[#D8BE86]',
     };
   }
   if (method.id === 'CRYPTO_BTC' || method.kind === 'CRYPTO') {
@@ -154,14 +154,14 @@ function getMethodMeta(method: PaymentMethod) {
       shortName: 'Bank Card Refund',
       subLabel: 'Visa / Mastercard',
       icon: <CreditCard className="w-5 h-5" />,
-      badgeBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+      badgeBg: 'bg-[#7C689E]/12 text-[#7C689E] dark:bg-[#B8A5D8]/15 dark:text-[#B8A5D8]',
     };
   }
   return {
     shortName: 'Bank Wire',
     subLabel: 'IBAN / SWIFT / IMPS',
     icon: <Landmark className="w-5 h-5" />,
-    badgeBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    badgeBg: 'bg-[#EFECE4] text-[#5F5B52] dark:bg-[#1A1A20] dark:text-[#A6A298]',
   };
 }
 
@@ -371,14 +371,14 @@ export default function WithdrawalPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 text-[11px] font-semibold tracking-wide uppercase mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#947840]/12 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] text-[11px] font-semibold tracking-wide uppercase mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
             Goltree Payout Desk
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1528] dark:text-slate-100">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#171614] dark:text-[#F4F2EC]">
             Withdraw Funds
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#5F5B52] dark:text-[#78746B] mt-1">
             Request fast payouts to your verified UPI ID, Crypto wallet, or Bank account.
           </p>
         </div>
@@ -386,7 +386,7 @@ export default function WithdrawalPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/pa/payments/history"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 text-[#0B1528] dark:text-slate-200 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] text-[#171614] dark:text-[#F4F2EC] hover:border-[#947840] dark:hover:border-[#C8AC70] hover:text-[#947840] dark:hover:text-[#D8BE86] transition-colors"
           >
             Transaction History
             <ArrowRight className="w-3.5 h-3.5" />
@@ -395,7 +395,7 @@ export default function WithdrawalPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F4F7FC] dark:bg-slate-800/80 border border-[#DDE5F2] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/60 transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F3F1EC] dark:bg-[#1A1A20]/90 border border-[#E2DDD2] dark:border-[#32323D] text-[#5F5B52] dark:text-[#F4F2EC] hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -411,10 +411,10 @@ export default function WithdrawalPage() {
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-sm font-bold text-[#0B1528] dark:text-white">
+              <p className="text-sm font-bold text-[#171614] dark:text-white">
                 Identity verification required for payouts
               </p>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              <p className="text-xs text-[#5F5B52] dark:text-[#A6A298] mt-0.5">
                 Your KYC status is currently{' '}
                 <span className="font-mono font-semibold">{kycStatus}</span>. Complete verification to unlock instant withdrawals.
               </p>
@@ -422,7 +422,7 @@ export default function WithdrawalPage() {
           </div>
           <Link
             href="/pa/settings/verification"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shrink-0 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#947840] dark:bg-[#C8AC70] hover:bg-[#806633] dark:hover:bg-[#D8BE86] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-semibold shrink-0 transition-colors"
           >
             Verify Identity
             <ArrowRight className="w-3.5 h-3.5" />
@@ -437,18 +437,18 @@ export default function WithdrawalPage() {
       )}
 
       {/* Wallet Strip */}
-      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_1px_2px_rgba(11,21,40,0.04)] p-4 sm:p-5">
-        <div className="absolute inset-x-0 top-0 h-[3px] bg-[#2563EB]" />
+      <div className="relative overflow-hidden rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_1px_2px_rgba(10,10,12,0.04)] p-4 sm:p-5">
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-[#947840] dark:bg-[#C8AC70]" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-xl bg-[#2563EB]/10 dark:bg-blue-500/15 border border-[#2563EB]/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400">
+            <div className="h-11 w-11 rounded-xl bg-[#947840]/10 dark:bg-[#C8AC70]/15 border border-[#947840]/20 dark:border-[#C8AC70]/20 flex items-center justify-center text-[#947840] dark:text-[#D8BE86]">
               <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-[#7C776D] dark:text-[#78746B]">
                 Funding Wallet Balance
               </p>
-              <p className="text-2xl font-bold tracking-tight text-[#0B1528] dark:text-white font-mono tabular-nums">
+              <p className="text-2xl font-bold tracking-tight text-[#171614] dark:text-white font-mono tabular-nums">
                 {formatUsdCents(walletCents)}
               </p>
             </div>
@@ -473,15 +473,15 @@ export default function WithdrawalPage() {
 
       {/* Receipt View */}
       {receipt ? (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_8px_24px_rgba(11,21,40,0.06)] overflow-hidden">
-          <div className="bg-blue-50/80 dark:bg-blue-500/10 border-b border-[#DDE5F2] dark:border-blue-500/25 px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_8px_24px_rgba(10,10,12,0.06)] overflow-hidden">
+          <div className="bg-[#947840]/10 dark:bg-[#C8AC70]/12 border-b border-[#E2DDD2] dark:border-[#C8AC70]/25 px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="h-11 w-11 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <div className="h-11 w-11 rounded-2xl bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-bold text-[#0B1528] dark:text-white">
+                  <h2 className="text-lg font-bold text-[#171614] dark:text-white">
                     Withdrawal Request Submitted
                   </h2>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300/70">
@@ -489,7 +489,7 @@ export default function WithdrawalPage() {
                     Pending Review
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#5F5B52] dark:text-[#A6A298] mt-1">
                   Funds have been reserved from your balance and queued for Goltree treasury dispatch.
                 </p>
               </div>
@@ -497,54 +497,54 @@ export default function WithdrawalPage() {
             <button
               type="button"
               onClick={() => copyReference(receipt.reference)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-xs font-mono font-bold text-[#0B1528] dark:text-white hover:border-[#2563EB] shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#32323D] text-xs font-mono font-bold text-[#171614] dark:text-white hover:border-[#947840] dark:hover:border-[#C8AC70] shrink-0"
             >
               {receipt.reference}
               {copiedRef ? (
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
               ) : (
-                <Copy className="w-3.5 h-3.5 text-slate-400" />
+                <Copy className="w-3.5 h-3.5 text-[#7C776D]" />
               )}
             </button>
           </div>
 
           <div className="p-6 space-y-5">
-            <div className="divide-y divide-[#DDE5F2] dark:divide-slate-800 text-sm">
+            <div className="divide-y divide-[#E2DDD2] dark:divide-[#24242C] text-sm">
               <div className="py-3 flex items-center justify-between gap-4">
-                <span className="text-slate-500 dark:text-slate-400">Reference</span>
-                <span className="font-mono font-bold text-[#0B1528] dark:text-white">
+                <span className="text-[#7C776D] dark:text-[#78746B]">Reference</span>
+                <span className="font-mono font-bold text-[#171614] dark:text-white">
                   {receipt.reference}
                 </span>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
-                <span className="text-slate-500 dark:text-slate-400">Payout Method</span>
-                <span className="font-semibold text-[#0B1528] dark:text-white">
+                <span className="text-[#7C776D] dark:text-[#78746B]">Payout Method</span>
+                <span className="font-semibold text-[#171614] dark:text-white">
                   {receipt.methodName}
                 </span>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
-                <span className="text-slate-500 dark:text-slate-400">Source</span>
-                <span className="font-semibold text-[#0B1528] dark:text-white">
+                <span className="text-[#7C776D] dark:text-[#78746B]">Source</span>
+                <span className="font-semibold text-[#171614] dark:text-white">
                   {receipt.sourceLabel}
                 </span>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
-                <span className="text-slate-500 dark:text-slate-400">Withdrawal Amount</span>
-                <span className="font-mono font-bold text-[#0B1528] dark:text-white tabular-nums">
+                <span className="text-[#7C776D] dark:text-[#78746B]">Withdrawal Amount</span>
+                <span className="font-mono font-bold text-[#171614] dark:text-white tabular-nums">
                   {formatUsd(receipt.amountUsd)} USD
                 </span>
               </div>
               {receipt.isUpi && receipt.inrEstimate !== undefined && (
                 <div className="py-3 flex items-center justify-between gap-4">
-                  <span className="text-slate-500 dark:text-slate-400">Estimated INR Payout</span>
-                  <span className="font-mono font-bold text-[#2563EB] dark:text-blue-400 tabular-nums">
+                  <span className="text-[#7C776D] dark:text-[#78746B]">Estimated INR Payout</span>
+                  <span className="font-mono font-bold text-[#947840] dark:text-[#D8BE86] tabular-nums">
                     ≈ {formatInr(receipt.inrEstimate)} INR
                   </span>
                 </div>
               )}
               <div className="py-3 flex items-center justify-between gap-4">
-                <span className="text-slate-500 dark:text-slate-400">Destination</span>
-                <span className="font-mono font-semibold text-[#0B1528] dark:text-white break-all text-right">
+                <span className="text-[#7C776D] dark:text-[#78746B]">Destination</span>
+                <span className="font-mono font-semibold text-[#171614] dark:text-white break-all text-right">
                   {receipt.destination}
                 </span>
               </div>
@@ -553,7 +553,7 @@ export default function WithdrawalPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/pa/payments/history"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#947840] dark:bg-[#C8AC70] hover:bg-[#806633] dark:hover:bg-[#D8BE86] text-[#FCFBFA] dark:text-[#0B0B0E] text-sm font-semibold transition-colors"
               >
                 Track in Payment History
                 <ExternalLink className="w-4 h-4" />
@@ -561,7 +561,7 @@ export default function WithdrawalPage() {
               <button
                 type="button"
                 onClick={() => setReceipt(null)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4F7FC] dark:bg-slate-800 border border-[#DDE5F2] dark:border-slate-700 text-sm font-semibold text-[#0B1528] dark:text-white hover:border-[#2563EB] transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#32323D] text-sm font-semibold text-[#171614] dark:text-white hover:border-[#947840] dark:hover:border-[#C8AC70] transition-colors"
               >
                 <ArrowUpRight className="w-4 h-4" />
                 New Withdrawal
@@ -572,16 +572,16 @@ export default function WithdrawalPage() {
       ) : loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8 space-y-4">
-            <div className="h-40 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 animate-pulse" />
-            <div className="h-64 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 animate-pulse" />
+            <div className="h-40 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] animate-pulse" />
+            <div className="h-64 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] animate-pulse" />
           </div>
           <div className="lg:col-span-4">
-            <div className="h-72 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 animate-pulse" />
+            <div className="h-72 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] animate-pulse" />
           </div>
         </div>
       ) : methods.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+        <div className="p-12 text-center rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
+          <p className="text-sm text-[#5F5B52] dark:text-[#78746B]">
             No withdrawal rails are currently enabled.
           </p>
         </div>
@@ -590,12 +590,12 @@ export default function WithdrawalPage() {
           {/* LEFT COLUMN */}
           <div className="lg:col-span-8 space-y-5">
             {/* Payout Rail Selector */}
-            <section className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 p-5 space-y-3.5 shadow-[0_1px_2px_rgba(11,21,40,0.04)]">
+            <section className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] p-5 space-y-3.5 shadow-[0_1px_2px_rgba(10,10,12,0.04)]">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#0B1528] dark:text-white">
+                <h2 className="text-sm font-bold text-[#171614] dark:text-white">
                   Select Payout Method
                 </h2>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-[#7C776D] dark:text-[#78746B]">
                   {methods.length} rail{methods.length === 1 ? '' : 's'} enabled
                 </span>
               </div>
@@ -612,12 +612,12 @@ export default function WithdrawalPage() {
                       onClick={() => selectMethod(m)}
                       className={`relative text-left p-4 rounded-xl border transition-all cursor-pointer ${
                         active
-                          ? 'border-[#2563EB] bg-[#2563EB]/[0.04] dark:bg-blue-500/[0.08] ring-2 ring-[#2563EB]/15'
-                          : 'border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC]/55 dark:bg-[#080D18]/60 hover:border-[#2563EB]/50'
+                          ? 'border-[#947840] dark:border-[#C8AC70] bg-[#947840]/[0.04] dark:bg-[#C8AC70]/[0.08] ring-2 ring-[#947840]/15 dark:ring-[#C8AC70]/15'
+                          : 'border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC]/55 dark:bg-[#0E0E12]/60 hover:border-[#947840]/50 dark:hover:border-[#C8AC70]/50'
                       }`}
                     >
                       {methodIsUpi && (
-                        <span className="absolute -top-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2563EB] text-white text-[10px] font-bold tracking-wide shadow-sm">
+                        <span className="absolute -top-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[10px] font-bold tracking-wide shadow-sm">
                           <Sparkles className="w-2.5 h-2.5" />
                           Fastest INR Payout
                         </span>
@@ -630,10 +630,10 @@ export default function WithdrawalPage() {
                             {meta.icon}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#0B1528] dark:text-white truncate">
+                            <p className="text-sm font-bold text-[#171614] dark:text-white truncate">
                               {meta.shortName}
                             </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            <p className="text-[11px] text-[#7C776D] dark:text-[#78746B] truncate mt-0.5">
                               {meta.subLabel}
                             </p>
                           </div>
@@ -648,7 +648,7 @@ export default function WithdrawalPage() {
                           {m.feePercent === 0 ? '0% Fee' : `${m.feePercent}% Fee`}
                         </span>
                       </div>
-                      <div className="mt-3 pt-2.5 border-t border-[#DDE5F2]/80 dark:border-slate-800/90 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="mt-3 pt-2.5 border-t border-[#E2DDD2]/80 dark:border-[#24242C]/90 flex items-center justify-between text-[11px] text-[#7C776D] dark:text-[#78746B]">
                         <span>{m.processingTime}</span>
                         <span className="font-mono tabular-nums">
                           {formatUsdCents(m.minCents)}–{formatUsdCents(m.maxCents)}
@@ -663,12 +663,12 @@ export default function WithdrawalPage() {
             {selected && (
               <>
                 {/* Source & Amount */}
-                <section className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)]">
+                <section className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(10,10,12,0.04)]">
                   <div className="flex items-center gap-2.5">
-                    <span className="h-6 w-6 rounded-full bg-[#2563EB] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                    <span className="h-6 w-6 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold inline-flex items-center justify-center shrink-0">
                       1
                     </span>
-                    <h2 className="text-base font-bold text-[#0B1528] dark:text-white">
+                    <h2 className="text-base font-bold text-[#171614] dark:text-white">
                       Source Balance &amp; Amount
                     </h2>
                   </div>
@@ -679,17 +679,17 @@ export default function WithdrawalPage() {
                       onClick={() => setSourceType('WALLET')}
                       className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                         sourceType === 'WALLET'
-                          ? 'border-[#2563EB] bg-[#2563EB]/[0.05] dark:bg-blue-500/10 ring-2 ring-[#2563EB]/15'
-                          : 'border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC]/60 dark:bg-[#080D18]/60 hover:border-[#2563EB]/50'
+                          ? 'border-[#947840] dark:border-[#C8AC70] bg-[#947840]/[0.05] dark:bg-[#C8AC70]/10 ring-2 ring-[#947840]/15 dark:ring-[#C8AC70]/15'
+                          : 'border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC]/60 dark:bg-[#0E0E12]/60 hover:border-[#947840]/50 dark:hover:border-[#C8AC70]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#0B1528] dark:text-white">
+                        <span className="text-xs font-bold text-[#171614] dark:text-white">
                           Funding Wallet
                         </span>
-                        <Wallet className="w-4 h-4 text-[#2563EB]" />
+                        <Wallet className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-1">
+                      <p className="text-xs text-[#7C776D] dark:text-[#78746B] font-mono tabular-nums mt-1">
                         Available: {formatUsdCents(walletCents)}
                       </p>
                     </button>
@@ -700,17 +700,17 @@ export default function WithdrawalPage() {
                       onClick={() => setSourceType('ACCOUNT')}
                       className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                         sourceType === 'ACCOUNT'
-                          ? 'border-[#2563EB] bg-[#2563EB]/[0.05] dark:bg-blue-500/10 ring-2 ring-[#2563EB]/15'
-                          : 'border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC]/60 dark:bg-[#080D18]/60 hover:border-[#2563EB]/50'
+                          ? 'border-[#947840] dark:border-[#C8AC70] bg-[#947840]/[0.05] dark:bg-[#C8AC70]/10 ring-2 ring-[#947840]/15 dark:ring-[#C8AC70]/15'
+                          : 'border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC]/60 dark:bg-[#0E0E12]/60 hover:border-[#947840]/50 dark:hover:border-[#C8AC70]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#0B1528] dark:text-white">
+                        <span className="text-xs font-bold text-[#171614] dark:text-white">
                           Real Trading Account
                         </span>
-                        <Building2 className="w-4 h-4 text-[#2563EB]" />
+                        <Building2 className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      <p className="text-xs text-[#7C776D] dark:text-[#78746B] mt-1">
                         {accounts.length > 0
                           ? `${accounts.length} active Real account${accounts.length === 1 ? '' : 's'}`
                           : 'No active Real accounts'}
@@ -722,7 +722,7 @@ export default function WithdrawalPage() {
                     <select
                       value={sourceId}
                       onChange={(e) => setSourceId(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm font-medium text-[#0B1528] dark:text-slate-100 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#32323D] text-sm font-medium text-[#171614] dark:text-[#F4F2EC] focus:outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20"
                     >
                       {accounts.map((acc) => (
                         <option key={acc.id} value={acc.id}>
@@ -737,21 +737,21 @@ export default function WithdrawalPage() {
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <label
                         htmlFor="withdraw-amount-usd"
-                        className="font-semibold text-slate-600 dark:text-slate-300"
+                        className="font-semibold text-[#5F5B52] dark:text-[#A6A298]"
                       >
                         Withdrawal Amount (USD)
                       </label>
                       <button
                         type="button"
                         onClick={() => setAmountUsd((availableCents / 100).toFixed(2))}
-                        className="text-[#2563EB] dark:text-blue-400 font-semibold font-mono tabular-nums hover:underline cursor-pointer"
+                        className="text-[#947840] dark:text-[#D8BE86] font-semibold font-mono tabular-nums hover:underline cursor-pointer"
                       >
                         Max Available: {formatUsdCents(availableCents)}
                       </button>
                     </div>
 
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold font-mono text-slate-400">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold font-mono text-[#7C776D]">
                         $
                       </span>
                       <input
@@ -762,10 +762,10 @@ export default function WithdrawalPage() {
                         max={maxUsd}
                         value={amountUsd}
                         onChange={(e) => setAmountUsd(e.target.value)}
-                        className="w-full h-12 pl-9 pr-16 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-lg font-bold font-mono tabular-nums text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                        className="w-full h-12 pl-9 pr-16 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#32323D] text-lg font-bold font-mono tabular-nums text-[#171614] dark:text-white focus:outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20"
                         required
                       />
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#7C776D]">
                         USD
                       </span>
                     </div>
@@ -778,8 +778,8 @@ export default function WithdrawalPage() {
                           onClick={() => setAmountUsd(String(preset))}
                           className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold font-mono tabular-nums transition-all cursor-pointer border ${
                             parsedAmount === preset
-                              ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                              : 'bg-[#F4F7FC] dark:bg-[#080D18] text-[#0B1528] dark:text-slate-200 border-[#DDE5F2] dark:border-slate-700 hover:border-[#2563EB]'
+                              ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] border-[#947840] dark:border-[#C8AC70]'
+                              : 'bg-[#F3F1EC] dark:bg-[#0E0E12] text-[#171614] dark:text-[#F4F2EC] border-[#E2DDD2] dark:border-[#32323D] hover:border-[#947840] dark:hover:border-[#C8AC70]'
                           }`}
                         >
                           ${preset}
@@ -788,15 +788,15 @@ export default function WithdrawalPage() {
                     </div>
 
                     {isUpi && (
-                      <div className="p-3.5 rounded-xl bg-[#2563EB]/[0.06] dark:bg-blue-500/10 border border-[#2563EB]/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div className="text-xs text-slate-700 dark:text-slate-300">
-                          <span className="font-semibold text-[#0B1528] dark:text-white">
+                      <div className="p-3.5 rounded-xl bg-[#947840]/[0.06] dark:bg-[#C8AC70]/10 border border-[#947840]/20 dark:border-[#C8AC70]/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="text-xs text-[#5F5B52] dark:text-[#A6A298]">
+                          <span className="font-semibold text-[#171614] dark:text-white">
                             Live INR Payout Estimate:
                           </span>{' '}
                           <span className="font-mono tabular-nums">{formatUsd(netUsd)} USD</span> ×{' '}
                           <span className="font-mono tabular-nums">₹{usdInrRate.toFixed(2)}</span>
                         </div>
-                        <span className="text-base font-bold font-mono tabular-nums text-[#2563EB] dark:text-blue-400">
+                        <span className="text-base font-bold font-mono tabular-nums text-[#947840] dark:text-[#D8BE86]">
                           ≈ {formatInr(inrEstimate)} INR
                         </span>
                       </div>
@@ -805,12 +805,12 @@ export default function WithdrawalPage() {
                 </section>
 
                 {/* Destination Details */}
-                <section className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(11,21,40,0.04)]">
+                <section className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(10,10,12,0.04)]">
                   <div className="flex items-center gap-2.5">
-                    <span className="h-6 w-6 rounded-full bg-[#2563EB] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                    <span className="h-6 w-6 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold inline-flex items-center justify-center shrink-0">
                       2
                     </span>
-                    <h2 className="text-base font-bold text-[#0B1528] dark:text-white">
+                    <h2 className="text-base font-bold text-[#171614] dark:text-white">
                       {isUpi
                         ? 'Destination UPI Details'
                         : isCrypto
@@ -824,7 +824,7 @@ export default function WithdrawalPage() {
                       <div className="space-y-1.5">
                         <label
                           htmlFor="withdraw-upi-id"
-                          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                          className="block text-xs font-semibold text-[#5F5B52] dark:text-[#A6A298]"
                         >
                           Destination UPI ID *
                         </label>
@@ -835,17 +835,17 @@ export default function WithdrawalPage() {
                           onChange={(e) => setUpiIdInput(e.target.value)}
                           placeholder="e.g. yourname@okaxis"
                           maxLength={100}
-                          className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm font-mono text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                          className="w-full h-11 px-3.5 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#32323D] text-sm font-mono text-[#171614] dark:text-white focus:outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20"
                           required
                         />
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] text-[#7C776D] dark:text-[#78746B]">
                           GPay, PhonePe, Paytm, or bank VPA in your own name.
                         </p>
                       </div>
                       <div className="space-y-1.5">
                         <label
                           htmlFor="withdraw-upi-holder"
-                          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                          className="block text-xs font-semibold text-[#5F5B52] dark:text-[#A6A298]"
                         >
                           Account Holder Name *
                         </label>
@@ -856,10 +856,10 @@ export default function WithdrawalPage() {
                           onChange={(e) => setUpiHolderName(e.target.value)}
                           placeholder="Full name as per KYC & bank"
                           maxLength={80}
-                          className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                          className="w-full h-11 px-3.5 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#32323D] text-sm text-[#171614] dark:text-white focus:outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20"
                           required
                         />
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[11px] text-[#7C776D] dark:text-[#78746B]">
                           Must match your verified Goltree profile name.
                         </p>
                       </div>
@@ -868,7 +868,7 @@ export default function WithdrawalPage() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="withdraw-dest-generic"
-                        className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        className="block text-xs font-semibold text-[#5F5B52] dark:text-[#A6A298]"
                       >
                         {isCrypto
                           ? `${selected.receiveDetails?.network || selected.name} Wallet Address *`
@@ -885,7 +885,7 @@ export default function WithdrawalPage() {
                             : 'e.g. Account Holder · IBAN / Acc# · SWIFT/IFSC'
                         }
                         maxLength={200}
-                        className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm font-mono text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                        className="w-full h-11 px-3.5 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#32323D] text-sm font-mono text-[#171614] dark:text-white focus:outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20"
                         required
                       />
                     </div>
@@ -897,13 +897,13 @@ export default function WithdrawalPage() {
 
           {/* RIGHT COLUMN: Sticky Withdrawal Summary */}
           <aside className="lg:col-span-4 lg:sticky lg:top-6">
-            <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_8px_24px_rgba(11,21,40,0.06)] p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DDE5F2] dark:border-slate-800">
-                <h2 className="text-base font-bold text-[#0B1528] dark:text-white">
+            <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_8px_24px_rgba(10,10,12,0.06)] p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2DDD2] dark:border-[#24242C]">
+                <h2 className="text-base font-bold text-[#171614] dark:text-white">
                   Payout Summary
                 </h2>
                 {selected && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 text-[11px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#947840]/12 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] text-[11px] font-bold">
                     {getMethodMeta(selected).shortName}
                   </span>
                 )}
@@ -911,42 +911,42 @@ export default function WithdrawalPage() {
 
               <dl className="space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500 dark:text-slate-400">Source</dt>
-                  <dd className="font-semibold text-[#0B1528] dark:text-white text-right">
+                  <dt className="text-[#7C776D] dark:text-[#78746B]">Source</dt>
+                  <dd className="font-semibold text-[#171614] dark:text-white text-right">
                     {sourceLabel}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500 dark:text-slate-400">Requested Amount</dt>
-                  <dd className="font-mono font-semibold text-[#0B1528] dark:text-white tabular-nums">
+                  <dt className="text-[#7C776D] dark:text-[#78746B]">Requested Amount</dt>
+                  <dd className="font-mono font-semibold text-[#171614] dark:text-white tabular-nums">
                     {formatUsd(parsedAmount)} USD
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500 dark:text-slate-400">Processing Fee</dt>
+                  <dt className="text-[#7C776D] dark:text-[#78746B]">Processing Fee</dt>
                   <dd className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                     {feeUsd === 0 ? '$0.00 (Free)' : formatUsd(feeUsd)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500 dark:text-slate-400">Processing Time</dt>
-                  <dd className="font-semibold text-slate-700 dark:text-slate-300">
+                  <dt className="text-[#7C776D] dark:text-[#78746B]">Processing Time</dt>
+                  <dd className="font-semibold text-[#5F5B52] dark:text-[#A6A298]">
                     {selected?.processingTime || '—'}
                   </dd>
                 </div>
               </dl>
 
-              <div className="pt-3.5 border-t border-[#DDE5F2] dark:border-slate-800 space-y-1">
+              <div className="pt-3.5 border-t border-[#E2DDD2] dark:border-[#24242C] space-y-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#78746B]">
                     You Receive
                   </span>
-                  <span className="text-2xl font-bold font-mono tabular-nums text-[#2563EB] dark:text-blue-400">
+                  <span className="text-2xl font-bold font-mono tabular-nums text-[#947840] dark:text-[#D8BE86]">
                     {formatUsd(netUsd)}
                   </span>
                 </div>
                 {isUpi && (
-                  <p className="text-right text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                  <p className="text-right text-xs font-mono font-semibold text-[#7C776D] dark:text-[#78746B] tabular-nums">
                     ≈ {formatInr(inrEstimate)} INR
                   </p>
                 )}
@@ -961,7 +961,7 @@ export default function WithdrawalPage() {
               <button
                 type="submit"
                 disabled={submitting || kycStatus !== 'APPROVED' || !selected}
-                className="w-full py-3.5 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition-all disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                className="w-full py-3.5 px-4 rounded-xl bg-[#947840] dark:bg-[#C8AC70] hover:bg-[#806633] dark:hover:bg-[#D8BE86] active:scale-[0.99] text-[#FCFBFA] dark:text-[#0B0B0E] text-sm font-semibold shadow-sm transition-all disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
               >
                 {submitting
                   ? 'Submitting Payout Request...'
@@ -970,7 +970,7 @@ export default function WithdrawalPage() {
                     : 'Request Withdrawal'}
               </button>
 
-              <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-[11px] text-center text-[#7C776D] dark:text-[#78746B] leading-relaxed">
                 If a withdrawal is rejected for any compliance reason, 100% of the reserved amount is refunded immediately to your balance.
               </p>
             </div>

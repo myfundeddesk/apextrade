@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SafariItem: Identifiable {
     let id = UUID()
@@ -11,6 +12,8 @@ struct ShareItem: Identifiable {
 }
 
 struct ContentView: View {
+    @EnvironmentObject private var themeStore: GoltreeThemeStore
+
     @State private var pendingURL: URL?
     @State private var currentURL: URL? = URL(string: GoltreeConfig.dashboardURL)
     @State private var activeTab: GoltreeTab = .dashboard
@@ -18,31 +21,29 @@ struct ContentView: View {
     @State private var progress: Double = 0
     @State private var isLoading: Bool = true
     @State private var isOffline: Bool = false
+    @State private var isKeyboardVisible: Bool = false
     @State private var hasFinishedInitialLoad: Bool = false
     @State private var safariItem: SafariItem?
     @State private var shareItem: ShareItem?
     @State private var toastMessage: String?
     @State private var toastDismissTask: DispatchWorkItem?
 
-    private let obsidian = Color(red: 12/255, green: 12/255, blue: 14/255)
-    private let navSurface = Color(red: 20/255, green: 20/255, blue: 24/255)
-    private let navBorder = Color(red: 35/255, green: 35/255, blue: 42/255)
-    private let gold = Color(red: 194/255, green: 167/255, blue: 115/255)
-    private let muted = Color(red: 140/255, green: 138/255, blue: 131/255)
+    private var palette: GoltreePalette { themeStore.palette }
 
     private var shouldShowBottomNav: Bool {
-        !GoltreeConfig.shouldHideBottomNav(for: currentURL)
+        !GoltreeConfig.shouldHideBottomNav(for: currentURL) && !isKeyboardVisible
     }
 
     var body: some View {
         ZStack(alignment: .top) {
-            obsidian.ignoresSafeArea()
+            palette.bg.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
                     if let initial = URL(string: GoltreeConfig.dashboardURL) {
                         GoltreeWebView(
                             initialURL: initial,
+                            currentTheme: themeStore.theme,
                             pendingURL: $pendingURL,
                             currentURL: $currentURL,
                             reloadTrigger: $reloadTrigger,
@@ -50,17 +51,19 @@ struct ContentView: View {
                             isLoading: $isLoading,
                             isOffline: $isOffline,
                             hasFinishedInitialLoad: $hasFinishedInitialLoad,
+                            onThemeChange: { raw in themeStore.setTheme(raw, syncCookie: true) },
+                            onThemeSyncedFromCookie: { raw in themeStore.setTheme(raw, syncCookie: false) },
                             onOpenSafari: { url in safariItem = SafariItem(url: url) },
                             onShare: { items in shareItem = ShareItem(items: items) },
                             onToast: { msg in showToast(msg) }
                         )
                     }
 
-                    // Thin matte gold loading indicator
+                    // Thin Brushed Champagne-Gold loading indicator
                     if isLoading && progress > 0 && progress < 1.0 && hasFinishedInitialLoad {
                         GeometryReader { geo in
                             Rectangle()
-                                .fill(gold)
+                                .fill(palette.gold)
                                 .frame(width: max(8, geo.size.width * progress), height: 2)
                                 .animation(.easeOut(duration: 0.16), value: progress)
                         }
@@ -69,53 +72,15 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // Matte Obsidian-Gold Native Bottom Tab Bar
+                // Floating Capsule Pill Bottom Navigation Bar (in matte tray so WebView is never obscured)
                 if shouldShowBottomNav {
-                    VStack(spacing: 0) {
-                        Rectangle()
-                            .fill(navBorder)
-                            .frame(height: 1)
-
-                        HStack(spacing: 0) {
-                            ForEach(GoltreeTab.allCases) { tab in
-                                let isSelected = (activeTab == tab)
-                                Button(action: {
-                                    let haptic = UIImpactFeedbackGenerator(style: .light)
-                                    haptic.impactOccurred()
-                                    activeTab = tab
-                                    if let target = tab.url {
-                                        currentURL = target
-                                        pendingURL = target
-                                    }
-                                }) {
-                                    VStack(spacing: 3) {
-                                        Rectangle()
-                                            .fill(isSelected ? gold : Color.clear)
-                                            .frame(width: 24, height: 2)
-                                            .cornerRadius(1)
-
-                                        Image(systemName: tab.systemImage)
-                                            .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
-                                            .foregroundColor(isSelected ? gold : muted)
-                                            .padding(.top, 5)
-
-                                        Text(tab.title)
-                                            .font(.system(size: 10, weight: isSelected ? .bold : .medium))
-                                            .foregroundColor(isSelected ? gold : muted)
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.85)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.bottom, 6)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                        .background(navSurface)
-                    }
-                    .background(navSurface.ignoresSafeArea(edges: .bottom))
+                    floatingCapsuleNav
+                        .padding(.horizontal, 14)
+                        .padding(.top, 8)
+                        .padding(.bottom, 10)
+                        .frame(maxWidth: .infinity)
+                        .background(palette.bg.ignoresSafeArea(edges: .bottom))
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
 
@@ -125,21 +90,24 @@ struct ContentView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(gold)
+                            .foregroundColor(palette.gold)
                         Text(toast)
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(palette.text)
                             .lineLimit(2)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
-                    .background(navSurface.opacity(0.96))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14)
-                            .stroke(gold.opacity(0.45), lineWidth: 1)
+                    .background(
+                        Capsule()
+                            .fill(.ultraThinMaterial)
+                            .overlay(Capsule().fill(palette.surface.opacity(themeStore.isDark ? 0.90 : 0.94)))
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .shadow(color: .black.opacity(0.45), radius: 12, x: 0, y: 6)
+                    .overlay(
+                        Capsule()
+                            .stroke(palette.gold.opacity(0.45), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(themeStore.isDark ? 0.48 : 0.14), radius: 14, x: 0, y: 6)
                     .padding(.top, 14)
                     .padding(.horizontal, 18)
                     Spacer()
@@ -159,11 +127,11 @@ struct ContentView: View {
 
                     Text("Connection Interrupted")
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
 
                     Text("Check your mobile data or Wi-Fi connection and tap Retry to reconnect to Goltree.")
                         .font(.system(size: 14))
-                        .foregroundColor(muted)
+                        .foregroundColor(palette.muted)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 36)
 
@@ -173,19 +141,19 @@ struct ContentView: View {
                     }) {
                         Text("Retry Connection")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(obsidian)
+                            .foregroundColor(palette.bg)
                             .padding(.horizontal, 28)
                             .padding(.vertical, 13)
-                            .background(gold)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .background(palette.gold)
+                            .clipShape(Capsule())
                     }
                     .padding(.top, 8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(obsidian.ignoresSafeArea())
+                .background(palette.bg.ignoresSafeArea())
             }
 
-            // Matte obsidian-gold splash screen
+            // Matte Obsidian & Brushed Champagne-Gold splash screen
             if !hasFinishedInitialLoad {
                 VStack(spacing: 16) {
                     Image("GoltreeCrest")
@@ -196,25 +164,26 @@ struct ContentView: View {
                     Text("GOLTREE")
                         .font(.system(size: 22, weight: .bold))
                         .tracking(4)
-                        .foregroundColor(.white)
+                        .foregroundColor(palette.text)
 
                     Text("Multi-Asset Trading")
                         .font(.system(size: 12, weight: .medium))
                         .tracking(1.2)
-                        .foregroundColor(gold)
+                        .foregroundColor(palette.gold)
 
                     ProgressView()
-                        .tint(gold)
+                        .tint(palette.gold)
                         .scaleEffect(1.05)
                         .padding(.top, 18)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(obsidian.ignoresSafeArea())
+                .background(palette.bg.ignoresSafeArea())
                 .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.25), value: hasFinishedInitialLoad)
         .animation(.easeOut(duration: 0.22), value: toastMessage)
+        .animation(.easeInOut(duration: 0.20), value: shouldShowBottomNav)
         .onChange(of: currentURL) { newURL in
             if !GoltreeConfig.shouldHideBottomNav(for: newURL) {
                 activeTab = GoltreeTab.resolve(for: newURL, fallback: activeTab)
@@ -226,13 +195,77 @@ struct ContentView: View {
                 pendingURL = url
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isKeyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isKeyboardVisible = false
+        }
         .sheet(item: $safariItem) { item in
-            SafariSheet(url: item.url)
+            SafariSheet(url: item.url, tintColor: palette.uiGold)
                 .ignoresSafeArea()
         }
         .sheet(item: $shareItem) { item in
             ShareSheet(items: item.items)
         }
+    }
+
+    private var floatingCapsuleNav: some View {
+        let isDark = themeStore.isDark
+        return HStack(spacing: 2) {
+            ForEach(GoltreeTab.allCases) { tab in
+                let isSelected = (activeTab == tab)
+                Button(action: {
+                    let haptic = UIImpactFeedbackGenerator(style: .light)
+                    haptic.impactOccurred()
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                        activeTab = tab
+                    }
+                    if let target = tab.url {
+                        let sameLocation = !isOffline && GoltreeConfig.isSameNormalizedURL(currentURL, target)
+                        if !sameLocation {
+                            currentURL = target
+                            pendingURL = target
+                        }
+                    }
+                }) {
+                    VStack(spacing: 2.5) {
+                        Image(systemName: tab.systemImage)
+                            .font(.system(size: 17, weight: isSelected ? .semibold : .regular))
+                            .foregroundColor(isSelected ? palette.gold : palette.muted)
+
+                        Text(tab.title)
+                            .font(.system(size: 9.5, weight: isSelected ? .bold : .medium))
+                            .foregroundColor(isSelected ? palette.gold : palette.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(
+                        Capsule()
+                            .fill(isSelected ? palette.gold.opacity(isDark ? 0.16 : 0.13) : Color.clear)
+                    )
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .frame(height: 60)
+        .background(
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    Capsule()
+                        .fill(palette.surface.opacity(isDark ? 0.88 : 0.90))
+                )
+        )
+        .overlay(
+            Capsule()
+                .stroke(palette.gold.opacity(isDark ? 0.28 : 0.24), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(isDark ? 0.55 : 0.14), radius: 18, x: 0, y: 8)
     }
 
     private func showToast(_ message: String) {

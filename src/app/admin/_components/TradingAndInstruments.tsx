@@ -354,7 +354,7 @@ export function LiveTradingWorkspace({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-xl px-3.5 py-2 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="rounded-xl px-3.5 py-2 bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] uppercase font-bold text-zinc-500">Net Floating PnL</div>
             <div
               className={`text-sm font-mono font-bold ${
@@ -365,14 +365,14 @@ export function LiveTradingWorkspace({
               {formatUsdCents(totalPnl)}
             </div>
           </div>
-          <div className="rounded-xl px-3.5 py-2 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="rounded-xl px-3.5 py-2 bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] uppercase font-bold text-zinc-500">Locked Margin</div>
             <div className="text-sm font-mono font-bold">{formatUsdCents(totalMargin)}</div>
           </div>
           <button
             type="button"
             onClick={() => onOpenAddTrade(null)}
-            className="goltree-gold-btn h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60"
+            className="goltree-gold-btn h-10 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/60 dark:focus-visible:ring-[#C8AC70]/60"
           >
             <Plus className="w-4 h-4" /> Add Trade
           </button>
@@ -390,7 +390,7 @@ export function LiveTradingWorkspace({
 
       {/* 4 Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] gap-1">
+        <div className="inline-flex flex-wrap rounded-xl p-1 bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] gap-1">
           {(
             [
               { id: 'OPEN', label: `Open Positions (${positions.length})`, icon: Activity },
@@ -407,7 +407,7 @@ export function LiveTradingWorkspace({
                 onClick={() => setSubTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                   subTab === t.id
-                    ? 'bg-[#2563EB] text-white'
+                    ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                     : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
@@ -420,7 +420,7 @@ export function LiveTradingWorkspace({
 
         {subTab === 'CLOSED' && (
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
+            <span className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08]">
               Realized:{' '}
               <span className={totalRealizedPnl >= 0 ? 'text-[#089981]' : 'text-[#E11D48]'}>
                 {formatUsdCents(totalRealizedPnl, { sign: true })}
@@ -461,7 +461,7 @@ export function LiveTradingWorkspace({
                   ])
                 )
               }
-              className="goltree-gold-btn h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60"
+              className="goltree-gold-btn h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/60 dark:focus-visible:ring-[#C8AC70]/60"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
@@ -478,11 +478,11 @@ export function LiveTradingWorkspace({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter symbol, ticket, trader, account #…"
-            className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#2563EB]"
+            className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
           />
         </div>
         {subTab !== 'RISK' && (
-          <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="inline-flex rounded-xl p-1 bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08]">
             {(['ALL', 'BUY', 'SELL'] as const).map((s) => (
               <button
                 key={s}
@@ -494,7 +494,7 @@ export function LiveTradingWorkspace({
                       ? 'bg-[#089981] text-white'
                       : s === 'SELL'
                       ? 'bg-[#E11D48] text-white'
-                      : 'bg-[#2563EB] text-white'
+                      : 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                     : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
@@ -503,7 +503,7 @@ export function LiveTradingWorkspace({
             ))}
           </div>
         )}
-        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
+        <div className="inline-flex rounded-xl p-1 bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08]">
           {(['ALL', 'REAL', 'DEMO'] as const).map((m) => (
             <button
               key={m}
@@ -511,7 +511,7 @@ export function LiveTradingWorkspace({
               onClick={() => setModeFilter(m)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                 modeFilter === m
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
@@ -523,7 +523,7 @@ export function LiveTradingWorkspace({
 
       {/* TAB 1: OPEN POSITIONS */}
       {subTab === 'OPEN' && (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#089981]" />
@@ -535,7 +535,7 @@ export function LiveTradingWorkspace({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+              <thead className="bg-zinc-50 dark:bg-[#0E0E12] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-semibold">Symbol / Ticket</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Side</th>
@@ -617,14 +617,14 @@ export function LiveTradingWorkspace({
                           className="text-left group"
                         >
                           <div className="font-semibold flex items-center gap-1.5">
-                            <span className="font-mono group-hover:text-[#2563EB]">
+                            <span className="font-mono group-hover:text-[#947840] dark:hover:text-[#D8BE86]">
                               #{p.accountNumber}
                             </span>
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                 p.accountMode === 'REAL'
                                   ? 'bg-[#089981]/15 text-[#089981]'
-                                  : 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
+                                  : 'bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86]'
                               }`}
                             >
                               {p.accountMode}
@@ -641,7 +641,7 @@ export function LiveTradingWorkspace({
                             type="button"
                             onClick={() => onOpenEditTrade({ ...p, _kind: 'OPEN' })}
                             title="Edit trade"
-                            className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-white/[0.06] hover:bg-[#2563EB]/20 hover:text-[#2563EB] text-[11px] font-semibold inline-flex items-center gap-1"
+                            className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-white/[0.06] hover:bg-[#947840]/20 dark:hover:bg-[#C8AC70]/20 hover:text-[#947840] dark:hover:text-[#D8BE86] text-[11px] font-semibold inline-flex items-center gap-1"
                           >
                             <Edit3 className="w-3 h-3" /> Edit
                           </button>
@@ -673,17 +673,17 @@ export function LiveTradingWorkspace({
 
       {/* TAB 2: CLOSED TRADES */}
       {subTab === 'CLOSED' && (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-[#2563EB]" />
+              <History className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
               <h2 className="text-sm font-bold">Closed Trade History ({filteredClosed.length})</h2>
             </div>
             <span className="text-[11px] text-zinc-500">Edit, Reopen, or Delete any settled trade</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+              <thead className="bg-zinc-50 dark:bg-[#0E0E12] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-semibold">Symbol / Ticket</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Side</th>
@@ -756,7 +756,7 @@ export function LiveTradingWorkspace({
                             onClick={() => p.userId && onOpenUser360(p.userId)}
                             className="text-left group"
                           >
-                            <div className="font-mono font-semibold group-hover:text-[#2563EB]">
+                            <div className="font-mono font-semibold group-hover:text-[#947840] dark:hover:text-[#D8BE86]">
                               #{p.accountNumber}{' '}
                               <span className="text-[10px] text-zinc-500">{p.accountMode}</span>
                             </div>
@@ -773,14 +773,14 @@ export function LiveTradingWorkspace({
                             <button
                               type="button"
                               onClick={() => onOpenEditTrade({ ...p, _kind: 'CLOSED' })}
-                              className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-white/[0.06] hover:bg-[#2563EB]/20 hover:text-[#2563EB] text-[11px] font-semibold inline-flex items-center gap-1"
+                              className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-white/[0.06] hover:bg-[#947840]/20 dark:hover:bg-[#C8AC70]/20 hover:text-[#947840] dark:hover:text-[#D8BE86] text-[11px] font-semibold inline-flex items-center gap-1"
                             >
                               <Edit3 className="w-3 h-3" /> Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => askReopenTrade(p)}
-                              className="px-2 py-1 rounded-lg bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB] hover:text-white text-[11px] font-bold inline-flex items-center gap-1"
+                              className="px-2 py-1 rounded-lg bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] hover:bg-[#947840] dark:hover:bg-[#C8AC70] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] text-[11px] font-bold inline-flex items-center gap-1"
                             >
                               <RotateCcw className="w-3 h-3" /> Reopen
                             </button>
@@ -806,10 +806,10 @@ export function LiveTradingWorkspace({
 
       {/* TAB 3: PENDING ORDERS */}
       {subTab === 'PENDING' && (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#2563EB]" />
+              <Clock className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
               <h2 className="text-sm font-bold">
                 Pending Limit &amp; Stop Orders ({filteredOrders.length})
               </h2>
@@ -817,7 +817,7 @@ export function LiveTradingWorkspace({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+              <thead className="bg-zinc-50 dark:bg-[#0E0E12] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-semibold">Symbol / Ticket</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Order Type</th>
@@ -870,7 +870,7 @@ export function LiveTradingWorkspace({
                           onClick={() => onOpenUser360(o.userId)}
                           className="text-left group"
                         >
-                          <div className="font-mono font-semibold group-hover:text-[#2563EB]">
+                          <div className="font-mono font-semibold group-hover:text-[#947840] dark:hover:text-[#D8BE86]">
                             #{o.accountNumber}
                           </div>
                           <div className="text-[11px] text-zinc-500">{o.userEmail}</div>
@@ -899,7 +899,7 @@ export function LiveTradingWorkspace({
 
       {/* TAB 4: RISK MONITOR */}
       {subTab === 'RISK' && (
-        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+        <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-[#E11D48]" />
@@ -908,13 +908,13 @@ export function LiveTradingWorkspace({
               </h2>
             </div>
             <div className="text-[11px] text-zinc-500 font-mono">
-              Margin Call: <b className="text-[#2563EB]">{marginCallLevel}%</b> · Stop-Out:{' '}
+              Margin Call: <b className="text-[#947840] dark:text-[#D8BE86]">{marginCallLevel}%</b> · Stop-Out:{' '}
               <b className="text-[#E11D48]">{stopOutLevel}%</b>
             </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+              <thead className="bg-zinc-50 dark:bg-[#0E0E12] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-semibold">Account</th>
                   <th className="text-left px-4 py-2.5 font-semibold">Trader</th>
@@ -968,7 +968,7 @@ export function LiveTradingWorkspace({
                               className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                 r.mode === 'REAL'
                                   ? 'bg-[#089981]/15 text-[#089981]'
-                                  : 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
+                                  : 'bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86]'
                               }`}
                             >
                               {r.mode}
@@ -1032,7 +1032,7 @@ export function LiveTradingWorkspace({
                             type="button"
                             disabled={!r.userId}
                             onClick={() => r.userId && onOpenUser360(r.userId)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB] hover:text-white text-[11px] font-bold transition-colors disabled:opacity-40"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] hover:bg-[#947840] dark:hover:bg-[#C8AC70] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] text-[11px] font-bold transition-colors disabled:opacity-40"
                           >
                             <UserCheck className="w-3.5 h-3.5" /> User 360
                           </button>
@@ -1167,7 +1167,7 @@ export function TerminalControlsWorkspace({
     set: (v: boolean) => void,
     dangerWhenOn = false
   ) => (
-    <div className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
+    <div className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08]">
       <div className="min-w-0">
         <div className="text-xs font-bold">{label}</div>
         <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
@@ -1201,7 +1201,7 @@ export function TerminalControlsWorkspace({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Terminal &amp; Platform Controls</h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-            Real-time brokerage kill-switches, order execution limits, and platform access gates. Changes propagate to <code className="font-mono text-[#2563EB]">/webtrading</code> within 5 seconds.
+            Real-time brokerage kill-switches, order execution limits, and platform access gates. Changes propagate to <code className="font-mono text-[#947840] dark:text-[#D8BE86]">/webtrading</code> within 5 seconds.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -1222,7 +1222,7 @@ export function TerminalControlsWorkspace({
       <div
         className={`rounded-2xl border p-5 transition-colors shadow-sm ${
           ordersEnabled
-            ? 'bg-white dark:bg-[#0F172A] border-zinc-200 dark:border-[#2563EB]/25'
+            ? 'bg-[#FCFBFA] dark:bg-[#131317] border-zinc-200 dark:border-[#C8AC70]/25'
             : 'bg-[#E11D48]/[0.07] dark:bg-[#E11D48]/[0.1] border-[#E11D48]/45'
         }`}
       >
@@ -1277,16 +1277,16 @@ export function TerminalControlsWorkspace({
             value={ordersOffMessage}
             onChange={(e) => setOrdersOffMessage(e.target.value)}
             placeholder="e.g. Order entry temporarily paused for liquidity bridge maintenance — exits remain open."
-            className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
+            className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
           />
         </div>
       </div>
 
       {/* Granular Order Execution Controls + Guardrails */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+        <div className="lg:col-span-7 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-[#2563EB]" />
+            <Sliders className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
             <h2 className="text-sm font-bold">Order Execution Capabilities</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1317,13 +1317,13 @@ export function TerminalControlsWorkspace({
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+        <div className="lg:col-span-5 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[#2563EB]" />
+            <ShieldAlert className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
             <h2 className="text-sm font-bold">Position &amp; Lot Guardrails</h2>
           </div>
           <div className="space-y-3">
-            <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08]">
               <label className="block text-xs font-bold mb-0.5">Max Lots Per Order</label>
               <p className="text-[11px] text-zinc-500 mb-2">
                 Global cap per order across all symbols. Set <code className="font-mono">0</code> to use each instrument&apos;s max lot limit.
@@ -1334,10 +1334,10 @@ export function TerminalControlsWorkspace({
                 min="0"
                 value={maxLotsPerOrder}
                 onChange={(e) => setMaxLotsPerOrder(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#2563EB]"
+                className="w-full h-9 px-3 rounded-lg bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
               />
             </div>
-            <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08]">
               <label className="block text-xs font-bold mb-0.5">
                 Max Open Positions Per Account
               </label>
@@ -1350,7 +1350,7 @@ export function TerminalControlsWorkspace({
                 min="0"
                 value={maxOpenPositions}
                 onChange={(e) => setMaxOpenPositions(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#2563EB]"
+                className="w-full h-9 px-3 rounded-lg bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
               />
             </div>
           </div>
@@ -1358,10 +1358,10 @@ export function TerminalControlsWorkspace({
       </div>
 
       {/* Platform Gates & Maintenance */}
-      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+      <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-[#2563EB]" />
+            <AlertTriangle className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
             <h2 className="text-sm font-bold">Platform Gates &amp; Maintenance Mode</h2>
           </div>
           {maintenanceMode && (
@@ -1414,7 +1414,7 @@ export function TerminalControlsWorkspace({
             value={maintenanceMessage}
             onChange={(e) => setMaintenanceMessage(e.target.value)}
             placeholder="e.g. Scheduled system upgrade in progress. Deposits & withdrawals will resume at 04:00 UTC."
-            className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
+            className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
           />
         </div>
       </div>
@@ -1431,7 +1431,7 @@ export function TerminalControlsWorkspace({
         <button
           type="submit"
           disabled={saving}
-          className="goltree-gold-btn h-10 px-6 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/60 disabled:opacity-50"
+          className="goltree-gold-btn h-10 px-6 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#947840]/60 dark:focus-visible:ring-[#C8AC70]/60 disabled:opacity-50"
         >
           <Check className="w-4 h-4" />
           {saving ? 'Syncing Live…' : 'Save & Sync Controls Live'}
@@ -1556,10 +1556,10 @@ export function InstrumentsWorkspace({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search symbol or name…"
-            className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#2563EB]"
+            className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
           />
         </div>
-        <div className="flex flex-wrap gap-1 rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
+        <div className="flex flex-wrap gap-1 rounded-xl p-1 bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08]">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -1567,7 +1567,7 @@ export function InstrumentsWorkspace({
               onClick={() => setCategory(cat)}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                 category === cat
-                  ? 'bg-[#2563EB] text-white'
+                  ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
               }`}
             >
@@ -1577,14 +1577,14 @@ export function InstrumentsWorkspace({
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+      <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-zinc-200 dark:border-white/[0.08] flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[#2563EB]" />
+          <SlidersHorizontal className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
           <span className="text-xs font-bold">Showing {filtered.length} instruments</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+            <thead className="bg-zinc-50 dark:bg-[#0E0E12] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Instrument</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Category / Feed</th>
@@ -1640,7 +1640,7 @@ export function InstrumentsWorkspace({
                       </div>
                     </td>
                     <td className={`px-4 ${cellPy}`}>
-                      <span className="px-2 py-0.5 rounded-md bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] font-bold text-[10px]">
+                      <span className="px-2 py-0.5 rounded-md bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] font-bold text-[10px]">
                         {inst.category}
                       </span>
                       <div className="text-[10px] text-zinc-500 mt-0.5 font-mono">
@@ -1665,7 +1665,7 @@ export function InstrumentsWorkspace({
                         min="0"
                         value={baseSpreadVal}
                         onChange={(e) => patchDraft({ baseSpread: e.target.value })}
-                        className="w-24 h-7 px-2 rounded-lg bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-right font-mono text-xs outline-none focus:border-[#2563EB]"
+                        className="w-24 h-7 px-2 rounded-lg bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-right font-mono text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
                       />
                     </td>
                     <td className={`px-4 ${cellPy} text-right`}>
@@ -1676,7 +1676,7 @@ export function InstrumentsWorkspace({
                           min="0.01"
                           value={minLotVal}
                           onChange={(e) => patchDraft({ minLot: e.target.value })}
-                          className="w-16 h-7 px-1.5 rounded-lg bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-right font-mono text-xs"
+                          className="w-16 h-7 px-1.5 rounded-lg bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-right font-mono text-xs"
                         />
                         <span className="text-zinc-400">/</span>
                         <input
@@ -1685,7 +1685,7 @@ export function InstrumentsWorkspace({
                           min="1"
                           value={maxLotVal}
                           onChange={(e) => patchDraft({ maxLot: e.target.value })}
-                          className="w-16 h-7 px-1.5 rounded-lg bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-right font-mono text-xs"
+                          className="w-16 h-7 px-1.5 rounded-lg bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-right font-mono text-xs"
                         />
                       </div>
                     </td>
@@ -1764,7 +1764,7 @@ export function ForceCloseModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#E11D48]/40 p-6 shadow-2xl space-y-4"
+        className="relative z-10 w-full max-w-md rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#E11D48]/40 p-6 shadow-2xl space-y-4"
       >
         <div className="flex items-center gap-2.5 text-[#E11D48]">
           <AlertTriangle className="w-5 h-5" />
@@ -1790,7 +1790,7 @@ export function ForceCloseModal({
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#E11D48]"
+            className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#E11D48]"
           />
         </div>
         <div className="flex justify-end gap-2 pt-1">

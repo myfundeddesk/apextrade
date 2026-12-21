@@ -5,111 +5,98 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { GoltreeAuthScreen } from '@/components/auth/GoltreeAuthScreen';
 import { getAppUrls } from '@/lib/urls';
 
-const ALLOWED_EXTERNAL_ORIGINS = [
-  'https://goltree.com',
-  'https://dash.goltree.com',
-  'https://tv.goltree.com',
-];
-
-function isAdminTarget(raw: string): boolean {
-  const lower = raw.trim().toLowerCase();
-  if (!lower) return false;
-  if (lower === '/admin' || lower.startsWith('/admin/') || lower.startsWith('/admin?')) {
-    return true;
-  }
-  if (lower.startsWith('https://admin.goltree.com') || lower.startsWith('http://admin.goltree.com')) {
-    return true;
-  }
-  return false;
-}
-
-function resolveSafeNextUrl(rawNext: string | null): string {
-  const fallback = getAppUrls().dashboard;
-  if (!rawNext) return fallback;
-  const trimmed = rawNext.trim();
-  if (!trimmed || isAdminTarget(trimmed)) return fallback;
-
-  if (trimmed.startsWith('/')) {
-    if (
-      trimmed.startsWith('//') ||
-      trimmed.startsWith('/login') ||
-      trimmed.startsWith('/register')
-    ) {
-      return fallback;
-    }
+function sanitizeNextTarget(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('https://tv.goltree.com') || trimmed.startsWith('https://dash.goltree.com')) {
     return trimmed;
   }
-
-  try {
-    const parsed = new URL(trimmed);
-    if (
-      ALLOWED_EXTERNAL_ORIGINS.includes(parsed.origin.toLowerCase()) &&
-      !isAdminTarget(parsed.pathname)
-    ) {
-      return parsed.toString();
-    }
-  } catch {
-    /* ignore malformed next URL */
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/admin')) {
+    return trimmed;
   }
-  return fallback;
+  return null;
 }
 
-function LoginPageInner() {
+function LoginPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const rawNext = searchParams.get('next');
-  const [checkingSession, setCheckingSession] = useState(true);
+  const params = useSearchParams();
+  const nextRaw = params.get('next');
+  const expired = params.get('expired') === '1' || params.get('reauth') === '1';
+  const [checked, setChecked] = useState(expired);
 
   useEffect(() => {
-    if (rawNext && isAdminTarget(rawNext)) {
-      router.replace('/login');
+    if (expired) {
+      setChecked(true);
+      return;
     }
-  }, [rawNext, router]);
-
-  useEffect(() => {
     let active = true;
     fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { user?: { id?: string } | null } | null) => {
+      .then((data) => {
         if (!active) return;
-        if (data?.user) {
-          const target = resolveSafeNextUrl(rawNext);
-          if (/^https?:\/\//i.test(target)) {
-            window.location.replace(target);
+        if (data?.user?.id) {
+          const safeNext = sanitizeNextTarget(nextRaw);
+          if (safeNext) {
+            if (safeNext.startsWith('https://')) {
+              window.location.replace(safeNext);
+            } else {
+              router.replace(safeNext);
+            }
+            return;
+          }
+          const urls = getAppUrls();
+          const dashTarget = urls.isMultiSubdomain ? urls.dashboard : '/pa/trading/accounts';
+          if (dashTarget.startsWith('https://')) {
+            window.location.replace(dashTarget);
           } else {
-            router.replace(target);
+            router.replace(dashTarget);
           }
           return;
         }
-        setCheckingSession(false);
+        setChecked(true);
       })
       .catch(() => {
-        if (active) setCheckingSession(false);
+        if (active) setChecked(true);
       });
-
     return () => {
       active = false;
     };
-  }, [rawNext, router]);
+  }, [expired, nextRaw, router]);
 
-  if (checkingSession) {
+  if (!checked) {
     return (
-      <div className="min-h-screen bg-[#F2F1EE] dark:bg-[#0C0C0E] flex items-center justify-center">
-        <div className="flex items-center gap-2.5 text-xs font-medium text-stone-500 dark:text-[#98968F]">
-          <span className="w-5 h-5 rounded-full border-2 border-stone-300 dark:border-white/10 border-t-[#9A8050] dark:border-t-[#C2A773] animate-spin" />
-          <span>Checking session…</span>
-        </div>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F3F1EC] dark:bg-[#0A0A0C]">
+        <span className="w-6 h-6 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
+        <span className="text-xs font-medium text-[#5F5B52] dark:text-[#9E9A90]">
+          Checking session…
+        </span>
       </div>
     );
   }
 
-  return <GoltreeAuthScreen initialTab="signin" />;
+  return (
+    <div className="min-h-screen bg-[#F3F1EC] dark:bg-[#0A0A0C]">
+      {expired && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#131317] border border-[#C8AC70]/35 text-[#F4F2EC] text-xs font-medium shadow-xl">
+          Your session expired — please sign in again to continue.
+        </div>
+      )}
+      <GoltreeAuthScreen initialTab="signin" />
+    </div>
+  );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0C0C0E]" />}>
-      <LoginPageInner />
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#F3F1EC] dark:bg-[#0A0A0C]">
+          <span className="w-6 h-6 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
+        </div>
+      }
+    >
+      <LoginPageContent />
     </Suspense>
   );
 }

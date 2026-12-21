@@ -1,14 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="goltree_bg">#0C0C0E</color>
-    <color name="goltree_surface">#141418</color>
-    <color name="goltree_gold">#C2A773</color>
-    <color name="goltree_gold_dim">#9A8050</color>
-    <color name="goltree_text">#F5F4F0</color>
-    <color name="goltree_muted">#8D8A82</color>
-    <color name="goltree_border">#26262E</color>
-    <color name="goltree_nav_bg">#141418</color>
-    <color name="goltree_nav_border">#23232A</color>
-    <color name="goltree_nav_active">#C2A773</color>
-    <color name="goltree_nav_inactive">#8C8A83</color>
+    <!-- Default: Matte Obsidian & Brushed Champagne-Gold -->
+    <color name="goltree_bg">#0A0A0C</color>
+    <color name="goltree_surface">#131317</color>
+    <color name="goltree_gold">#C8AC70</color>
+    <color name="goltree_gold_dim">#947840</color>
+    <color name="goltree_text">#F4F2EC</color>
+    <color name="goltree_muted">#96938B</color>
+    <color name="goltree_border">#25252C</color>
+
+    <color name="goltree_nav_bg">#0A0A0C</color>
+    <color name="goltree_nav_border">#40C8AC70</color>
+    <color name="goltree_nav_active">#C8AC70</color>
+    <color name="goltree_nav_inactive">#96938B</color>
+
+    <!-- Warm Alabaster & Antique Gold (Light Mode) -->
+    <color name="goltree_light_bg">#F3F1EC</color>
+    <color name="goltree_light_surface">#FCFBFA</color>
+    <color name="goltree_light_gold">#947840</color>
+    <color name="goltree_light_text">#16161A</color>
+    <color name="goltree_light_muted">#6E6A61</color>
+    <color name="goltree_light_border">#DBD6CC</color>
+    <color name="goltree_light_nav_inactive">#6E6A61</color>
+
+    <!-- Floating Capsule Pill Tokens -->
+    <color name="goltree_capsule_dark_fill">#EE131317</color>
+    <color name="goltree_capsule_dark_stroke">#40C8AC70</color>
+    <color name="goltree_capsule_light_fill">#EEFCFBFA</color>
+    <color name="goltree_capsule_light_stroke">#38947840</color>
+    <color name="goltree_tab_pill_dark">#26C8AC70</color>
+    <color name="goltree_tab_pill_light">#1F947840</color>
 </resources>

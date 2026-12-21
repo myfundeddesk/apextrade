@@ -54,7 +54,7 @@ function statusBadgeClass(status: string): string {
     case 'REJECTED':
       return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/25';
     default:
-      return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+      return 'bg-[#EFECE4] text-[#5F5B52] border-[#E2DDD2] dark:bg-[#1A1A20] dark:text-[#A6A298] dark:border-[#32323D]';
   }
 }
 
@@ -78,20 +78,20 @@ function typeVisual(type: TxType): {
       };
     case 'TRANSFER':
       return {
-        iconBg: 'bg-blue-50 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400',
-        pillBg: 'bg-blue-50 text-[#2563EB] border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/25',
+        iconBg: 'bg-[#947840]/12 text-[#947840] dark:bg-[#C8AC70]/15 dark:text-[#D8BE86]',
+        pillBg: 'bg-[#947840]/12 text-[#947840] border-[#947840]/25 dark:bg-[#C8AC70]/15 dark:text-[#D8BE86] dark:border-[#C8AC70]/25',
         icon: <ArrowLeftRight className="w-3.5 h-3.5" />,
       };
     case 'PARTNER_PAYOUT':
       return {
-        iconBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
-        pillBg: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/25',
+        iconBg: 'bg-[#7C689E]/12 text-[#7C689E] dark:bg-[#B8A5D8]/15 dark:text-[#B8A5D8]',
+        pillBg: 'bg-[#7C689E]/12 text-[#7C689E] border-[#7C689E]/25 dark:bg-[#B8A5D8]/15 dark:text-[#B8A5D8] dark:border-[#B8A5D8]/30',
         icon: <Sparkles className="w-3.5 h-3.5" />,
       };
     default:
       return {
-        iconBg: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-        pillBg: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        iconBg: 'bg-[#EFECE4] text-[#5F5B52] dark:bg-[#1A1A20] dark:text-[#A6A298]',
+        pillBg: 'bg-[#EFECE4] text-[#5F5B52] border-[#E2DDD2] dark:bg-[#1A1A20] dark:text-[#A6A298] dark:border-[#32323D]',
         icon: <Sparkles className="w-3.5 h-3.5" />,
       };
   }
@@ -263,10 +263,10 @@ export default function TransactionHistoryPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1528] dark:text-slate-100">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#171614] dark:text-[#F4F2EC]">
             Transaction History
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#5F5B52] dark:text-[#78746B] mt-1">
             Audit all UPI, Crypto, Bank Wire, Card deposits, withdrawals, and transfers.
           </p>
         </div>
@@ -274,7 +274,7 @@ export default function TransactionHistoryPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/pa/payments/deposit"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#947840] dark:bg-[#C8AC70] hover:bg-[#806633] dark:hover:bg-[#D8BE86] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-semibold transition-colors"
           >
             <ArrowDownLeft className="w-3.5 h-3.5" />
             Deposit
@@ -283,7 +283,7 @@ export default function TransactionHistoryPage() {
             type="button"
             onClick={exportCsv}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 text-xs font-semibold text-[#0B1528] dark:text-slate-200 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] text-xs font-semibold text-[#171614] dark:text-[#F4F2EC] hover:border-[#947840] dark:hover:border-[#C8AC70] hover:text-[#947840] dark:hover:text-[#D8BE86] transition-colors disabled:opacity-45 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -292,7 +292,7 @@ export default function TransactionHistoryPage() {
             type="button"
             onClick={load}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F4F7FC] dark:bg-slate-800/80 border border-[#DDE5F2] dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/60 transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20]/90 border border-[#E2DDD2] dark:border-[#32323D] text-xs font-semibold text-[#5F5B52] dark:text-[#F4F2EC] hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -302,35 +302,35 @@ export default function TransactionHistoryPage() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="p-4 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7C776D] dark:text-[#78746B]">
             Credited Deposits
           </p>
           <p className="text-xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
             {formatUsdCents(stats.completedDepCents)}
           </p>
         </div>
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="p-4 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7C776D] dark:text-[#78746B]">
             Completed Payouts
           </p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#0B1528] dark:text-white mt-1">
+          <p className="text-xl font-bold font-mono tabular-nums text-[#171614] dark:text-white mt-1">
             {formatUsdCents(stats.completedWdrCents)}
           </p>
         </div>
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="p-4 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7C776D] dark:text-[#78746B]">
             Pending Review
           </p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#2563EB] dark:text-blue-400 mt-1">
+          <p className="text-xl font-bold font-mono tabular-nums text-[#947840] dark:text-[#D8BE86] mt-1">
             {stats.pendingCount}
           </p>
         </div>
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="p-4 rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7C776D] dark:text-[#78746B]">
             Matching Records
           </p>
-          <p className="text-xl font-bold font-mono tabular-nums text-[#0B1528] dark:text-white mt-1">
+          <p className="text-xl font-bold font-mono tabular-nums text-[#171614] dark:text-white mt-1">
             {filtered.length}
           </p>
         </div>
@@ -339,7 +339,7 @@ export default function TransactionHistoryPage() {
       {/* Filters */}
       <div className="space-y-3">
         <div className="overflow-x-auto pb-1">
-          <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
             {(
               [
                 ['ALL', 'All'],
@@ -358,8 +358,8 @@ export default function TransactionHistoryPage() {
                   onClick={() => setTypeFilter(val)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#2563EB] text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1528] dark:hover:text-white'
+                      ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] shadow-sm'
+                      : 'text-[#5F5B52] dark:text-[#78746B] hover:text-[#171614] dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -371,7 +371,7 @@ export default function TransactionHistoryPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="overflow-x-auto pb-1 sm:pb-0">
-            <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C]">
               {(
                 [
                   ['ALL', 'All Statuses'],
@@ -388,8 +388,8 @@ export default function TransactionHistoryPage() {
                     onClick={() => setStatusFilter(val)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#0B1528] dark:bg-blue-600 text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1528] dark:hover:text-white'
+                        ? 'bg-[#171614] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] shadow-sm'
+                        : 'text-[#5F5B52] dark:text-[#78746B] hover:text-[#171614] dark:hover:text-white'
                     }`}
                   >
                     {label}
@@ -400,13 +400,13 @@ export default function TransactionHistoryPage() {
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#7C776D] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search ref, UTR, TxHash, or rail..."
-              className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 text-xs text-[#0B1528] dark:text-slate-100 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+              className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] text-xs text-[#171614] dark:text-[#F4F2EC] focus:outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] focus:ring-2 focus:ring-[#947840]/20 dark:focus:ring-[#C8AC70]/20"
             />
           </div>
         </div>
@@ -434,17 +434,17 @@ export default function TransactionHistoryPage() {
       )}
 
       {/* Table */}
-      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_1px_2px_rgba(11,21,40,0.04)] overflow-hidden">
+      <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_1px_2px_rgba(10,10,12,0.04)] overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          <div className="p-10 text-center text-sm text-[#7C776D] dark:text-[#78746B]">
             Loading transactions...
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <p className="text-sm font-semibold text-[#0B1528] dark:text-slate-200">
+            <p className="text-sm font-semibold text-[#171614] dark:text-[#F4F2EC]">
               No transactions match your filters.
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#7C776D] dark:text-[#78746B]">
               Try clearing your search or make a new deposit to see activity here.
             </p>
           </div>
@@ -452,7 +452,7 @@ export default function TransactionHistoryPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
-                <tr className="border-b border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC] dark:bg-[#080D18]/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-[#E2DDD2] dark:border-[#24242C] bg-[#F3F1EC] dark:bg-[#0E0E12]/80 text-[11px] font-semibold uppercase tracking-wider text-[#7C776D] dark:text-[#78746B]">
                   <th className="py-3 px-4">Reference</th>
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Rail &amp; UTR / Proof</th>
@@ -461,7 +461,7 @@ export default function TransactionHistoryPage() {
                   <th className="py-3 px-4 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDE5F2]/80 dark:divide-slate-800/80 text-sm">
+              <tbody className="divide-y divide-[#E2DDD2]/80 dark:divide-[#24242C]/80 text-sm">
                 {filtered.map((tx) => {
                   const tv = typeVisual(tx.type);
                   const inr = getInrAmount(tx.details);
@@ -470,14 +470,14 @@ export default function TransactionHistoryPage() {
                     <tr
                       key={tx.id}
                       onClick={() => setReceipt(tx)}
-                      className="cursor-pointer hover:bg-[#F4F7FC]/80 dark:hover:bg-slate-800/40 transition-colors"
+                      className="cursor-pointer hover:bg-[#F3F1EC]/80 dark:hover:bg-[#1D1D24]/70 transition-colors"
                     >
                       <td className="py-3.5 px-4">
-                        <span className="font-mono text-xs font-bold text-[#0B1528] dark:text-white">
+                        <span className="font-mono text-xs font-bold text-[#171614] dark:text-white">
                           {tx.reference}
                         </span>
                         {tx.adminNote && (
-                          <div className="flex items-center gap-1 text-[11px] text-[#2563EB] dark:text-blue-400 mt-0.5 max-w-[180px] truncate">
+                          <div className="flex items-center gap-1 text-[11px] text-[#947840] dark:text-[#D8BE86] mt-0.5 max-w-[180px] truncate">
                             <MessageSquare className="w-3 h-3 shrink-0" />
                             <span className="truncate">{tx.adminNote}</span>
                           </div>
@@ -501,13 +501,13 @@ export default function TransactionHistoryPage() {
 
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-[#0B1528] dark:text-slate-100">
+                          <span className="text-xs font-semibold text-[#171614] dark:text-[#F4F2EC]">
                             {METHOD_DISPLAY[tx.method] || tx.method}
                           </span>
                           {hasShot && (
                             <span
                               title="Payment screenshot attached"
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 text-[10px] font-semibold"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#947840]/12 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] text-[10px] font-semibold"
                             >
                               <ImageIcon className="w-2.5 h-2.5" />
                               Proof
@@ -515,13 +515,13 @@ export default function TransactionHistoryPage() {
                           )}
                         </div>
                         {tx.externalRef && (
-                          <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate max-w-[200px] mt-0.5">
+                          <p className="text-[11px] font-mono text-[#7C776D] dark:text-[#78746B] truncate max-w-[200px] mt-0.5">
                             {tx.method === 'UPI' ? `UTR: ${tx.externalRef}` : tx.externalRef}
                           </p>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums">
+                      <td className="py-3.5 px-4 text-xs text-[#7C776D] dark:text-[#78746B] whitespace-nowrap font-mono tabular-nums">
                         {formatDateTime(tx.createdAt)}
                       </td>
 
@@ -541,14 +541,14 @@ export default function TransactionHistoryPage() {
                               ? 'text-emerald-600 dark:text-emerald-400'
                               : tx.type === 'WITHDRAWAL'
                                 ? 'text-rose-600 dark:text-rose-400'
-                                : 'text-[#0B1528] dark:text-white'
+                                : 'text-[#171614] dark:text-white'
                           }`}
                         >
                           {tx.type === 'DEPOSIT' ? '+' : tx.type === 'WITHDRAWAL' ? '-' : ''}
                           {formatUsdCents(tx.amountCents)}
                         </div>
                         {inr !== null && (
-                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                          <div className="text-[11px] font-mono text-[#7C776D] dark:text-[#78746B] tabular-nums mt-0.5">
                             {formatInr(inr)} INR
                           </div>
                         )}
@@ -567,15 +567,15 @@ export default function TransactionHistoryPage() {
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
             onClick={() => setReceipt(null)}
-            className="fixed inset-0 bg-[#0B1528]/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#050507]/70 backdrop-blur-[2px]"
           />
-          <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#0F172A] h-full border-l border-[#DDE5F2] dark:border-slate-800 shadow-2xl flex flex-col">
-            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[#DDE5F2] dark:border-slate-800">
+          <div className="relative z-10 w-full max-w-md bg-[#FCFBFA] dark:bg-[#131317] h-full border-l border-[#E2DDD2] dark:border-[#24242C] shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[#E2DDD2] dark:border-[#24242C]">
               <div className="min-w-0">
-                <h2 className="text-base font-bold text-[#0B1528] dark:text-white truncate">
+                <h2 className="text-base font-bold text-[#171614] dark:text-white truncate">
                   Transaction Receipt
                 </h2>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs font-mono text-[#7C776D] dark:text-[#78746B] mt-0.5">
                   {receipt.reference}
                 </p>
               </div>
@@ -583,7 +583,7 @@ export default function TransactionHistoryPage() {
                 type="button"
                 onClick={() => setReceipt(null)}
                 aria-label="Close receipt"
-                className="h-9 w-9 rounded-full bg-[#F4F7FC] dark:bg-slate-800 border border-[#DDE5F2] dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0B1528] dark:hover:text-white cursor-pointer"
+                className="h-9 w-9 rounded-full bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#32323D] flex items-center justify-center text-[#5F5B52] dark:text-[#A6A298] hover:text-[#171614] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -591,16 +591,16 @@ export default function TransactionHistoryPage() {
 
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
               {/* Amount Summary Box */}
-              <div className="p-4 rounded-2xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-800 flex items-start justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#24242C] flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-[#7C776D] dark:text-[#78746B]">
                     Transaction Amount
                   </p>
-                  <p className="text-2xl font-bold font-mono tabular-nums text-[#0B1528] dark:text-white mt-0.5">
+                  <p className="text-2xl font-bold font-mono tabular-nums text-[#171614] dark:text-white mt-0.5">
                     {formatUsdCents(receipt.amountCents)}
                   </p>
                   {receiptInr !== null && (
-                    <p className="text-xs font-mono font-semibold text-[#2563EB] dark:text-blue-400 tabular-nums mt-1">
+                    <p className="text-xs font-mono font-semibold text-[#947840] dark:text-[#D8BE86] tabular-nums mt-1">
                       {formatInr(receiptInr)} INR
                       {typeof receipt.details?.fxRate === 'number'
                         ? ` · @ ₹${Number(receipt.details.fxRate).toFixed(2)}`
@@ -616,7 +616,7 @@ export default function TransactionHistoryPage() {
               </div>
 
               {/* Key-Value Ledger */}
-              <div className="divide-y divide-[#DDE5F2] dark:divide-slate-800 text-xs">
+              <div className="divide-y divide-[#E2DDD2] dark:divide-[#24242C] text-xs">
                 {[
                   { label: 'Reference', val: receipt.reference, copyable: true },
                   { label: 'Type', val: receipt.type.replace('_', ' '), copyable: false },
@@ -641,16 +641,16 @@ export default function TransactionHistoryPage() {
                   },
                 ].map(({ label, val, copyable }) => (
                   <div key={label} className="py-2.5 flex items-center justify-between gap-4">
-                    <span className="text-slate-500 dark:text-slate-400 shrink-0">{label}</span>
+                    <span className="text-[#7C776D] dark:text-[#78746B] shrink-0">{label}</span>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-mono font-semibold text-[#0B1528] dark:text-white text-right break-all">
+                      <span className="font-mono font-semibold text-[#171614] dark:text-white text-right break-all">
                         {val}
                       </span>
                       {copyable && (
                         <button
                           type="button"
                           onClick={() => copyText(label, val)}
-                          className="p-1 rounded hover:bg-[#F4F7FC] dark:hover:bg-slate-800 text-slate-400 hover:text-[#2563EB] shrink-0 cursor-pointer"
+                          className="p-1 rounded hover:bg-[#F3F1EC] dark:hover:bg-[#1D1D24] text-[#7C776D] hover:text-[#947840] dark:hover:text-[#D8BE86] shrink-0 cursor-pointer"
                           title={`Copy ${label}`}
                         >
                           {copiedKey === label ? (
@@ -671,19 +671,19 @@ export default function TransactionHistoryPage() {
                   className={`p-3.5 rounded-xl border text-xs ${
                     receipt.status === 'REJECTED'
                       ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30'
-                      : 'bg-blue-50 dark:bg-blue-500/10 border-[#DDE5F2] dark:border-blue-500/30'
+                      : 'bg-[#947840]/10 dark:bg-[#C8AC70]/12 border-[#E2DDD2] dark:border-[#C8AC70]/30'
                   }`}
                 >
                   <p
                     className={`font-bold mb-1 ${
                       receipt.status === 'REJECTED'
                         ? 'text-rose-700 dark:text-rose-300'
-                        : 'text-[#2563EB] dark:text-blue-400'
+                        : 'text-[#947840] dark:text-[#D8BE86]'
                     }`}
                   >
                     Treasury Desk Note
                   </p>
-                  <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <p className="text-[#5F5B52] dark:text-[#F4F2EC] leading-relaxed">
                     {receipt.adminNote}
                   </p>
                 </div>
@@ -691,16 +691,16 @@ export default function TransactionHistoryPage() {
 
               {/* Clickable Payment Screenshot Preview */}
               {receiptScreenshot && (
-                <div className="p-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-800 space-y-2.5">
+                <div className="p-3.5 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#24242C] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-[#0B1528] dark:text-white flex items-center gap-1.5">
-                      <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <p className="text-xs font-bold text-[#171614] dark:text-white flex items-center gap-1.5">
+                      <ImageIcon className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
                       Payment Proof Screenshot
                     </p>
                     <button
                       type="button"
                       onClick={() => setLightboxImg(receiptScreenshot)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#947840] dark:text-[#D8BE86] hover:underline cursor-pointer"
                     >
                       <Maximize2 className="w-3 h-3" />
                       View Full Size
@@ -709,7 +709,7 @@ export default function TransactionHistoryPage() {
                   <button
                     type="button"
                     onClick={() => setLightboxImg(receiptScreenshot)}
-                    className="block w-full rounded-xl overflow-hidden border border-[#DDE5F2] dark:border-slate-700 bg-white cursor-zoom-in"
+                    className="block w-full rounded-xl overflow-hidden border border-[#E2DDD2] dark:border-[#32323D] bg-white cursor-zoom-in"
                   >
                     <img
                       src={receiptScreenshot}
@@ -731,8 +731,8 @@ export default function TransactionHistoryPage() {
                     v !== undefined &&
                     String(v).trim() !== ''
                 ).length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-800 space-y-2 text-xs">
-                    <p className="font-bold text-[#0B1528] dark:text-white">Additional Details</p>
+                  <div className="p-3.5 rounded-xl bg-[#F3F1EC] dark:bg-[#0E0E12] border border-[#E2DDD2] dark:border-[#24242C] space-y-2 text-xs">
+                    <p className="font-bold text-[#171614] dark:text-white">Additional Details</p>
                     {Object.entries(receipt.details)
                       .filter(
                         ([k, v]) =>
@@ -745,10 +745,10 @@ export default function TransactionHistoryPage() {
                       )
                       .map(([k, v]) => (
                         <div key={k} className="flex items-start justify-between gap-3">
-                          <span className="text-slate-500 dark:text-slate-400 capitalize shrink-0">
+                          <span className="text-[#7C776D] dark:text-[#78746B] capitalize shrink-0">
                             {k.replace(/([A-Z])/g, ' $1').trim()}
                           </span>
-                          <span className="text-[#0B1528] dark:text-slate-100 font-mono text-right break-all">
+                          <span className="text-[#171614] dark:text-[#F4F2EC] font-mono text-right break-all">
                             {String(v)}
                           </span>
                         </div>
@@ -764,24 +764,24 @@ export default function TransactionHistoryPage() {
       {lightboxImg && (
         <div
           onClick={() => setLightboxImg(null)}
-          className="fixed inset-0 z-[60] bg-[#0B1528]/85 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-[#050507]/88 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full bg-white dark:bg-[#0F172A] rounded-2xl border border-[#DDE5F2] dark:border-slate-700 p-3 shadow-2xl"
+            className="relative max-w-3xl w-full bg-[#FCFBFA] dark:bg-[#131317] rounded-2xl border border-[#E2DDD2] dark:border-[#32323D] p-3 shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setLightboxImg(null)}
               aria-label="Close image preview"
-              className="absolute -top-3 -right-3 h-9 w-9 rounded-full bg-[#0B1528] text-white border border-slate-600 flex items-center justify-center hover:bg-[#2563EB] transition-colors cursor-pointer"
+              className="absolute -top-3 -right-3 h-9 w-9 rounded-full bg-[#171614] dark:bg-[#131317] text-[#F4F2EC] border border-[#32323D] flex items-center justify-center hover:bg-[#947840] dark:hover:bg-[#C8AC70] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
             <img
               src={lightboxImg}
               alt="Full size payment proof"
-              className="w-full max-h-[82dvh] object-contain rounded-xl bg-[#F4F7FC]"
+              className="w-full max-h-[82dvh] object-contain rounded-xl bg-[#F3F1EC]"
             />
           </div>
         </div>

@@ -65,7 +65,7 @@ export async function saveAdminSettings(payload: Record<string, unknown>): Promi
 const ACCOUNT_TYPE_LIST = Object.values(ACCOUNT_TYPES);
 
 const inputCls =
-  'w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB] transition-colors';
+  'w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70] transition-colors';
 const labelCls = 'block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1';
 
 /* ============================================================================
@@ -171,11 +171,11 @@ export function CreateUserModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#2563EB]/25 shadow-2xl flex flex-col"
+        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#C8AC70]/25 shadow-2xl flex flex-col"
       >
-        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#080D18] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#0E0E12] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
+            <div className="h-8 w-8 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] flex items-center justify-center">
               <UserPlus className="w-4 h-4" />
             </div>
             <div>
@@ -237,7 +237,7 @@ export function CreateUserModal({
                 <button
                   type="button"
                   onClick={generatePassword}
-                  className="text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline flex items-center gap-1"
+                  className="text-[11px] font-bold text-[#947840] dark:text-[#D8BE86] hover:underline flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" /> Generate Strong
                 </button>
@@ -312,7 +312,7 @@ export function CreateUserModal({
           </div>
 
           {/* Optional Initial Trading Account */}
-          <div className="rounded-xl p-4 bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] space-y-3">
+          <div className="rounded-xl p-4 bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] space-y-3">
             <label className="flex items-center justify-between gap-2 cursor-pointer">
               <div>
                 <div className="text-xs font-bold">Provision Initial Trading Account</div>
@@ -324,7 +324,7 @@ export function CreateUserModal({
                 type="checkbox"
                 checked={withAccount}
                 onChange={(e) => setWithAccount(e.target.checked)}
-                className="h-4 w-4 accent-[#2563EB] rounded"
+                className="h-4 w-4 accent-[#C8AC70] rounded"
               />
             </label>
 
@@ -385,7 +385,7 @@ export function CreateUserModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#080D18] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
+        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#0E0E12] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -396,7 +396,7 @@ export function CreateUserModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold hover:bg-[#806633] dark:hover:bg-[#D8BE86] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] flex items-center gap-1.5 disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" /> {busy ? 'Creating…' : 'Create User'}
           </button>
@@ -515,9 +515,9 @@ export function AddTradeModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#2563EB]/25 shadow-2xl flex flex-col"
+        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#C8AC70]/25 shadow-2xl flex flex-col"
       >
-        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#080D18] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
+        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#0E0E12] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-xl bg-[#089981]/15 text-[#089981] flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
@@ -642,7 +642,7 @@ export function AddTradeModal({
                   <button
                     type="button"
                     onClick={() => fillLivePrice(symbol, side)}
-                    className="text-[10px] font-bold text-[#2563EB] hover:underline"
+                    className="text-[10px] font-bold text-[#947840] dark:text-[#D8BE86] hover:underline"
                   >
                     Live
                   </button>
@@ -699,7 +699,7 @@ export function AddTradeModal({
           </div>
 
           {status === 'CLOSED' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08]">
               <div>
                 <label className={labelCls}>Realized PnL Override (USD, optional)</label>
                 <input
@@ -740,7 +740,7 @@ export function AddTradeModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#080D18] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
+        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#0E0E12] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -751,7 +751,7 @@ export function AddTradeModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold hover:bg-[#806633] dark:hover:bg-[#D8BE86] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] disabled:opacity-50"
           >
             {busy ? 'Submitting…' : `Insert ${status} Trade`}
           </button>
@@ -851,11 +851,11 @@ export function EditTradeModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#2563EB]/25 shadow-2xl flex flex-col"
+        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#C8AC70]/25 shadow-2xl flex flex-col"
       >
-        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#080D18] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
+        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#0E0E12] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center">
+            <div className="h-8 w-8 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] flex items-center justify-center">
               <Edit3 className="w-4 h-4" />
             </div>
             <div>
@@ -980,7 +980,7 @@ export function EditTradeModal({
           </div>
 
           {status === 'CLOSED' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08]">
               <div>
                 <label className={labelCls}>Realized Profit / Loss (USD)</label>
                 <input
@@ -1020,7 +1020,7 @@ export function EditTradeModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#080D18] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
+        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#0E0E12] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -1031,7 +1031,7 @@ export function EditTradeModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold hover:bg-[#806633] dark:hover:bg-[#D8BE86] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] flex items-center gap-1.5 disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Save Trade Changes'}
           </button>
@@ -1107,7 +1107,7 @@ export function CloseTradeCustomModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#E11D48]/35 p-6 shadow-2xl space-y-4"
+        className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#E11D48]/35 p-6 shadow-2xl space-y-4"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-[#E11D48]">
@@ -1123,7 +1123,7 @@ export function CloseTradeCustomModal({
           </button>
         </div>
 
-        <div className="rounded-xl p-3 bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] text-xs space-y-1">
+        <div className="rounded-xl p-3 bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] text-xs space-y-1">
           <div className="flex items-center justify-between">
             <span className="font-bold">
               {position.side} {position.volume.toFixed(2)} {position.symbol}
@@ -1152,7 +1152,7 @@ export function CloseTradeCustomModal({
             onClick={() => setUseCustomPrice(false)}
             className={`h-9 rounded-xl text-xs font-bold border transition-colors ${
               !useCustomPrice
-                ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                ? 'bg-[#947840] dark:bg-[#C8AC70] border-[#947840] dark:border-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                 : 'border-zinc-200 dark:border-white/[0.1] text-zinc-500'
             }`}
           >
@@ -1163,7 +1163,7 @@ export function CloseTradeCustomModal({
             onClick={() => setUseCustomPrice(true)}
             className={`h-9 rounded-xl text-xs font-bold border transition-colors ${
               useCustomPrice
-                ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                ? 'bg-[#947840] dark:bg-[#C8AC70] border-[#947840] dark:border-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
                 : 'border-zinc-200 dark:border-white/[0.1] text-zinc-500'
             }`}
           >
@@ -1299,11 +1299,11 @@ export function ManualTransactionModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#2563EB]/25 shadow-2xl flex flex-col"
+        className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#C8AC70]/25 shadow-2xl flex flex-col"
       >
-        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#080D18] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
+        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#0E0E12] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center">
+            <div className="h-8 w-8 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] flex items-center justify-center">
               <DollarSign className="w-4 h-4" />
             </div>
             <div>
@@ -1433,7 +1433,7 @@ export function ManualTransactionModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#080D18] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
+        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#0E0E12] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -1444,7 +1444,7 @@ export function ManualTransactionModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold hover:bg-[#806633] dark:hover:bg-[#D8BE86] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] disabled:opacity-50"
           >
             {busy ? 'Posting…' : 'Create Transaction'}
           </button>
@@ -1600,11 +1600,11 @@ export function PaymentRailEditorModal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#2563EB]/25 shadow-2xl flex flex-col"
+        className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-[#C8AC70]/25 shadow-2xl flex flex-col"
       >
-        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#080D18] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
+        <div className="sticky top-0 z-10 px-5 py-4 bg-zinc-50 dark:bg-[#0E0E12] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center">
+            <div className="h-8 w-8 rounded-xl bg-[#947840]/15 dark:bg-[#C8AC70]/15 text-[#947840] dark:text-[#D8BE86] flex items-center justify-center">
               <CreditCard className="w-4 h-4" />
             </div>
             <div>
@@ -1684,7 +1684,7 @@ export function PaymentRailEditorModal({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] cursor-pointer">
+            <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] cursor-pointer">
               <span className="text-xs font-semibold">Deposits Enabled</span>
               <input
                 type="checkbox"
@@ -1693,13 +1693,13 @@ export function PaymentRailEditorModal({
                 className="h-4 w-4 accent-[#089981]"
               />
             </label>
-            <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] cursor-pointer">
+            <label className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] cursor-pointer">
               <span className="text-xs font-semibold">Withdrawals Enabled</span>
               <input
                 type="checkbox"
                 checked={withdrawEnabled}
                 onChange={(e) => setWithdrawEnabled(e.target.checked)}
-                className="h-4 w-4 accent-[#2563EB]"
+                className="h-4 w-4 accent-[#C8AC70]"
               />
             </label>
           </div>
@@ -1711,14 +1711,14 @@ export function PaymentRailEditorModal({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Shown to clients on the Deposit screen…"
-              className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
+              className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
             />
           </div>
 
           {/* Receive Details */}
-          <div className="rounded-xl p-4 bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] space-y-3">
+          <div className="rounded-xl p-4 bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
+              <span className="text-xs font-bold text-[#947840] dark:text-[#D8BE86]">
                 Receive Details ({method.kind})
               </span>
               <button
@@ -1727,7 +1727,7 @@ export function PaymentRailEditorModal({
                   if (!rawMode) setRawJson(buildReceiveDetailsString());
                   setRawMode((r) => !r);
                 }}
-                className="text-[11px] font-semibold text-zinc-500 hover:text-[#2563EB]"
+                className="text-[11px] font-semibold text-zinc-500 hover:text-[#947840] dark:hover:text-[#D8BE86]"
               >
                 {rawMode ? 'Structured Fields' : 'Edit Raw JSON'}
               </button>
@@ -1738,7 +1738,7 @@ export function PaymentRailEditorModal({
                 rows={4}
                 value={rawJson}
                 onChange={(e) => setRawJson(e.target.value)}
-                className="w-full p-3 rounded-xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#2563EB]"
+                className="w-full p-3 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs outline-none focus:border-[#947840] dark:focus:border-[#C8AC70]"
               />
             ) : method.kind === 'CRYPTO' ? (
               <div className="space-y-2.5">
@@ -1845,7 +1845,7 @@ export function PaymentRailEditorModal({
           </div>
         </div>
 
-        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#080D18] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
+        <div className="sticky bottom-0 px-5 py-3.5 bg-zinc-50 dark:bg-[#0E0E12] border-t border-zinc-200 dark:border-white/[0.08] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -1856,7 +1856,7 @@ export function PaymentRailEditorModal({
           <button
             type="submit"
             disabled={busy}
-            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-xs font-bold hover:bg-[#806633] dark:hover:bg-[#D8BE86] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E] flex items-center gap-1.5 disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Save Rail Details'}
           </button>
@@ -1918,12 +1918,12 @@ export function DangerReasonModal({
       <div className="fixed inset-0 bg-black/75 backdrop-blur-[2px]" onClick={onClose} />
       <form
         onSubmit={submit}
-        className={`relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0F172A] border p-6 shadow-2xl space-y-4 ${
+        className={`relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border p-6 shadow-2xl space-y-4 ${
           tone === 'danger'
             ? 'border-[#E11D48]/45'
             : tone === 'emerald'
             ? 'border-[#089981]/45'
-            : 'border-[#2563EB]/45'
+            : 'border-[#947840]/45 dark:border-[#C8AC70]/45'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -1933,7 +1933,7 @@ export function DangerReasonModal({
                 ? 'text-[#E11D48]'
                 : tone === 'emerald'
                 ? 'text-[#089981]'
-                : 'text-[#2563EB]'
+                : 'text-[#947840] dark:text-[#D8BE86]'
             }`}
           >
             <ShieldAlert className="w-5 h-5 shrink-0" />
@@ -1953,12 +1953,12 @@ export function DangerReasonModal({
         </p>
 
         {config.showKeepBalanceOption && (
-          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] cursor-pointer text-xs">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-50 dark:bg-[#0E0E12] border border-zinc-200 dark:border-white/[0.08] cursor-pointer text-xs">
             <input
               type="checkbox"
               checked={keepBalance}
               onChange={(e) => setKeepBalance(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#2563EB]"
+              className="mt-0.5 h-4 w-4 accent-[#C8AC70]"
             />
             <span>
               <span className="font-bold block">Keep account balance unchanged</span>
@@ -1998,7 +1998,7 @@ export function DangerReasonModal({
                 ? 'bg-[#E11D48] text-white hover:opacity-90'
                 : tone === 'emerald'
                 ? 'bg-[#089981] text-white hover:opacity-90'
-                : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] hover:text-white'
+                : 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] hover:bg-[#806633] dark:hover:bg-[#D8BE86] hover:text-[#FCFBFA] dark:hover:text-[#0B0B0E]'
             }`}
           >
             {busy ? 'Executing…' : config.confirmLabel}
