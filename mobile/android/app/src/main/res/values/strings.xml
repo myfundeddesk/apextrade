@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Goltree</string>
+    <string name="app_tagline">Multi-Asset Trading</string>
+    <string name="default_notification_channel_id">goltree_alerts</string>
+    <string name="default_notification_channel_name">Trading &amp; Account Alerts</string>
+</resources>

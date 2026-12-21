@@ -1,0 +1,57 @@
+name: Goltree
+options:
+  bundleIdPrefix: com.goltree
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.4"
+  createIntermediateGroups: true
+  defaultConfig: Release
+
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 11.10.0
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  Goltree:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Goltree
+        excludes:
+          - "**/*.md"
+    info:
+      path: Goltree/Info.plist
+    entitlements:
+      path: Goltree/Goltree.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.goltree.app
+        PRODUCT_NAME: Goltree
+        DISPLAY_NAME: Goltree
+        INFOPLIST_FILE: Goltree/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Goltree/Goltree.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: false
+        ENABLE_BITCODE: false
+        # Mandatory linker flag for Firebase static frameworks (prevents Objective-C category stripping)
+        OTHER_LDFLAGS:
+          - "-ObjC"
+    dependencies:
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseMessaging
+    scheme:
+      testTargets: []

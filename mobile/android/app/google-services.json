@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "691326351795",
+    "project_id": "device-streaming-6a634db7",
+    "storage_bucket": "device-streaming-6a634db7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:691326351795:android:629791ad7f7597b2eb73c6",
+        "android_client_info": {
+          "package_name": "com.goltree.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2j68BiLoDv7LXP54kXbSkPYN1fbvMHXw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

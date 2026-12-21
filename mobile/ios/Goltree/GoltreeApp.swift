@@ -1,0 +1,90 @@
+import SwiftUI
+
+extension Notification.Name {
+    static let goltreeOpenURL = Notification.Name("goltreeOpenURL")
+    static let goltreeFcmTokenUpdated = Notification.Name("goltreeFcmTokenUpdated")
+}
+
+enum GoltreeConfig {
+    static let baseURL = "https://dash.goltree.com"
+    static let dashboardURL = "https://dash.goltree.com/pa/trading/accounts"
+    static let terminalURL = "https://tv.goltree.com"
+    static let marketingURL = "https://goltree.com"
+    static let registerDeviceEndpoint = "https://dash.goltree.com/api/mobile/register-device"
+    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+
+    static func isInternalHost(_ host: String) -> Bool {
+        let h = host.lowercased()
+        return h == "goltree.com" || h.hasSuffix(".goltree.com")
+    }
+
+    static func isInAppCheckoutHost(_ host: String) -> Bool {
+        let h = host.lowercased()
+        return h == "checkout.stripe.com" || h.hasSuffix(".stripe.com")
+    }
+
+    static func isNoSwipeURL(_ url: URL?) -> Bool {
+        guard let str = url?.absoluteString.lowercased() else { return false }
+        return str.contains("tv.goltree.com") || str.contains("/webtrading")
+    }
+
+    static func resolveURL(from raw: String?) -> URL? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        if trimmed.hasPrefix("https://"), let u = URL(string: trimmed), let host = u.host, isInternalHost(host) {
+            return u
+        }
+        if trimmed.hasPrefix("/") {
+            return URL(string: baseURL + trimmed)
+        }
+        if let u = URL(string: trimmed), u.scheme?.lowercased() == "goltree" {
+            let host = (u.host ?? "").lowercased()
+            let comps = URLComponents(url: u, resolvingAgainstBaseURL: false)
+            switch host {
+            case "terminal":
+                var target = URLComponents(string: terminalURL)
+                var items: [URLQueryItem] = []
+                if let sym = comps?.queryItems?.first(where: { $0.name == "symbol" })?.value, !sym.isEmpty {
+                    items.append(URLQueryItem(name: "symbol", value: sym))
+                }
+                if let acc = comps?.queryItems?.first(where: { $0.name == "accountId" })?.value, !acc.isEmpty {
+                    items.append(URLQueryItem(name: "accountId", value: acc))
+                }
+                if !items.isEmpty { target?.queryItems = items }
+                return target?.url
+            case "dashboard":
+                return URL(string: dashboardURL)
+            case "open":
+                if let urlParam = comps?.queryItems?.first(where: { $0.name == "url" })?.value,
+                   let parsed = URL(string: urlParam),
+                   parsed.scheme?.lowercased() == "https",
+                   let pHost = parsed.host,
+                   isInternalHost(pHost) {
+                    return parsed
+                }
+                return URL(string: dashboardURL)
+            default:
+                return nil
+            }
+        }
+        return nil
+    }
+}
+
+@main
+struct GoltreeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .preferredColorScheme(.dark)
+                .onOpenURL { url in
+                    if let resolved = GoltreeConfig.resolveURL(from: url.absoluteString) {
+                        NotificationCenter.default.post(name: .goltreeOpenURL, object: resolved)
+                    }
+                }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="goltree_bg">#0C0C0E</color>
+    <color name="goltree_surface">#141418</color>
+    <color name="goltree_gold">#C2A773</color>
+    <color name="goltree_gold_dim">#9A8050</color>
+    <color name="goltree_text">#F5F4F0</color>
+    <color name="goltree_muted">#8D8A82</color>
+    <color name="goltree_border">#26262E</color>
+</resources>
