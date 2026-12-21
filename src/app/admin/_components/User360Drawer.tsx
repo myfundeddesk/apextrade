@@ -662,19 +662,19 @@ export function User360Drawer({
   };
 
   const inputCls =
-    'w-full h-9 px-3 rounded-lg bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]';
+    'w-full h-9 px-3 rounded-lg bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]';
   const cardCls =
-    'rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-4 space-y-3';
+    'rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F172A] p-4 space-y-3';
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="fixed inset-0 bg-black/70 backdrop-blur-[2px]" onClick={onClose} />
-      <aside className="relative z-10 w-full max-w-2xl h-full bg-white dark:bg-[#0C0C0E] border-l border-zinc-200 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
+      <aside className="relative z-10 w-full max-w-2xl h-full bg-white dark:bg-[#080D18] border-l border-zinc-200 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] space-y-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F172A] space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#C2A773] to-[#9A8050] text-[#0C0C0E] font-bold text-sm flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white font-bold text-sm flex items-center justify-center shrink-0">
                 {user.firstName[0]}
                 {user.lastName[0]}
               </div>
@@ -686,7 +686,7 @@ export function User360Drawer({
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                       user.role === 'ADMIN'
-                        ? 'bg-[#C2A773]/20 text-[#9A8050] dark:text-[#C2A773]'
+                        ? 'bg-[#2563EB]/20 text-[#2563EB] dark:text-[#60A5FA]'
                         : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300'
                     }`}
                   >
@@ -695,14 +695,14 @@ export function User360Drawer({
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                       user.status === 'ACTIVE'
-                        ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
-                        : 'bg-[#C9626A]/15 text-[#C9626A]'
+                        ? 'bg-[#089981]/15 text-[#089981]'
+                        : 'bg-[#E11D48]/15 text-[#E11D48]'
                     }`}
                   >
                     {user.status}
                   </span>
                   {user.emailVerified && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#4DA37E]/12 text-[#4DA37E]">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#089981]/12 text-[#089981]">
                       Verified
                     </span>
                   )}
@@ -728,7 +728,7 @@ export function User360Drawer({
               type="button"
               disabled={busy}
               onClick={askImpersonate}
-              className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="h-8 px-3 rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <LogIn className="w-3.5 h-3.5" /> Login as User (Impersonate)
             </button>
@@ -736,7 +736,7 @@ export function User360Drawer({
               type="button"
               disabled={busy || user.accounts.length === 0}
               onClick={() => onOpenAddTrade(user.accounts[0]?.id ?? null)}
-              className="h-8 px-3 rounded-lg bg-[#4DA37E]/15 border border-[#4DA37E]/35 text-[#4DA37E] hover:bg-[#4DA37E] hover:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+              className="h-8 px-3 rounded-lg bg-[#089981]/15 border border-[#089981]/35 text-[#089981] hover:bg-[#089981] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
             >
               <TrendingUp className="w-3.5 h-3.5" /> Add Trade
             </button>
@@ -744,7 +744,7 @@ export function User360Drawer({
               type="button"
               disabled={busy}
               onClick={askDeleteUser}
-              className="ml-auto h-8 px-3 rounded-lg bg-[#C9626A]/12 border border-[#C9626A]/35 text-[#C9626A] hover:bg-[#C9626A] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="ml-auto h-8 px-3 rounded-lg bg-[#E11D48]/12 border border-[#E11D48]/35 text-[#E11D48] hover:bg-[#E11D48] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete User
             </button>
@@ -752,16 +752,16 @@ export function User360Drawer({
         </div>
 
         {/* Summary Strip */}
-        <div className="grid grid-cols-3 gap-2 px-4 sm:px-6 py-3 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#0C0C0E]">
-          <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+        <div className="grid grid-cols-3 gap-2 px-4 sm:px-6 py-3 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#080D18]">
+          <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] sm:text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               Funding Wallet
             </div>
-            <div className="text-sm sm:text-base font-bold font-mono tabular-nums text-[#4DA37E] truncate">
+            <div className="text-sm sm:text-base font-bold font-mono tabular-nums text-[#089981] truncate">
               {formatUsdCents(user.walletBalanceCents)}
             </div>
           </div>
-          <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] sm:text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               Accounts / Trades
             </div>
@@ -772,18 +772,18 @@ export function User360Drawer({
               </span>
             </div>
           </div>
-          <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="rounded-xl p-2.5 bg-zinc-50 dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] sm:text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               KYC Status
             </div>
-            <div className="text-xs sm:text-sm font-bold mt-0.5 text-[#9A8050] dark:text-[#C2A773] truncate">
+            <div className="text-xs sm:text-sm font-bold mt-0.5 text-[#2563EB] dark:text-[#60A5FA] truncate">
               {user.kycStatus}
             </div>
           </div>
         </div>
 
         {/* Drawer Tabs */}
-        <div className="flex items-center gap-1 px-4 sm:px-6 pt-2 border-b border-zinc-200 dark:border-white/[0.08] overflow-x-auto no-scrollbar bg-white dark:bg-[#0C0C0E]">
+        <div className="flex items-center gap-1 px-4 sm:px-6 pt-2 border-b border-zinc-200 dark:border-white/[0.08] overflow-x-auto no-scrollbar bg-white dark:bg-[#080D18]">
           {(
             [
               { id: 'controls', label: 'Wallet & Access', icon: Wallet },
@@ -807,7 +807,7 @@ export function User360Drawer({
                 onClick={() => setTab(t.id)}
                 className={`flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${
                   active
-                    ? 'border-[#C2A773] text-[#9A8050] dark:text-[#C2A773]'
+                    ? 'border-[#2563EB] text-[#2563EB] dark:text-[#60A5FA]'
                     : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
@@ -826,16 +826,16 @@ export function User360Drawer({
               <form onSubmit={handleWalletSubmit} className={cardCls}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-[#C2A773]" />
+                    <Wallet className="w-4 h-4 text-[#2563EB]" />
                     <h3 className="text-sm font-bold">Instant Wallet Credit / Debit</h3>
                   </div>
-                  <div className="inline-flex rounded-lg p-0.5 bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1]">
+                  <div className="inline-flex rounded-lg p-0.5 bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1]">
                     <button
                       type="button"
                       onClick={() => setWalletMode('CREDIT')}
                       className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1 ${
                         walletMode === 'CREDIT'
-                          ? 'bg-[#4DA37E] text-[#0C0C0E]'
+                          ? 'bg-[#089981] text-white'
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
@@ -846,7 +846,7 @@ export function User360Drawer({
                       onClick={() => setWalletMode('DEBIT')}
                       className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1 ${
                         walletMode === 'DEBIT'
-                          ? 'bg-[#C9626A] text-white'
+                          ? 'bg-[#E11D48] text-white'
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
@@ -888,8 +888,8 @@ export function User360Drawer({
                   disabled={busy}
                   className={`w-full h-9 rounded-lg text-xs font-bold transition-opacity disabled:opacity-50 ${
                     walletMode === 'CREDIT'
-                      ? 'bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white'
-                      : 'bg-[#C9626A] text-white hover:opacity-90'
+                      ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] hover:text-white'
+                      : 'bg-[#E11D48] text-white hover:opacity-90'
                   }`}
                 >
                   {busy
@@ -901,7 +901,7 @@ export function User360Drawer({
               {/* KYC Override */}
               <form onSubmit={handleKycOverride} className={cardCls}>
                 <div className="flex items-center gap-2">
-                  <UserCheck className="w-4 h-4 text-[#C2A773]" />
+                  <UserCheck className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-bold">Override KYC Verification Status</h3>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -926,7 +926,7 @@ export function User360Drawer({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="h-9 px-4 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white disabled:opacity-50"
+                  className="h-9 px-4 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white disabled:opacity-50"
                 >
                   Apply KYC Override &amp; Notify
                 </button>
@@ -935,7 +935,7 @@ export function User360Drawer({
               {/* Role & Account Status Controls */}
               <div className={cardCls}>
                 <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-[#C2A773]" />
+                  <Shield className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-bold">Role &amp; Access Controls</h3>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -943,7 +943,7 @@ export function User360Drawer({
                     type="button"
                     disabled={busy}
                     onClick={handleToggleRole}
-                    className="h-10 px-3 rounded-xl border border-[#C2A773]/40 bg-[#C2A773]/10 text-[#9A8050] dark:text-[#C2A773] text-xs font-bold hover:bg-[#C2A773]/20 transition-colors"
+                    className="h-10 px-3 rounded-xl border border-[#2563EB]/40 bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] text-xs font-bold hover:bg-[#2563EB]/20 transition-colors"
                   >
                     Switch Role → {user.role === 'ADMIN' ? 'USER' : 'ADMIN'}
                   </button>
@@ -953,8 +953,8 @@ export function User360Drawer({
                     onClick={handleToggleStatus}
                     className={`h-10 px-3 rounded-xl text-xs font-bold transition-colors ${
                       user.status === 'ACTIVE'
-                        ? 'border border-[#C9626A]/40 bg-[#C9626A]/10 text-[#C9626A] hover:bg-[#C9626A]/20'
-                        : 'border border-[#4DA37E]/40 bg-[#4DA37E]/10 text-[#4DA37E] hover:bg-[#4DA37E]/20'
+                        ? 'border border-[#E11D48]/40 bg-[#E11D48]/10 text-[#E11D48] hover:bg-[#E11D48]/20'
+                        : 'border border-[#089981]/40 bg-[#089981]/10 text-[#089981] hover:bg-[#089981]/20'
                     }`}
                   >
                     {user.status === 'ACTIVE' ? 'Suspend User' : 'Reactivate User'}
@@ -991,7 +991,7 @@ export function User360Drawer({
               {/* Direct Email User */}
               <form onSubmit={handleDirectEmail} className={cardCls}>
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-[#C2A773]" />
+                  <Mail className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-bold">Direct Email to {user.firstName}</h3>
                 </div>
                 <input
@@ -1008,7 +1008,7 @@ export function User360Drawer({
                   value={emailBody}
                   onChange={(e) => setEmailBody(e.target.value)}
                   placeholder="Write a direct Goltree email message…"
-                  className="w-full p-3 rounded-lg bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                  className="w-full p-3 rounded-lg bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer">
@@ -1016,14 +1016,14 @@ export function User360Drawer({
                       type="checkbox"
                       checked={emailAlsoNotify}
                       onChange={(e) => setEmailAlsoNotify(e.target.checked)}
-                      className="rounded border-zinc-400 accent-[#C2A773]"
+                      className="rounded border-zinc-400 accent-[#2563EB]"
                     />
                     Also push in-app notification
                   </label>
                   <button
                     type="submit"
                     disabled={busy || !emailSubject.trim() || !emailBody.trim()}
-                    className="h-9 px-4 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+                    className="h-9 px-4 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" /> Send Email
                   </button>
@@ -1038,7 +1038,7 @@ export function User360Drawer({
               <form onSubmit={handleSaveProfile} className={cardCls}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <UserCog className="w-4 h-4 text-[#C2A773]" />
+                    <UserCog className="w-4 h-4 text-[#2563EB]" />
                     <h3 className="text-sm font-bold">Edit Client Profile</h3>
                   </div>
                   <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -1047,7 +1047,7 @@ export function User360Drawer({
                       type="button"
                       onClick={() => setEmailVerified((v) => !v)}
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                        emailVerified ? 'bg-[#4DA37E]' : 'bg-zinc-300 dark:bg-zinc-700'
+                        emailVerified ? 'bg-[#089981]' : 'bg-zinc-300 dark:bg-zinc-700'
                       }`}
                     >
                       <span
@@ -1124,7 +1124,7 @@ export function User360Drawer({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="h-9 px-4 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+                    className="h-9 px-4 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" /> Save Profile
                   </button>
@@ -1134,7 +1134,7 @@ export function User360Drawer({
               {/* Password & Authentication Security Controls */}
               <div className={cardCls}>
                 <div className="flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-[#C2A773]" />
+                  <KeyRound className="w-4 h-4 text-[#2563EB]" />
                   <h3 className="text-sm font-bold">Credentials &amp; 2FA Controls</h3>
                 </div>
 
@@ -1151,7 +1151,7 @@ export function User360Drawer({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="h-9 px-4 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white whitespace-nowrap disabled:opacity-50"
+                    className="h-9 px-4 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white whitespace-nowrap disabled:opacity-50"
                   >
                     Set Password
                   </button>
@@ -1162,7 +1162,7 @@ export function User360Drawer({
                     type="button"
                     disabled={busy}
                     onClick={() => void handleSendResetEmail()}
-                    className="h-10 px-3 rounded-xl border border-[#C2A773]/40 bg-[#C2A773]/10 text-[#9A8050] dark:text-[#C2A773] text-xs font-bold hover:bg-[#C2A773]/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="h-10 px-3 rounded-xl border border-[#2563EB]/40 bg-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA] text-xs font-bold hover:bg-[#2563EB]/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <Mail className="w-3.5 h-3.5" /> Send Reset Email
                   </button>
@@ -1179,7 +1179,7 @@ export function User360Drawer({
                     type="button"
                     disabled={busy}
                     onClick={() => void handleRevokeAllSessions()}
-                    className="h-10 px-3 rounded-xl border border-[#C9626A]/40 bg-[#C9626A]/10 text-[#C9626A] text-xs font-bold hover:bg-[#C9626A]/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="h-10 px-3 rounded-xl border border-[#E11D48]/40 bg-[#E11D48]/10 text-[#E11D48] text-xs font-bold hover:bg-[#E11D48]/20 flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <LogOut className="w-3.5 h-3.5" /> Revoke All ({user.activeSessionsCount})
                   </button>
@@ -1190,7 +1190,7 @@ export function User360Drawer({
               <div className={cardCls}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <MonitorSmartphone className="w-4 h-4 text-[#C2A773]" />
+                    <MonitorSmartphone className="w-4 h-4 text-[#2563EB]" />
                     <h3 className="text-sm font-bold">
                       Active Sessions ({userSessions.length || user.activeSessionsCount})
                     </h3>
@@ -1200,7 +1200,7 @@ export function User360Drawer({
                       type="button"
                       disabled={busy}
                       onClick={() => void handleRevokeAllSessions()}
-                      className="text-[11px] font-bold text-[#C9626A] hover:underline"
+                      className="text-[11px] font-bold text-[#E11D48] hover:underline"
                     >
                       Revoke All
                     </button>
@@ -1218,7 +1218,7 @@ export function User360Drawer({
                     {userSessions.map((s) => (
                       <div
                         key={s.id}
-                        className="rounded-xl p-3 bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-3 text-xs"
+                        className="rounded-xl p-3 bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="font-bold truncate">
@@ -1234,7 +1234,7 @@ export function User360Drawer({
                         <button
                           type="button"
                           onClick={() => askRevokeSingleSession(s)}
-                          className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#C9626A]/15 text-[#C9626A] hover:bg-[#C9626A] hover:text-white text-[11px] font-bold transition-colors"
+                          className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48] hover:text-white text-[11px] font-bold transition-colors"
                         >
                           Revoke
                         </button>
@@ -1255,7 +1255,7 @@ export function User360Drawer({
                 <button
                   type="button"
                   onClick={() => setShowCreateAcc((s) => !s)}
-                  className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center gap-1"
+                  className="h-8 px-3 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> {showCreateAcc ? 'Cancel' : 'Create Account'}
                 </button>
@@ -1263,7 +1263,7 @@ export function User360Drawer({
 
               {showCreateAcc && (
                 <form onSubmit={handleCreateAccount} className={cardCls}>
-                  <h4 className="text-xs font-bold text-[#C2A773] uppercase tracking-wider">
+                  <h4 className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">
                     Provision New Trading Account
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1343,7 +1343,7 @@ export function User360Drawer({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="h-8 px-4 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white"
+                      className="h-8 px-4 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white"
                     >
                       Create &amp; Notify User
                     </button>
@@ -1367,8 +1367,8 @@ export function User360Drawer({
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 acc.mode === 'REAL'
-                                  ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
-                                  : 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                                  ? 'bg-[#089981]/15 text-[#089981]'
+                                  : 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
                               }`}
                             >
                               {acc.mode}
@@ -1392,14 +1392,14 @@ export function User360Drawer({
                             <button
                               type="button"
                               onClick={() => onOpenAddTrade(acc.id)}
-                              className="h-8 px-2.5 rounded-lg bg-[#4DA37E]/15 text-[#4DA37E] hover:bg-[#4DA37E] hover:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                              className="h-8 px-2.5 rounded-lg bg-[#089981]/15 text-[#089981] hover:bg-[#089981] hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
                             >
                               <Plus className="w-3 h-3" /> Add Trade
                             </button>
                             <button
                               type="button"
                               onClick={() => startEditAccount(acc)}
-                              className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-[11px] font-semibold hover:border-[#C2A773]"
+                              className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-[11px] font-semibold hover:border-[#2563EB]"
                             >
                               Edit
                             </button>
@@ -1407,7 +1407,7 @@ export function User360Drawer({
                               type="button"
                               onClick={() => askDeleteAccount(acc)}
                               title="Delete account"
-                              className="h-8 w-8 rounded-lg bg-[#C9626A]/10 text-[#C9626A] hover:bg-[#C9626A] hover:text-white flex items-center justify-center transition-colors"
+                              className="h-8 w-8 rounded-lg bg-[#E11D48]/10 text-[#E11D48] hover:bg-[#E11D48] hover:text-white flex items-center justify-center transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1519,7 +1519,7 @@ export function User360Drawer({
                             <button
                               type="submit"
                               disabled={busy}
-                              className="h-8 px-4 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold flex items-center gap-1"
+                              className="h-8 px-4 rounded-lg bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
                             >
                               <Check className="w-3.5 h-3.5" /> Save &amp; Sync
                             </button>
@@ -1537,13 +1537,13 @@ export function User360Drawer({
             <div className="space-y-3">
               {/* Sub-toggle: Open vs Closed + Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl p-1 bg-zinc-100 dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+                <div className="inline-flex rounded-xl p-1 bg-zinc-100 dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => setPosSubTab('OPEN')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold ${
                       posSubTab === 'OPEN'
-                        ? 'bg-[#C2A773] text-[#0C0C0E]'
+                        ? 'bg-[#2563EB] text-white'
                         : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
@@ -1554,7 +1554,7 @@ export function User360Drawer({
                     onClick={() => setPosSubTab('CLOSED')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold ${
                       posSubTab === 'CLOSED'
-                        ? 'bg-[#C2A773] text-[#0C0C0E]'
+                        ? 'bg-[#2563EB] text-white'
                         : 'text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
@@ -1567,7 +1567,7 @@ export function User360Drawer({
                     type="button"
                     disabled={user.accounts.length === 0}
                     onClick={() => onOpenAddTrade(user.accounts[0]?.id ?? null)}
-                    className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                    className="h-8 px-3 rounded-lg bg-[#2563EB] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Trade
                   </button>
@@ -1576,7 +1576,7 @@ export function User360Drawer({
                       type="button"
                       disabled={busy}
                       onClick={askCloseAllUserPositions}
-                      className="h-8 px-3 rounded-lg bg-[#C9626A] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50"
+                      className="h-8 px-3 rounded-lg bg-[#E11D48] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50"
                     >
                       Force Close All
                     </button>
@@ -1595,7 +1595,7 @@ export function User360Drawer({
                     return (
                       <div
                         key={p.id}
-                        className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 space-y-2.5"
+                        className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F172A] p-3.5 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
@@ -1604,8 +1604,8 @@ export function User360Drawer({
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                   p.side === 'BUY'
-                                    ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
-                                    : 'bg-[#C9626A]/15 text-[#C9626A]'
+                                    ? 'bg-[#089981]/15 text-[#089981]'
+                                    : 'bg-[#E11D48]/15 text-[#E11D48]'
                                 }`}
                               >
                                 {p.side} {p.volume} lots
@@ -1626,7 +1626,7 @@ export function User360Drawer({
                           <div className="text-right space-y-1.5">
                             <div
                               className={`font-mono font-bold text-sm ${
-                                p.profitCents >= 0 ? 'text-[#4DA37E]' : 'text-[#C9626A]'
+                                p.profitCents >= 0 ? 'text-[#089981]' : 'text-[#E11D48]'
                               }`}
                             >
                               {p.profitCents >= 0 ? '+' : ''}
@@ -1636,7 +1636,7 @@ export function User360Drawer({
                               <button
                                 type="button"
                                 onClick={() => onOpenEditTrade({ ...p, _kind: 'OPEN' })}
-                                className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773] inline-flex items-center gap-1"
+                                className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] text-[11px] font-semibold hover:border-[#2563EB] inline-flex items-center gap-1"
                               >
                                 <Edit3 className="w-3 h-3" /> Edit
                               </button>
@@ -1645,14 +1645,14 @@ export function User360Drawer({
                                 onClick={() =>
                                   isEditingPos ? setEditingPosId(null) : startEditPosition(p)
                                 }
-                                className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773]"
+                                className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] text-[11px] font-semibold hover:border-[#2563EB]"
                               >
                                 SL/TP
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onOpenCloseCustom(p)}
-                                className="px-2 py-1 rounded-md bg-[#C9626A]/15 text-[#C9626A] text-[11px] font-bold hover:bg-[#C9626A] hover:text-white"
+                                className="px-2 py-1 rounded-md bg-[#E11D48]/15 text-[#E11D48] text-[11px] font-bold hover:bg-[#E11D48] hover:text-white"
                               >
                                 Close
                               </button>
@@ -1660,7 +1660,7 @@ export function User360Drawer({
                                 type="button"
                                 onClick={() => askDeleteTrade(p.id, p.ticket, p.symbol, false)}
                                 title="Delete trade"
-                                className="p-1 rounded-md text-zinc-400 hover:text-[#C9626A] hover:bg-[#C9626A]/10"
+                                className="p-1 rounded-md text-zinc-400 hover:text-[#E11D48] hover:bg-[#E11D48]/10"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1702,7 +1702,7 @@ export function User360Drawer({
                             <button
                               type="submit"
                               disabled={busy}
-                              className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold"
+                              className="h-8 px-3 rounded-lg bg-[#2563EB] text-white text-xs font-bold"
                             >
                               Save SL/TP
                             </button>
@@ -1730,7 +1730,7 @@ export function User360Drawer({
                   return (
                     <div
                       key={p.id}
-                      className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 flex flex-wrap items-start justify-between gap-3"
+                      className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F172A] p-3.5 flex flex-wrap items-start justify-between gap-3"
                     >
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1738,8 +1738,8 @@ export function User360Drawer({
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               p.side === 'BUY'
-                                ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
-                                : 'bg-[#C9626A]/15 text-[#C9626A]'
+                                ? 'bg-[#089981]/15 text-[#089981]'
+                                : 'bg-[#E11D48]/15 text-[#E11D48]'
                             }`}
                           >
                             {p.side} {p.volume} lots
@@ -1760,7 +1760,7 @@ export function User360Drawer({
                       <div className="text-right space-y-1.5">
                         <div
                           className={`font-mono font-bold text-sm ${
-                            p.profitCents >= 0 ? 'text-[#4DA37E]' : 'text-[#C9626A]'
+                            p.profitCents >= 0 ? 'text-[#089981]' : 'text-[#E11D48]'
                           }`}
                         >
                           {p.profitCents >= 0 ? '+' : ''}
@@ -1770,14 +1770,14 @@ export function User360Drawer({
                           <button
                             type="button"
                             onClick={() => onOpenEditTrade({ ...p, _kind: 'CLOSED' })}
-                            className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#0C0C0E] text-[11px] font-semibold hover:border-[#C2A773] inline-flex items-center gap-1"
+                            className="px-2 py-1 rounded-md border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-[#080D18] text-[11px] font-semibold hover:border-[#2563EB] inline-flex items-center gap-1"
                           >
                             <Edit3 className="w-3 h-3" /> Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => askReopenTrade(p)}
-                            className="px-2 py-1 rounded-md bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] hover:bg-[#C2A773] hover:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1"
+                            className="px-2 py-1 rounded-md bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#2563EB] hover:text-white text-[11px] font-bold inline-flex items-center gap-1"
                           >
                             <RotateCcw className="w-3 h-3" /> Reopen
                           </button>
@@ -1785,7 +1785,7 @@ export function User360Drawer({
                             type="button"
                             onClick={() => askDeleteTrade(p.id, p.ticket, p.symbol, true)}
                             title="Delete closed trade"
-                            className="p-1 rounded-md text-zinc-400 hover:text-[#C9626A] hover:bg-[#C9626A]/10"
+                            className="p-1 rounded-md text-zinc-400 hover:text-[#E11D48] hover:bg-[#E11D48]/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1805,7 +1805,7 @@ export function User360Drawer({
                 <button
                   type="button"
                   onClick={() => onOpenManualTx(user.id)}
-                  className="h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold inline-flex items-center gap-1"
+                  className="h-8 px-3 rounded-lg bg-[#2563EB] text-white text-xs font-bold inline-flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> Manual Tx
                 </button>
@@ -1818,7 +1818,7 @@ export function User360Drawer({
                 userTx.map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F172A] p-3 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-semibold truncate">
@@ -1837,10 +1837,10 @@ export function User360Drawer({
                       <span
                         className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           t.status === 'COMPLETED'
-                            ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                            ? 'bg-[#089981]/15 text-[#089981]'
                             : t.status === 'PENDING'
-                            ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
-                            : 'bg-[#C9626A]/15 text-[#C9626A]'
+                            ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
+                            : 'bg-[#E11D48]/15 text-[#E11D48]'
                         }`}
                       >
                         {t.status}
@@ -1862,7 +1862,7 @@ export function User360Drawer({
                 userKyc.map((d) => (
                   <div
                     key={d.id}
-                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#141418] p-3.5 flex flex-wrap items-center justify-between gap-3"
+                    className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F172A] p-3.5 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold">{d.type}</div>
@@ -1871,7 +1871,7 @@ export function User360Drawer({
                         {formatDateTime(d.createdAt)}
                       </div>
                       {d.reviewNote && (
-                        <div className="text-[11px] text-[#C2A773] mt-0.5">
+                        <div className="text-[11px] text-[#2563EB] mt-0.5">
                           Note: {d.reviewNote}
                         </div>
                       )}
@@ -1880,10 +1880,10 @@ export function User360Drawer({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           d.status === 'APPROVED'
-                            ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                            ? 'bg-[#089981]/15 text-[#089981]'
                             : d.status === 'PENDING'
-                            ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
-                            : 'bg-[#C9626A]/15 text-[#C9626A]'
+                            ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
+                            : 'bg-[#E11D48]/15 text-[#E11D48]'
                         }`}
                       >
                         {d.status}
@@ -1894,7 +1894,7 @@ export function User360Drawer({
                             type="button"
                             disabled={busy}
                             onClick={() => void decideDoc(d.id, 'APPROVED')}
-                            className="px-2.5 py-1 rounded-md bg-[#4DA37E] text-[#0C0C0E] text-[11px] font-bold"
+                            className="px-2.5 py-1 rounded-md bg-[#089981] text-white text-[11px] font-bold"
                           >
                             Approve
                           </button>
@@ -1902,7 +1902,7 @@ export function User360Drawer({
                             type="button"
                             disabled={busy}
                             onClick={() => void decideDoc(d.id, 'REJECTED')}
-                            className="px-2.5 py-1 rounded-md bg-[#C9626A] text-white text-[11px] font-bold"
+                            className="px-2.5 py-1 rounded-md bg-[#E11D48] text-white text-[11px] font-bold"
                           >
                             Reject
                           </button>

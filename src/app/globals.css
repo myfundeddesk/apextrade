@@ -2,118 +2,196 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Goltree Institutional Design System — Swiss Royal Cobalt & Alabaster
+   Light-First, MyFundedDesk-grade editorial typography (Host Grotesk + DM Sans + IBM Plex Mono)
+   ========================================================================== */
+
 :root,
 html[data-theme='light'] {
-  --bg-canvas: #f2f1ee;
-  --bg-surface: #faf9f7;
-  --bg-surface-2: #eceae4;
-  --bg-gap: #e5e3dc;
-  --bg-glass: rgba(250, 249, 247, 0.92);
-  --border-hairline: rgba(28, 25, 23, 0.09);
-  --text-primary: #181715;
-  --text-secondary: #625f58;
-  --goltree-gold: #947a49;
-  --goltree-gold-bright: #b09561;
+  --bg-canvas: #f4f7fc;
+  --bg-subtle: #ebf0fa;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eff4fb;
+  --bg-gap: #dde5f2;
+  --bg-glass: rgba(255, 255, 255, 0.9);
+  --border-hairline: #dde5f2;
+  --border-strong: #c5d2e8;
+  --text-primary: #0b1528;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Signature Non-Green Institutional Royal Cobalt Accent */
+  --goltree-accent: #2563eb;
+  --goltree-accent-hover: #1d4ed8;
+  --goltree-accent-soft: rgba(37, 99, 235, 0.1);
+  --goltree-accent-text: #1e40af;
+  --goltree-indigo: #4f46e5;
+  --goltree-gold: #2563eb;
+  --goltree-gold-bright: #3b82f6;
+
+  /* Trading directional colors */
   --goltree-emerald: #089981;
-  --goltree-rose: #f23645;
+  --goltree-rose: #e11d48;
+
+  /* Fonts matching MyFundedDesk editorial precision */
+  --font-sans: var(--font-sans-loaded), 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-display-loaded), 'Host Grotesk', 'DM Sans', -apple-system, sans-serif;
+  --font-admin: var(--font-inter-loaded), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-mono-loaded), 'IBM Plex Mono', var(--font-jbmono-loaded), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-sm: 0 1px 2px rgba(11, 21, 40, 0.05);
+  --shadow-md: 0 8px 24px rgba(11, 21, 40, 0.07);
+  --shadow-lg: 0 20px 50px rgba(11, 21, 40, 0.12);
   color-scheme: light;
 }
 
 .dark,
 html[data-theme='dark'] {
-  --bg-canvas: #0c0c0e;
-  --bg-surface: #141418;
-  --bg-surface-2: #1c1c22;
-  --bg-gap: #23232a;
-  --bg-glass: rgba(16, 16, 20, 0.92);
-  --border-hairline: rgba(255, 255, 255, 0.075);
-  --text-primary: #f1f0ec;
-  --text-secondary: #98968f;
-  --goltree-gold: #c2a773;
-  --goltree-gold-bright: #d4ba87;
-  --goltree-emerald: #089981;
-  --goltree-rose: #f23645;
+  --bg-canvas: #080d18;
+  --bg-subtle: #0c1322;
+  --bg-surface: #0f172a;
+  --bg-surface-2: #162033;
+  --bg-gap: #1e293b;
+  --bg-glass: rgba(15, 23, 42, 0.9);
+  --border-hairline: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --goltree-accent: #3b82f6;
+  --goltree-accent-hover: #60a5fa;
+  --goltree-accent-soft: rgba(59, 130, 246, 0.14);
+  --goltree-accent-text: #93c5fd;
+  --goltree-indigo: #6366f1;
+  --goltree-gold: #3b82f6;
+  --goltree-gold-bright: #60a5fa;
+
+  --goltree-emerald: #10b981;
+  --goltree-rose: #f43f5e;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 @layer base {
   html {
-    font-family: var(--font-goltree), 'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    letter-spacing: -0.008em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'cv11' 1;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
   }
 }
 
 @layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  .font-admin {
+    font-family: var(--font-admin);
+  }
+
   .pill-header {
     background-color: var(--bg-glass);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: saturate(1.5) blur(14px);
+    -webkit-backdrop-filter: saturate(1.5) blur(14px);
     border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-sm);
   }
 
-  /* Velvety Matte Brushed Champagne-Bronze Account Card (Zero Gloss) */
+  /* Crisp Institutional Royal Cobalt Primary Button (Zero AI glow) */
+  .goltree-gold-btn,
+  .goltree-primary-btn {
+    background: var(--goltree-accent);
+    color: #ffffff;
+    border: 1px solid var(--goltree-accent);
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.22);
+    transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+  }
+
+  .goltree-gold-btn:hover,
+  .goltree-primary-btn:hover {
+    background: var(--goltree-accent-hover);
+    border-color: var(--goltree-accent-hover);
+  }
+
+  /* Crisp Swiss Navy-Cobalt Account Hero Card */
   .goltree-gold-card {
-    background: linear-gradient(145deg, #8b7449 0%, #715d39 54%, #57472b 100%);
-    border: 1px solid rgba(212, 186, 135, 0.18);
-    box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.75);
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 58%, #2563eb 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 30px -14px rgba(29, 78, 216, 0.45);
+    color: #ffffff;
   }
 
-  /* Matte Anodized Gold Primary Button (No Specular Sheen) */
-  .goltree-gold-btn {
-    background: #9a8050;
-    color: #faf9f6;
-    border: 1px solid rgba(214, 190, 142, 0.22);
-    box-shadow: none;
-  }
-
-  .goltree-gold-btn:hover {
-    background: #a88d5b;
-  }
-
-  /* Matte Velvet Slate-Indigo Promo Card */
+  /* Crisp Slate-Indigo Promo Card */
   .goltree-refer-card {
-    background: linear-gradient(135deg, #322c52 0%, #24203b 58%, #181624 100%);
-    border: 1px solid rgba(165, 154, 214, 0.14);
+    background: linear-gradient(135deg, #1e293b 0%, #1e1b4b 100%);
+    border: 1px solid rgba(99, 102, 241, 0.22);
   }
 
-  /* Matte Espresso-Bronze Promo Card */
+  /* Crisp Deep Sapphire Promo Card */
   .goltree-rewards-card {
-    background: linear-gradient(135deg, #524133 0%, #342921 56%, #1b1715 100%);
-    border: 1px solid rgba(196, 166, 124, 0.14);
+    background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+    border: 1px solid rgba(59, 130, 246, 0.22);
   }
 
   .ios-group {
-    @apply bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.065] rounded-2xl;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
   }
 
   .ios-divider {
-    @apply divide-y divide-stone-200/80 dark:divide-white/[0.055];
+    @apply divide-y divide-[#DDE5F2] dark:divide-slate-800;
   }
 
-  .brand-gradient {
-    background: linear-gradient(145deg, #9f8656 0%, #836c42 100%);
-  }
-
+  .brand-gradient,
   .gold-gradient {
-    background: linear-gradient(145deg, #9f8656 0%, #836c42 100%);
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   }
 
+  /* Subtle editorial architectural grid (like MyFundedDesk hero-grid, zero glowing AI blobs) */
   .hero-mesh {
     background-image:
-      radial-gradient(at 20% 15%, rgba(158, 132, 83, 0.08) 0px, transparent 52%),
-      radial-gradient(at 80% 10%, rgba(72, 65, 108, 0.07) 0px, transparent 50%);
+      linear-gradient(to right, rgba(11, 21, 40, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 21, 40, 0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .dark .hero-mesh {
+    background-image:
+      linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+    background-size: 48px 48px;
   }
 
   .tabular-nums {
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: 'tnum' 1, 'zero' 1;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -126,28 +204,28 @@ html[data-theme='dark'] {
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: rgba(152, 150, 143, 0.25);
+  background: var(--border-strong);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(158, 132, 83, 0.5);
+  background: var(--goltree-accent);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 /* ==========================================================================
    Goltree Accessibility Suite & Google Translate Overrides
    ========================================================================== */
 
-/* Hide Google Translate floating bar & hover tooltips cleanly */
 .goog-te-banner-frame,
 .goog-te-banner-frame.skiptranslate,
 iframe.goog-te-banner-frame,
@@ -169,7 +247,6 @@ font[style] {
   box-shadow: none !important;
 }
 
-/* Responsive bottom offset for the floating Accessibility trigger button */
 .a11y-fab {
   bottom: var(--a11y-bottom-mobile, 78px);
 }
@@ -179,10 +256,7 @@ font[style] {
   }
 }
 
-/* Line height adjustments */
-html.a11y-lh-relaxed body {
-  line-height: 1.75 !important;
-}
+html.a11y-lh-relaxed body,
 html.a11y-lh-relaxed p,
 html.a11y-lh-relaxed li,
 html.a11y-lh-relaxed span,
@@ -190,9 +264,7 @@ html.a11y-lh-relaxed td {
   line-height: 1.75 !important;
 }
 
-html.a11y-lh-loose body {
-  line-height: 2.05 !important;
-}
+html.a11y-lh-loose body,
 html.a11y-lh-loose p,
 html.a11y-lh-loose li,
 html.a11y-lh-loose span,
@@ -200,7 +272,6 @@ html.a11y-lh-loose td {
   line-height: 2.05 !important;
 }
 
-/* Letter spacing adjustments */
 html.a11y-ls-wide body,
 html.a11y-ls-wide p,
 html.a11y-ls-wide a,
@@ -224,15 +295,13 @@ html.a11y-ls-wider h3 {
   word-spacing: 0.12em !important;
 }
 
-/* Dyslexia-friendly legible font & word spacing */
 html.a11y-dyslexia,
 html.a11y-dyslexia body,
 html.a11y-dyslexia * {
-  font-family: 'OpenDyslexic', 'Lexend', 'Trebuchet MS', 'Verdana', 'Comic Sans MS', sans-serif !important;
+  font-family: 'OpenDyslexic', 'Lexend', 'Trebuchet MS', 'Verdana', sans-serif !important;
   word-spacing: 0.12em !important;
 }
 
-/* High Contrast mode (WCAG AAA boosted borders, focus rings & typography) */
 html.a11y-high-contrast {
   --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
@@ -240,7 +309,7 @@ html.a11y-high-contrast {
   --border-hairline: rgba(0, 0, 0, 0.45);
   --text-primary: #000000;
   --text-secondary: #1f1f1f;
-  --goltree-gold: #7a5b1e;
+  --goltree-accent: #1d4ed8;
 }
 
 html.dark.a11y-high-contrast {
@@ -250,55 +319,27 @@ html.dark.a11y-high-contrast {
   --border-hairline: rgba(255, 255, 255, 0.38);
   --text-primary: #ffffff;
   --text-secondary: #e4e4e7;
-  --goltree-gold: #e2c278;
-}
-
-html.a11y-high-contrast body {
-  background-color: var(--bg-canvas) !important;
-  color: var(--text-primary) !important;
-}
-
-html.a11y-high-contrast a,
-html.a11y-high-contrast button,
-html.a11y-high-contrast input,
-html.a11y-high-contrast select {
-  outline-color: #e2c278 !important;
+  --goltree-accent: #60a5fa;
 }
 
 html.a11y-high-contrast *:focus-visible {
-  outline: 3px solid #e2c278 !important;
+  outline: 3px solid #2563eb !important;
   outline-offset: 2px !important;
 }
 
-/* Highlight Links */
 html.a11y-links a[href] {
   text-decoration: underline !important;
-  text-decoration-color: #c2a773 !important;
+  text-decoration-color: #2563eb !important;
   text-decoration-thickness: 2px !important;
   text-underline-offset: 3px !important;
   border-radius: 4px;
 }
 
-html.a11y-links a[href]:hover {
-  background-color: rgba(194, 167, 115, 0.18) !important;
-}
-
-/* Big High-Visibility Cursor */
 html.a11y-cursor,
 html.a11y-cursor * {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M6 4L6 33L13.5 25.5L18.5 36L23 34L18 23.5L29 23.5Z' fill='%23141418' stroke='%23E2C278' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4, auto !important;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M6 4L6 33L13.5 25.5L18.5 36L23 34L18 23.5L29 23.5Z' fill='%230B1528' stroke='%233B82F6' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4, auto !important;
 }
 
-html.a11y-cursor a,
-html.a11y-cursor button,
-html.a11y-cursor [role='button'],
-html.a11y-cursor input,
-html.a11y-cursor select,
-html.a11y-cursor label {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M6 4L6 33L13.5 25.5L18.5 36L23 34L18 23.5L29 23.5Z' fill='%23C2A773' stroke='%230C0C0E' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4, pointer !important;
-}
-
-/* Pause Animations & Transitions */
 html.a11y-no-motion *,
 html.a11y-no-motion *::before,
 html.a11y-no-motion *::after {
@@ -308,26 +349,22 @@ html.a11y-no-motion *::after {
   scroll-behavior: auto !important;
 }
 
-/* Color Filters */
 html.a11y-mono {
   filter: grayscale(100%);
 }
-
 html.a11y-invert {
   filter: invert(92%) hue-rotate(180deg);
 }
-
 html.a11y-invert img,
 html.a11y-invert video,
 html.a11y-invert picture {
   filter: invert(100%) hue-rotate(180deg);
 }
-
 html.a11y-warm {
   filter: sepia(26%) saturate(96%) contrast(1.03);
 }
 
-/* Native Android / iOS WebView app container overrides (uses native matte obsidian-gold tab bar) */
+/* Native Android / iOS WebView app container overrides */
 html.goltree-native-app .pa-mobile-nav {
   display: none !important;
 }

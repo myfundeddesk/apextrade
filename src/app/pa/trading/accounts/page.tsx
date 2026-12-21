@@ -25,6 +25,7 @@ import {
   Mail,
   Plus,
   Radio,
+  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
@@ -184,10 +185,10 @@ const EMPTY_KPIS: DashboardKpis = {
 };
 
 const SURFACE =
-  'bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.075] rounded-2xl shadow-[0_1px_2px_rgba(24,23,21,0.04),0_8px_24px_-18px_rgba(24,23,21,0.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_12px_28px_-18px_rgba(0,0,0,0.65)]';
+  'bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] rounded-2xl shadow-[0_1px_2px_rgba(11,21,40,0.05)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)]';
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/50';
 
 function TerminalLink({
   href,
@@ -215,7 +216,7 @@ function TerminalLink({
 }
 
 function computeMarketSessions(now: Date) {
-  const day = now.getUTCDay(); // 0=Sun, 6=Sat
+  const day = now.getUTCDay();
   const hour = now.getUTCHours();
   const isForexWeekend = day === 6 || (day === 5 && hour >= 22) || (day === 0 && hour < 22);
 
@@ -338,6 +339,7 @@ export default function AccountsDashboardPage() {
 
   // Actions Feedback
   const [closingPosId, setClosingPosId] = useState<string | null>(null);
+  const [resettingDemoId, setResettingDemoId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -458,7 +460,7 @@ export default function AccountsDashboardPage() {
     };
   }, []);
 
-  // Load Economic Calendar when tab selected or once on mount
+  // Load Economic Calendar when tab selected
   useEffect(() => {
     if (marketTab !== 'calendar' || calendarEvents.length > 0) return;
     setCalendarLoading(true);
@@ -681,6 +683,23 @@ export default function AccountsDashboardPage() {
     }
   };
 
+  const handleResetDemo = async (accId: string, accNumber: number) => {
+    setResettingDemoId(accId);
+    setActionError(null);
+    try {
+      await apiFetch(`/api/accounts/${accId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ topUpDemoUsd: 10000 }),
+      });
+      await loadCore();
+      setActionNotice(`Topped up Demo #${accNumber} with $10,000 virtual funds.`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to reset demo account.');
+    } finally {
+      setResettingDemoId(null);
+    }
+  };
+
   // Modal targets
   const dailyModalAcc = accounts.find((a) => a.id === dailyModalAccountId) || null;
   const dailyModalStats = dailyModalAccountId ? statMap.get(dailyModalAccountId) : null;
@@ -716,47 +735,37 @@ export default function AccountsDashboardPage() {
     liveBalanceCents > 0 ? (liveFloatingCents / liveBalanceCents) * 100 : 0;
   const marginHealthTone =
     accountSummary.aggregateMarginLevel === null
-      ? 'text-[#067663] dark:text-[#089981]'
+      ? 'text-[#067663] dark:text-[#10B981]'
       : accountSummary.aggregateMarginLevel >= 300
-      ? 'text-[#067663] dark:text-[#089981]'
+      ? 'text-[#067663] dark:text-[#10B981]'
       : accountSummary.aggregateMarginLevel >= 120
-      ? 'text-[#856D41] dark:text-[#C2A773]'
-      : 'text-[#C82836] dark:text-[#F23645]';
+      ? 'text-[#1E40AF] dark:text-[#60A5FA]'
+      : 'text-[#BE123C] dark:text-[#FB7185]';
 
   return (
     <div className="w-full max-w-[1440px] mx-auto space-y-6 overflow-x-clip">
       {/* =====================================================================
           1. PERSONALIZED EXECUTIVE HERO & LIVE GLOBAL MARKET SESSIONS STRIP
          ===================================================================== */}
-      <section className="relative rounded-2xl overflow-hidden bg-[#FAF9F7] dark:bg-[#111115] border border-stone-300/80 dark:border-[#C2A773]/20 shadow-[0_8px_32px_-16px_rgba(24,23,21,0.16)] dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.85)]">
-        {/* Subtle Champagne-Gold Ambient Glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-100"
-          style={{
-            background:
-              'radial-gradient(ellipse 55% 75% at 0% 0%, rgba(194,167,115,0.13), transparent 65%), radial-gradient(ellipse 45% 65% at 100% 100%, rgba(8,153,129,0.08), transparent 60%)',
-          }}
-        />
-
-        <div className="relative p-4 sm:p-6 space-y-4">
+      <section className={`${SURFACE} overflow-hidden`}>
+        <div className="p-4 sm:p-6 space-y-4">
           {/* Top Row: Greeting + Clock + Action Pills */}
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#9E8453]/15 text-[#856D41] dark:text-[#C2A773] border border-[#9E8453]/30">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/20">
                   <Sparkles className="w-3 h-3" />
                   <span>Goltree Trader Cockpit</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-stone-200/80 dark:bg-white/[0.06] text-stone-700 dark:text-[#C4C1B8] border border-stone-300/75 dark:border-white/[0.08] tabular-nums">
-                  <Clock className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B] font-mono tabular-nums">
+                  <Clock className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
                   <span>{utcClock} UTC</span>
-                  <span className="hidden sm:inline text-stone-400 dark:text-[#7A7872]">
+                  <span className="hidden sm:inline text-[#64748B]">
                     · {utcDateStr}
                   </span>
                 </span>
                 {kycStatus === 'APPROVED' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#089981]/14 text-[#067663] dark:text-[#089981] border border-[#089981]/25">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#089981]/12 text-[#067663] dark:text-[#10B981] border border-[#089981]/25">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Verified</span>
                   </span>
@@ -764,7 +773,7 @@ export default function AccountsDashboardPage() {
               </div>
 
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold tracking-tight text-stone-900 dark:text-[#F2F1EE]">
+                <h1 className="font-display text-xl sm:text-2xl lg:text-[26px] font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
                   {now ? getGreeting(now) : 'Welcome back'}, {firstName}
                 </h1>
                 <button
@@ -772,18 +781,18 @@ export default function AccountsDashboardPage() {
                   onClick={() => setHideBalance((h) => !h)}
                   title={hideBalance ? 'Show balances' : 'Mask balances'}
                   aria-label={hideBalance ? 'Show balances' : 'Mask balances'}
-                  className={`h-8 w-8 rounded-xl bg-stone-200/80 dark:bg-white/[0.06] border border-stone-300/75 dark:border-white/[0.09] text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F1F0EC] inline-flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`}
+                  className={`h-8 w-8 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:border-[#2563EB]/45 inline-flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`}
                 >
                   {hideBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            {/* 5 Quick Executive Action Pills */}
+            {/* Quick Executive Action Pills */}
             <div className="flex flex-wrap items-center gap-2">
               <TerminalLink
                 href={urls.terminal}
-                className={`min-h-[40px] px-4 rounded-xl goltree-gold-btn inline-flex items-center justify-center gap-1.5 text-xs font-bold shadow-[0_4px_14px_-6px_rgba(154,128,80,0.55)] transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[40px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white inline-flex items-center justify-center gap-1.5 text-xs font-semibold shadow-[0_1px_2px_rgba(37,99,235,0.25)] transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
                 <CandlestickChart className="w-3.5 h-3.5" />
                 <span>Open Terminal</span>
@@ -792,7 +801,7 @@ export default function AccountsDashboardPage() {
 
               <Link
                 href="/pa/payments/deposit"
-                className={`min-h-[40px] px-3.5 rounded-xl bg-[#089981]/14 hover:bg-[#089981]/22 text-[#067663] dark:text-[#089981] border border-[#089981]/30 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[40px] px-3.5 rounded-xl bg-[#089981]/12 hover:bg-[#089981]/20 text-[#067663] dark:text-[#10B981] border border-[#089981]/25 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
                 <ArrowDownCircle className="w-3.5 h-3.5" />
                 <span>Deposit</span>
@@ -800,7 +809,7 @@ export default function AccountsDashboardPage() {
 
               <Link
                 href="/pa/payments/withdrawal"
-                className={`min-h-[40px] px-3.5 rounded-xl bg-stone-200/80 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#23232C] text-stone-800 dark:text-[#ECEAE4] border border-stone-300/80 dark:border-white/[0.09] inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[40px] px-3.5 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 <span>Withdraw</span>
@@ -808,7 +817,7 @@ export default function AccountsDashboardPage() {
 
               <Link
                 href="/pa/payments/transfer"
-                className={`min-h-[40px] px-3.5 rounded-xl bg-stone-200/80 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#23232C] text-stone-800 dark:text-[#ECEAE4] border border-stone-300/80 dark:border-white/[0.09] inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[40px] px-3.5 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
                 <span>Transfer</span>
@@ -816,47 +825,39 @@ export default function AccountsDashboardPage() {
 
               <Link
                 href="/pa/new-account"
-                className={`min-h-[40px] px-3.5 rounded-xl bg-transparent hover:bg-[#9A8050]/10 text-stone-800 dark:text-[#ECEAE4] border border-[#C2A773]/45 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#0F172A] hover:bg-[#2563EB]/[0.06] text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/40 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
-                <Plus className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                <span>New Account</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Open New Account</span>
               </Link>
-
-              <TerminalLink
-                href={downloadUrl}
-                className={`min-h-[40px] px-3.5 rounded-xl bg-stone-200/70 dark:bg-[#141418] hover:bg-[#9A8050]/12 text-stone-800 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-[#C2A773]/30 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
-              >
-                <Smartphone className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                <span>Get Goltree App</span>
-              </TerminalLink>
             </div>
           </div>
 
           {/* Global Market Sessions Strip */}
-          <div className="pt-3.5 border-t border-stone-200/85 dark:border-white/[0.07] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="pt-3.5 border-t border-[#DDE5F2] dark:border-[#1E293B] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
               {sessionInfo.sessions.map((s) => (
                 <div
                   key={s.id}
                   className={`rounded-xl px-3 py-2 border flex items-center justify-between gap-2 min-w-0 transition-colors ${
                     s.open
-                      ? 'bg-[#089981]/[0.08] border-[#089981]/28 dark:bg-[#089981]/[0.09]'
-                      : 'bg-stone-100/75 dark:bg-[#17171D] border-stone-200/80 dark:border-white/[0.06]'
+                      ? 'bg-[#089981]/[0.07] border-[#089981]/25 dark:bg-[#10B981]/[0.09]'
+                      : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-stone-900 dark:text-[#F2F1EE] truncate">
+                    <div className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9] truncate">
                       {s.name}
                     </div>
-                    <div className="text-[10px] text-stone-500 dark:text-[#8E8C86] tabular-nums truncate">
+                    <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] font-mono tabular-nums truncate">
                       {s.hours} UTC
                     </div>
                   </div>
                   <span
                     className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wide shrink-0 ${
                       s.open
-                        ? 'bg-[#089981]/18 text-[#067663] dark:text-[#089981]'
-                        : 'bg-stone-200/90 dark:bg-white/[0.06] text-stone-500 dark:text-[#7E7C76]'
+                        ? 'bg-[#089981]/15 text-[#067663] dark:text-[#10B981]'
+                        : 'bg-white dark:bg-[#0F172A] text-[#64748B] border border-[#DDE5F2] dark:border-[#1E293B]'
                     }`}
                   >
                     {s.open && (
@@ -875,53 +876,45 @@ export default function AccountsDashboardPage() {
             <div
               className={`rounded-xl px-3.5 py-2 border flex items-center gap-2 shrink-0 ${
                 sessionInfo.isPeak
-                  ? 'bg-[#9E8453]/14 border-[#C2A773]/40 text-[#856D41] dark:text-[#E2C892]'
-                  : 'bg-stone-100/80 dark:bg-[#17171D] border-stone-200/80 dark:border-white/[0.07] text-stone-700 dark:text-[#C4C1B8]'
+                  ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border-[#2563EB]/30 text-[#1E40AF] dark:text-[#60A5FA]'
+                  : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#475569] dark:text-[#CBD5E1]'
               }`}
             >
-              <Globe className="w-3.5 h-3.5 shrink-0 text-[#9A8050] dark:text-[#C2A773]" />
+              <Globe className="w-3.5 h-3.5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
               <span className="text-[11px] font-bold leading-tight">{sessionInfo.overlapLabel}</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Profile Completion Strip (MyFundedDesk Parity) */}
+      {/* Profile Completion Strip */}
       {showProfileStrip && (
         <section
           aria-label="Finish your profile"
-          className="relative rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-[#C2A773]/40 shadow-[0_1px_2px_rgba(24,23,21,0.04),0_8px_24px_-18px_rgba(154,128,80,0.28)] overflow-hidden"
+          className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#2563EB]/35 shadow-[0_1px_2px_rgba(11,21,40,0.05)] overflow-hidden"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 50% 100% at 0% 50%, rgba(194,167,115,0.12), transparent 68%)',
-            }}
-          />
-          <div className="relative p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="p-4 sm:px-5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3 min-w-0 flex-1">
-              <span className="h-10 w-10 rounded-xl bg-[#9A8050]/15 border border-[#C2A773]/35 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center shrink-0 mt-0.5">
+              <span className="h-10 w-10 rounded-xl bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border border-[#2563EB]/25 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
                 <AlertCircle className="w-5 h-5" />
               </span>
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-extrabold tracking-tight text-stone-900 dark:text-[#F2F1EE]">
+                  <h2 className="font-display text-sm font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
                     Finish your profile
                   </h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums bg-[#9A8050]/15 text-[#856D41] dark:text-[#C2A773] border border-[#C2A773]/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums bg-[#2563EB]/10 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/20">
                     {profileCompletedCount}/2 complete
                   </span>
                   {totpEnabled && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#089981]/14 text-[#067663] dark:text-[#089981] border border-[#089981]/25">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#089981]/12 text-[#067663] dark:text-[#10B981] border border-[#089981]/25">
                       <ShieldCheck className="w-3 h-3" />
                       <span>2FA active</span>
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-stone-600 dark:text-[#B5B2AA] leading-relaxed">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                   Verify your email and complete identity verification (KYC) to unlock full real-account funding and faster withdrawals.
                 </p>
 
@@ -930,22 +923,22 @@ export default function AccountsDashboardPage() {
                     href="/pa/settings/security"
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${FOCUS_RING} ${
                       emailVerified
-                        ? 'bg-[#089981]/12 border-[#089981]/25 text-[#067663] dark:text-[#089981]'
-                        : 'bg-stone-100/80 dark:bg-[#1C1C22] border-stone-300/75 dark:border-white/[0.08] text-stone-800 dark:text-[#ECEAE4] hover:border-[#C2A773]/60'
+                        ? 'bg-[#089981]/10 border-[#089981]/25 text-[#067663] dark:text-[#10B981]'
+                        : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#0B1528] dark:text-[#F1F5F9] hover:border-[#2563EB]/55'
                     }`}
                   >
-                    {emailVerified ? <Check className="w-3 h-3" /> : <Mail className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />}
+                    {emailVerified ? <Check className="w-3 h-3" /> : <Mail className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />}
                     <span>{emailVerified ? 'Email verified' : 'Verify email'}</span>
                   </Link>
                   <Link
                     href="/pa/settings/verification"
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${FOCUS_RING} ${
                       kycApproved
-                        ? 'bg-[#089981]/12 border-[#089981]/25 text-[#067663] dark:text-[#089981]'
-                        : 'bg-stone-100/80 dark:bg-[#1C1C22] border-stone-300/75 dark:border-white/[0.08] text-stone-800 dark:text-[#ECEAE4] hover:border-[#C2A773]/60'
+                        ? 'bg-[#089981]/10 border-[#089981]/25 text-[#067663] dark:text-[#10B981]'
+                        : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#0B1528] dark:text-[#F1F5F9] hover:border-[#2563EB]/55'
                     }`}
                   >
-                    {kycApproved ? <Check className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />}
+                    {kycApproved ? <Check className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />}
                     <span>
                       {kycApproved
                         ? 'KYC approved'
@@ -957,13 +950,13 @@ export default function AccountsDashboardPage() {
                     </span>
                   </Link>
                   <div className="hidden sm:flex items-center gap-2 ml-1">
-                    <div className="w-24 h-1.5 rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
+                    <div className="w-24 h-1.5 rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#9A8050] dark:bg-[#C2A773] transition-all duration-300"
+                        className="h-full rounded-full bg-[#2563EB] dark:bg-[#3B82F6] transition-all duration-300"
                         style={{ width: `${Math.max(12, profileProgressPct)}%` }}
                       />
                     </div>
-                    <span className="text-[10.5px] font-semibold tabular-nums text-stone-500 dark:text-[#98968F]">
+                    <span className="text-[10.5px] font-mono font-semibold tabular-nums text-[#64748B] dark:text-[#94A3B8]">
                       {profileProgressPct}%
                     </span>
                   </div>
@@ -974,7 +967,7 @@ export default function AccountsDashboardPage() {
             <div className="flex items-center gap-2 shrink-0 self-start lg:self-center">
               <Link
                 href={!kycApproved ? '/pa/settings/verification' : '/pa/settings/security'}
-                className={`min-h-[38px] px-4 rounded-xl goltree-gold-btn inline-flex items-center gap-1.5 text-xs font-bold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                className={`min-h-[38px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white inline-flex items-center gap-1.5 text-xs font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
               >
                 <span>{!kycApproved ? 'Verify Identity' : 'Security & Email'}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -984,7 +977,7 @@ export default function AccountsDashboardPage() {
                 onClick={dismissProfileStrip}
                 aria-label="Dismiss profile completion notice"
                 title="Dismiss for this session"
-                className={`h-9 w-9 rounded-xl bg-stone-200/75 dark:bg-white/[0.06] border border-stone-300/70 dark:border-white/[0.08] text-stone-500 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F2F1EE] inline-flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`}
+                className={`h-9 w-9 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-[#64748B] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] inline-flex items-center justify-center transition-colors cursor-pointer ${FOCUS_RING}`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -995,7 +988,7 @@ export default function AccountsDashboardPage() {
 
       {/* Inline Feedback Banners */}
       {actionError && (
-        <div className="rounded-xl border border-[#F23645]/35 bg-[#F23645]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#C82836] dark:text-[#F23645]">
+        <div className="rounded-xl border border-[#E11D48]/30 bg-[#E11D48]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#BE123C] dark:text-[#FB7185]">
           <span>{actionError}</span>
           <button
             type="button"
@@ -1008,7 +1001,7 @@ export default function AccountsDashboardPage() {
         </div>
       )}
       {actionNotice && (
-        <div className="rounded-xl border border-[#089981]/35 bg-[#089981]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#067663] dark:text-[#089981]">
+        <div className="rounded-xl border border-[#089981]/30 bg-[#089981]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium text-[#067663] dark:text-[#10B981]">
           <span>{actionNotice}</span>
           <button
             type="button"
@@ -1025,191 +1018,175 @@ export default function AccountsDashboardPage() {
           2. 4-CARD LIVE KPI COMMAND STRIP
          ===================================================================== */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* KPI 1: Total Balance */}
+        {/* KPI 1: Total Equity & Balance */}
         <div className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between min-w-0`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
-              Total Balance
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Total Equity
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9E8453]/15 text-[#856D41] dark:text-[#C2A773] border border-[#9E8453]/25 tabular-nums">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/20 tabular-nums">
               {accountSummary.activeCount} Active
             </span>
           </div>
 
-          <div className="mt-2.5 text-2xl sm:text-[26px] font-extrabold tracking-tight tabular-nums text-stone-900 dark:text-[#F2F1EE] truncate">
+          <div className="mt-2.5 text-2xl sm:text-[26px] font-bold font-mono tracking-tight tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate">
             {loading && accounts.length === 0
               ? '—'
-              : formatUsdCents(liveBalanceCents, { hide: hideBalance })}
+              : formatUsdCents(liveEquityCents, { hide: hideBalance })}
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/[0.06] space-y-1.5 text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-stone-500 dark:text-[#98968F]">Real / Demo Split</span>
-              <span className="font-semibold tabular-nums text-stone-800 dark:text-[#D5D2CA] truncate">
-                {formatUsdCents(accountSummary.realBalanceCents, { hide: hideBalance })} /{' '}
-                {formatUsdCents(accountSummary.demoBalanceCents, { hide: hideBalance })}
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Total Balance</span>
+              <span className="font-semibold font-mono tabular-nums text-[#0B1528] dark:text-[#CBD5E1] truncate">
+                {formatUsdCents(liveBalanceCents, { hide: hideBalance })}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-stone-500 dark:text-[#98968F]">
-                <Wallet className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
-                <span>Funding Wallet</span>
-              </span>
-              <span className="font-bold tabular-nums text-[#856D41] dark:text-[#C2A773]">
-                {formatUsdCents(walletCents, { hide: hideBalance })}
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Real / Demo</span>
+              <span className="font-semibold font-mono tabular-nums text-[#475569] dark:text-[#94A3B8] truncate">
+                {formatUsdCents(accountSummary.realBalanceCents, { hide: hideBalance })} /{' '}
+                {formatUsdCents(accountSummary.demoBalanceCents, { hide: hideBalance })}
               </span>
             </div>
           </div>
         </div>
 
-        {/* KPI 2: Live Equity & Floating P&L */}
+        {/* KPI 2: Funding Wallet */}
         <div className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between min-w-0`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
-              Live Equity &amp; Floating
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Funding Wallet
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#067663] dark:text-[#089981]">
+            <Link
+              href="/pa/payments/funding-wallet"
+              className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#1E40AF] dark:text-[#60A5FA] hover:underline"
+            >
+              <Wallet className="w-3 h-3" />
+              <span>Manage</span>
+            </Link>
+          </div>
+
+          <div className="mt-2.5 text-2xl sm:text-[26px] font-bold font-mono tracking-tight tabular-nums text-[#2563EB] dark:text-[#60A5FA] truncate">
+            {formatUsdCents(walletCents, { hide: hideBalance })}
+          </div>
+
+          <div className="mt-3 pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Today P&amp;L</span>
               <span
-                className={`h-1.5 w-1.5 rounded-full ${sseLive ? 'bg-[#089981] animate-pulse' : 'bg-[#C2A773]'}`}
+                className={`font-bold font-mono tabular-nums ${
+                  kpis.todayPnlCents >= 0
+                    ? 'text-[#067663] dark:text-[#10B981]'
+                    : 'text-[#BE123C] dark:text-[#FB7185]'
+                }`}
+              >
+                {formatUsdCents(kpis.todayPnlCents, { hide: hideBalance, sign: true })}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Realized Total</span>
+              <span
+                className={`font-bold font-mono tabular-nums ${
+                  kpis.totalRealizedCents >= 0
+                    ? 'text-[#067663] dark:text-[#10B981]'
+                    : 'text-[#BE123C] dark:text-[#FB7185]'
+                }`}
+              >
+                {formatUsdCents(kpis.totalRealizedCents, { hide: hideBalance, sign: true })}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 3: Floating P&L & Win Rate */}
+        <div className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between min-w-0`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Floating P&amp;L
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#067663] dark:text-[#10B981]">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${sseLive ? 'bg-[#089981] animate-pulse' : 'bg-[#2563EB]'}`}
               />
               <span>{sseLive ? 'Live' : 'Sync'}</span>
             </span>
           </div>
 
           <div className="mt-2.5 flex items-baseline justify-between gap-2 min-w-0">
-            <div className="text-2xl sm:text-[26px] font-extrabold tracking-tight tabular-nums text-stone-900 dark:text-[#F2F1EE] truncate">
-              {loading && accounts.length === 0
-                ? '—'
-                : formatUsdCents(liveEquityCents, { hide: hideBalance })}
-            </div>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${
+            <div
+              className={`text-2xl sm:text-[26px] font-bold font-mono tracking-tight tabular-nums truncate ${
                 liveFloatingCents >= 0
-                  ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
-                  : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
+                  ? 'text-[#067663] dark:text-[#10B981]'
+                  : 'text-[#BE123C] dark:text-[#FB7185]'
               }`}
             >
               {formatUsdCents(liveFloatingCents, { hide: hideBalance, sign: true })}
-            </span>
-          </div>
-
-          <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/[0.06]">
-            <div className="flex items-center justify-between text-[11px] mb-1.5">
-              <span className="text-stone-500 dark:text-[#98968F]">Equity / Balance Ratio</span>
-              <span className="font-bold tabular-nums text-stone-800 dark:text-[#ECEAE4]">
-                {equityBalanceRatio.toFixed(1)}%{' '}
-                <span
-                  className={
-                    floatingPctOfBal >= 0
-                      ? 'text-[#067663] dark:text-[#089981]'
-                      : 'text-[#C82836] dark:text-[#F23645]'
-                  }
-                >
-                  ({floatingPctOfBal >= 0 ? '+' : ''}
-                  {floatingPctOfBal.toFixed(2)}%)
-                </span>
-              </span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${
-                  liveFloatingCents >= 0 ? 'bg-[#089981]' : 'bg-[#F23645]'
-                }`}
-                style={{ width: `${Math.min(100, Math.max(8, (equityBalanceRatio / 120) * 100))}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* KPI 3: Realized P&L & Win Rate */}
-        <div className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between min-w-0`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
-              Realized P&amp;L &amp; Win Rate
-            </span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                kpis.todayPnlCents >= 0
-                  ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
-                  : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
-              }`}
-            >
-              Today {formatUsdCents(kpis.todayPnlCents, { hide: hideBalance, sign: true })}
+            <span className="text-[11px] font-mono font-semibold tabular-nums text-[#64748B] dark:text-[#94A3B8] shrink-0">
+              {floatingPctOfBal >= 0 ? '+' : ''}
+              {floatingPctOfBal.toFixed(2)}%
             </span>
           </div>
 
-          <div
-            className={`mt-2.5 text-2xl sm:text-[26px] font-extrabold tracking-tight tabular-nums truncate ${
-              kpis.totalRealizedCents >= 0
-                ? 'text-[#067663] dark:text-[#089981]'
-                : 'text-[#C82836] dark:text-[#F23645]'
-            }`}
-          >
-            {formatUsdCents(kpis.totalRealizedCents, { hide: hideBalance, sign: true })}
-          </div>
-
-          <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/[0.06] space-y-1.5">
+          <div className="mt-3 pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-stone-500 dark:text-[#98968F] tabular-nums">
-                Win Rate <strong className="text-stone-900 dark:text-[#F2F1EE]">{kpis.winRate.toFixed(1)}%</strong>
+              <span className="text-[#64748B] dark:text-[#94A3B8] font-mono tabular-nums">
+                Win Rate <strong className="text-[#0B1528] dark:text-[#F1F5F9]">{kpis.winRate.toFixed(1)}%</strong>
               </span>
-              <span className="text-stone-500 dark:text-[#98968F] tabular-nums">
-                PF <strong className="text-[#856D41] dark:text-[#C2A773]">{kpis.profitFactor.toFixed(2)}</strong> · Exp{' '}
-                <strong className="text-stone-900 dark:text-[#F2F1EE]">
-                  {formatUsdCents(kpis.expectancyCents, { hide: hideBalance, sign: true })}
-                </strong>
+              <span className="text-[#64748B] dark:text-[#94A3B8] font-mono tabular-nums">
+                PF <strong className="text-[#1E40AF] dark:text-[#60A5FA]">{kpis.profitFactor.toFixed(2)}</strong> · Eq{' '}
+                <strong className="text-[#0B1528] dark:text-[#F1F5F9]">{equityBalanceRatio.toFixed(0)}%</strong>
               </span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden flex">
+            <div className="h-1.5 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden flex">
               <div
                 className="h-full bg-[#089981]"
                 style={{ width: `${kpis.totalTrades > 0 ? kpis.winRate : 50}%` }}
               />
               <div
-                className="h-full bg-[#F23645]"
+                className="h-full bg-[#E11D48]"
                 style={{ width: `${kpis.totalTrades > 0 ? Math.max(0, 100 - kpis.winRate) : 50}%` }}
               />
             </div>
           </div>
         </div>
 
-        {/* KPI 4: Margin & Risk Health */}
+        {/* KPI 4: Open Positions & Margin Health */}
         <div className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between min-w-0`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
-              Margin &amp; Risk Health
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+              Open Positions
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200/80 dark:bg-white/[0.07] text-stone-700 dark:text-[#D5D2CA] tabular-nums">
-              {livePositions.length} Open
+            <span className={`text-[10.5px] font-mono font-bold tabular-nums ${marginHealthTone}`}>
+              ML {accountSummary.aggregateMarginLevel !== null ? `${accountSummary.aggregateMarginLevel.toFixed(0)}%` : '∞ Safe'}
             </span>
           </div>
 
           <div className="mt-2.5 flex items-baseline justify-between gap-2">
-            <div className={`text-2xl sm:text-[26px] font-extrabold tracking-tight tabular-nums ${marginHealthTone}`}>
-              {accountSummary.aggregateMarginLevel !== null
-                ? `${accountSummary.aggregateMarginLevel.toFixed(1)}%`
-                : '∞ Safe'}
+            <div className="text-2xl sm:text-[26px] font-bold font-mono tracking-tight tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
+              {livePositions.length}
             </div>
-            <span className="text-[10.5px] font-semibold text-stone-500 dark:text-[#98968F] tabular-nums">
-              Max DD {kpis.maxDrawdownPct.toFixed(2)}%
+            <span className="text-[11px] font-mono font-semibold text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+              {kpis.totalOpenVolumeLots.toFixed(2)} lots · DD {kpis.maxDrawdownPct.toFixed(1)}%
             </span>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-stone-200/80 dark:border-white/[0.06] space-y-1.5 text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5 text-[11px]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-stone-500 dark:text-[#98968F]">Used / Free Margin</span>
-              <span className="font-semibold tabular-nums text-stone-900 dark:text-[#F2F1EE] truncate">
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Used / Free Margin</span>
+              <span className="font-semibold font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate">
                 {formatUsdCents(accountSummary.totalUsedMarginCents, { hide: hideBalance })} /{' '}
                 {formatUsdCents(accountSummary.totalFreeMarginCents, { hide: hideBalance })}
               </span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   kpis.maxDrawdownPct >= 15
-                    ? 'bg-[#F23645]'
+                    ? 'bg-[#E11D48]'
                     : kpis.maxDrawdownPct >= 7
-                    ? 'bg-[#C2A773]'
+                    ? 'bg-[#2563EB]'
                     : 'bg-[#089981]'
                 }`}
                 style={{ width: `${Math.min(100, Math.max(4, kpis.maxDrawdownPct * 3))}%` }}
@@ -1220,27 +1197,562 @@ export default function AccountsDashboardPage() {
       </section>
 
       {/* =====================================================================
-          3. ANALYTICS COMMAND GRID (Equity Curve, Calendar Heatmap, Donut & Scorecard)
+          3. TRADING ACCOUNTS COCKPIT (Promoted Front-and-Center)
+         ===================================================================== */}
+      <section className="space-y-4 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
+              Trading Accounts
+            </h2>
+
+            {/* Segmented Mode Switcher: All | Real Accounts | Demo Accounts | Archived */}
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] overflow-x-auto max-w-full">
+              {(
+                [
+                  { id: 'ALL', label: 'All', count: accountSummary.activeCount },
+                  { id: 'REAL', label: 'Real Accounts', count: accountSummary.realCount },
+                  { id: 'DEMO', label: 'Demo Accounts', count: accountSummary.demoCount },
+                  { id: 'ARCHIVED', label: 'Archived', count: accountSummary.archivedCount },
+                ] as const
+              ).map((tab) => {
+                const active = accountTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAccountTab(tab.id)}
+                    className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${FOCUS_RING} ${
+                      active
+                        ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white shadow-sm'
+                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full leading-none ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-white dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Search, View Toggle & Open New Account */}
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 lg:w-56 min-w-[160px]">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={accountSearch}
+                onChange={(e) => setAccountSearch(e.target.value)}
+                placeholder="Search #number or tier…"
+                className={`w-full h-9 pl-8 pr-3 rounded-xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] text-xs text-[#0B1528] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] ${FOCUS_RING}`}
+              />
+            </div>
+
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] shrink-0">
+              <button
+                type="button"
+                onClick={() => setAccountView('cards')}
+                aria-label="Cards view"
+                title="Cards view"
+                className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-all cursor-pointer ${FOCUS_RING} ${
+                  accountView === 'cards'
+                    ? 'bg-white dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9] shadow-sm'
+                    : 'text-[#64748B] dark:text-[#94A3B8]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Cards</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccountView('table')}
+                aria-label="Compact table view"
+                title="Compact table view"
+                className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-all cursor-pointer ${FOCUS_RING} ${
+                  accountView === 'table'
+                    ? 'bg-white dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9] shadow-sm'
+                    : 'text-[#64748B] dark:text-[#94A3B8]'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Table</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {loading && accounts.length === 0 ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="h-56 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] animate-pulse" />
+            <div className="h-56 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] animate-pulse" />
+          </div>
+        ) : filteredAccounts.length === 0 ? (
+          <div className={`${SURFACE} p-8 text-center`}>
+            <p className="text-sm font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
+              No trading accounts match this filter.
+            </p>
+            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 mb-4">
+              {accountTab === 'ARCHIVED'
+                ? 'Archived accounts appear here once moved out of active status.'
+                : 'Open a new Standard, Raw Spread, Pro, or Zero account in seconds.'}
+            </p>
+            {accountTab !== 'ARCHIVED' && (
+              <Link href="/pa/new-account">
+                <Button size="sm" variant="primary">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Open New Account</span>
+                </Button>
+              </Link>
+            )}
+          </div>
+        ) : accountView === 'cards' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {filteredAccounts.map((acc) => {
+              const stat = statMap.get(acc.id);
+              const balCents = acc.metrics?.balanceCents ?? stat?.balanceCents ?? 0;
+              const eqCents = acc.metrics?.equityCents ?? stat?.equityCents ?? 0;
+              const freeMarginCents = acc.metrics?.freeMarginCents ?? stat?.freeMarginCents ?? balCents;
+              const fltCents = acc.metrics?.floatingCents ?? stat?.floatingPnlCents ?? 0;
+              const usedMarginCents = acc.metrics?.usedMarginCents ?? stat?.marginCents ?? 0;
+              const marginLvl = acc.metrics?.marginLevel ?? stat?.marginLevel ?? null;
+              const openPosCount = acc.metrics?.positions?.length ?? stat?.openCount ?? 0;
+              const todayPnl = stat?.todayPnlCents ?? fltCents;
+              const tierLabel = acc.type.replace(/_/g, ' ');
+              const serverLabel = acc.mode === 'REAL' ? 'Goltree-Real1' : 'Goltree-Demo1';
+              const marginUtilPct =
+                eqCents > 0 ? Math.min(100, Math.max(0, (usedMarginCents / eqCents) * 100)) : 0;
+              const fltRatioPct =
+                balCents > 0 ? Math.min(100, Math.abs(fltCents / balCents) * 100 * 4) : 0;
+
+              return (
+                <div
+                  key={acc.id}
+                  className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-[#2563EB]/45 dark:hover:border-[#3B82F6]/50 transition-colors min-w-0`}
+                >
+                  {/* Card Top Identity Row */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyAccount(acc.id, acc.number)}
+                          title="Copy account login ID"
+                          className={`inline-flex items-center gap-1.5 font-mono text-sm sm:text-base font-bold text-[#0B1528] dark:text-[#F1F5F9] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors cursor-pointer rounded ${FOCUS_RING}`}
+                        >
+                          <span>#{acc.number}</span>
+                          {copiedId === acc.id ? (
+                            <Check className="w-3.5 h-3.5 text-[#089981]" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5 opacity-55" />
+                          )}
+                        </button>
+
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
+                            acc.mode === 'REAL'
+                              ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/25'
+                              : 'bg-[#4F46E5]/10 dark:bg-[#6366F1]/15 text-[#3730A3] dark:text-[#A5B4FC] border border-[#4F46E5]/25'
+                          }`}
+                        >
+                          {acc.mode}
+                        </span>
+
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B]">
+                          {tierLabel}
+                        </span>
+
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold font-mono tabular-nums bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]">
+                          1:{acc.leverage}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                        {acc.nickname && (
+                          <span className="font-semibold text-[#0B1528] dark:text-[#CBD5E1] truncate max-w-[180px]">
+                            {acc.nickname}
+                          </span>
+                        )}
+                        {acc.nickname && <span>·</span>}
+                        <span className="font-mono text-[10.5px]">{serverLabel}</span>
+                        <span>·</span>
+                        <span className="font-mono text-[10.5px] tabular-nums">
+                          {openPosCount} {openPosCount === 1 ? 'open position' : 'open positions'}
+                        </span>
+                        {acc.status === 'ARCHIVED' && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185] text-[10px] font-bold">
+                            ARCHIVED
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Settings Gear */}
+                    <button
+                      type="button"
+                      onClick={() => setSettingsAccountId(acc.id)}
+                      aria-label={`Settings for account #${acc.number}`}
+                      title="Account specs & settings"
+                      className={`h-8 w-8 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] border border-[#DDE5F2] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer ${FOCUS_RING}`}
+                    >
+                      <Settings className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* 4-Column Figures Grid: Balance, Equity, Free Margin, Today P&L */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033]/75 border border-[#DDE5F2] dark:border-[#1E293B] p-3">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                        Balance
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate mt-0.5">
+                        {formatUsdCents(balCents, { hide: hideBalance })}
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                        Equity
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-[#1E40AF] dark:text-[#60A5FA] truncate mt-0.5">
+                        {formatUsdCents(eqCents, { hide: hideBalance })}
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                        Free Margin
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate mt-0.5">
+                        {formatUsdCents(freeMarginCents, { hide: hideBalance })}
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                        Today P&amp;L
+                      </div>
+                      <div
+                        className={`text-xs sm:text-sm font-bold font-mono tabular-nums truncate mt-0.5 ${
+                          todayPnl > 0
+                            ? 'text-[#067663] dark:text-[#10B981]'
+                            : todayPnl < 0
+                            ? 'text-[#BE123C] dark:text-[#FB7185]'
+                            : 'text-[#475569] dark:text-[#CBD5E1]'
+                        }`}
+                      >
+                        {formatUsdCents(todayPnl, { hide: hideBalance, sign: true })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dual Telemetry Bars: Margin Utilization + Floating P&L */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10.5px]">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">
+                          Margin Level / Util
+                        </span>
+                        <span className="font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#CBD5E1]">
+                          {marginLvl !== null ? `${marginLvl.toFixed(0)}%` : '∞'} · {marginUtilPct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            marginUtilPct >= 70
+                              ? 'bg-[#E11D48]'
+                              : marginUtilPct >= 35
+                              ? 'bg-[#2563EB]'
+                              : 'bg-[#089981]'
+                          }`}
+                          style={{ width: `${Math.max(marginUtilPct > 0 ? 4 : 0, marginUtilPct)}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">
+                          Floating P&amp;L
+                        </span>
+                        <span
+                          className={`font-mono font-bold tabular-nums ${
+                            fltCents > 0
+                              ? 'text-[#067663] dark:text-[#10B981]'
+                              : fltCents < 0
+                              ? 'text-[#BE123C] dark:text-[#FB7185]'
+                              : 'text-[#64748B] dark:text-[#94A3B8]'
+                          }`}
+                        >
+                          {formatUsdCents(fltCents, { hide: hideBalance, sign: true })}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            fltCents >= 0 ? 'bg-[#089981]' : 'bg-[#E11D48]'
+                          }`}
+                          style={{ width: `${fltCents !== 0 ? Math.max(6, fltRatioPct) : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Crisp One-Click Account Actions */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B]">
+                    <TerminalLink
+                      href={urls.terminalWith({ accountId: acc.id })}
+                      className={`min-h-[34px] px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white inline-flex items-center gap-1.5 text-[11px] font-semibold transition-all active:scale-[0.985] ${FOCUS_RING}`}
+                    >
+                      <CandlestickChart className="w-3.5 h-3.5" />
+                      <span>Trade</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </TerminalLink>
+
+                    {acc.mode === 'REAL' ? (
+                      <>
+                        <Link
+                          href="/pa/payments/deposit"
+                          className={`min-h-[34px] px-2.5 rounded-xl bg-[#089981]/10 hover:bg-[#089981]/18 text-[#067663] dark:text-[#10B981] border border-[#089981]/25 inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
+                        >
+                          <ArrowDownCircle className="w-3.5 h-3.5" />
+                          <span>Deposit</span>
+                        </Link>
+                        <Link
+                          href="/pa/payments/withdrawal"
+                          className={`min-h-[34px] px-2.5 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
+                        >
+                          <span>Withdraw</span>
+                        </Link>
+                        <Link
+                          href="/pa/payments/transfer"
+                          className={`min-h-[34px] px-2.5 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
+                        >
+                          <ArrowLeftRight className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
+                          <span>Transfer</span>
+                        </Link>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={resettingDemoId === acc.id}
+                        onClick={() => void handleResetDemo(acc.id, acc.number)}
+                        className={`min-h-[34px] px-2.5 rounded-xl bg-[#4F46E5]/10 hover:bg-[#4F46E5]/18 text-[#3730A3] dark:text-[#A5B4FC] border border-[#4F46E5]/25 inline-flex items-center gap-1 text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{resettingDemoId === acc.id ? 'Adding…' : 'Reset Demo (+$10k)'}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setDailyModalAccountId(acc.id)}
+                      className={`min-h-[34px] px-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2B42] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
+                    >
+                      <CalendarDays className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                      <span>Daily</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setTimelineModalAccountId(acc.id)}
+                      className={`min-h-[34px] px-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2B42] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
+                    >
+                      <History className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#818CF8]" />
+                      <span>Timeline</span>
+                    </button>
+
+                    <a
+                      href={`/api/pa/dashboard-analytics?exportCsv=${encodeURIComponent(acc.id)}`}
+                      download
+                      className={`min-h-[34px] px-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] hover:bg-[#EEF3FA] dark:hover:bg-[#1E2B42] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>CSV</span>
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          /* Compact Table View */
+          <div className={`${SURFACE} overflow-hidden`}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs min-w-[780px]">
+                <thead>
+                  <tr className="bg-[#F8FAFD] dark:bg-[#162033]/70 border-b border-[#DDE5F2] dark:border-[#1E293B] text-[#64748B] dark:text-[#94A3B8] text-left">
+                    <th className="px-4 py-3 font-semibold">Account</th>
+                    <th className="px-4 py-3 font-semibold">Tier / Lev</th>
+                    <th className="px-4 py-3 font-semibold">Balance</th>
+                    <th className="px-4 py-3 font-semibold">Equity</th>
+                    <th className="px-4 py-3 font-semibold">Free Margin</th>
+                    <th className="px-4 py-3 font-semibold">Open</th>
+                    <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
+                  {filteredAccounts.map((acc) => {
+                    const stat = statMap.get(acc.id);
+                    const balCents = acc.metrics?.balanceCents ?? 0;
+                    const eqCents = acc.metrics?.equityCents ?? 0;
+                    const freeMarginCents = acc.metrics?.freeMarginCents ?? balCents;
+                    const openPosCount = acc.metrics?.positions?.length ?? stat?.openCount ?? 0;
+                    return (
+                      <tr
+                        key={acc.id}
+                        className="hover:bg-[#F4F7FC]/75 dark:hover:bg-[#162033]/50 transition-colors"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyAccount(acc.id, acc.number)}
+                              className="font-mono font-bold text-[#0B1528] dark:text-[#F1F5F9] hover:text-[#2563EB] inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>#{acc.number}</span>
+                              {copiedId === acc.id ? (
+                                <Check className="w-3 h-3 text-[#089981]" />
+                              ) : (
+                                <Copy className="w-3 h-3 opacity-50" />
+                              )}
+                            </button>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                                acc.mode === 'REAL'
+                                  ? 'bg-[#2563EB]/10 text-[#1E40AF] dark:text-[#60A5FA]'
+                                  : 'bg-[#4F46E5]/10 text-[#3730A3] dark:text-[#A5B4FC]'
+                              }`}
+                            >
+                              {acc.mode}
+                            </span>
+                          </div>
+                          {acc.nickname && (
+                            <div className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+                              {acc.nickname}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
+                            {acc.type.replace(/_/g, ' ')}
+                          </div>
+                          <div className="text-[10.5px] font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                            1:{acc.leverage}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
+                          {formatUsdCents(balCents, { hide: hideBalance })}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-bold tabular-nums text-[#1E40AF] dark:text-[#60A5FA]">
+                          {formatUsdCents(eqCents, { hide: hideBalance })}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-semibold tabular-nums text-[#475569] dark:text-[#CBD5E1]">
+                          {formatUsdCents(freeMarginCents, { hide: hideBalance })}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-semibold tabular-nums text-[#475569] dark:text-[#CBD5E1]">
+                          {openPosCount}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <TerminalLink
+                              href={urls.terminalWith({ accountId: acc.id })}
+                              className="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                            >
+                              <span>Trade</span>
+                              <ArrowUpRight className="w-3 h-3" />
+                            </TerminalLink>
+                            {acc.mode === 'REAL' ? (
+                              <Link
+                                href="/pa/payments/deposit"
+                                title="Deposit"
+                                className="h-7 w-7 rounded-lg bg-[#089981]/12 text-[#067663] dark:text-[#10B981] inline-flex items-center justify-center hover:bg-[#089981]/22"
+                              >
+                                <ArrowDownCircle className="w-3.5 h-3.5" />
+                              </Link>
+                            ) : (
+                              <button
+                                type="button"
+                                title="Reset Demo (+$10k)"
+                                disabled={resettingDemoId === acc.id}
+                                onClick={() => void handleResetDemo(acc.id, acc.number)}
+                                className="h-7 w-7 rounded-lg bg-[#4F46E5]/10 text-[#3730A3] dark:text-[#A5B4FC] inline-flex items-center justify-center hover:bg-[#4F46E5]/20 cursor-pointer"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              title="Daily Results"
+                              onClick={() => setDailyModalAccountId(acc.id)}
+                              className="h-7 w-7 rounded-lg bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] inline-flex items-center justify-center hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] cursor-pointer"
+                            >
+                              <CalendarDays className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Timeline"
+                              onClick={() => setTimelineModalAccountId(acc.id)}
+                              className="h-7 w-7 rounded-lg bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] inline-flex items-center justify-center hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] cursor-pointer"
+                            >
+                              <History className="w-3.5 h-3.5" />
+                            </button>
+                            <a
+                              href={`/api/pa/dashboard-analytics?exportCsv=${encodeURIComponent(acc.id)}`}
+                              download
+                              title="Export CSV"
+                              className="h-7 w-7 rounded-lg bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] inline-flex items-center justify-center hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42]"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </a>
+                            <button
+                              type="button"
+                              title="Account Settings"
+                              onClick={() => setSettingsAccountId(acc.id)}
+                              className="h-7 w-7 rounded-lg bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] inline-flex items-center justify-center hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] cursor-pointer"
+                            >
+                              <Settings className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* =====================================================================
+          4. ANALYTICS COMMAND GRID (Equity Curve, Calendar Heatmap, Donut & Scorecard)
          ===================================================================== */}
       <section className="space-y-3.5 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
               Portfolio Analytics
             </h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#9E8453]/14 text-[#856D41] dark:text-[#C2A773] border border-[#9E8453]/25">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/20">
               Institutional Telemetry
             </span>
           </div>
 
           {/* Account Scope Filter Dropdown */}
           <div className="flex items-center gap-2 shrink-0">
-            <Filter className="w-3.5 h-3.5 text-stone-500 dark:text-[#98968F] shrink-0" />
+            <Filter className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
             <select
               value={scopeAccountId}
               onChange={(e) => setScopeAccountId(e.target.value)}
               aria-label="Filter analytics by account"
-              className={`h-9 px-3 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.1] text-xs font-semibold text-stone-800 dark:text-[#ECEAE4] max-w-full ${FOCUS_RING}`}
+              className={`h-9 px-3 rounded-xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9] max-w-full ${FOCUS_RING}`}
             >
               <option value="ALL">All Accounts ({accounts.length})</option>
               {accounts.map((acc) => (
@@ -1264,515 +1776,19 @@ export default function AccountsDashboardPage() {
       </section>
 
       {/* =====================================================================
-          4. HYPER-DETAILED MULTI-ACCOUNT GRID
-         ===================================================================== */}
-      <section className="space-y-4 min-w-0">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 dark:text-[#F1F0EC] mr-1">
-              Trading Accounts
-            </h2>
-
-            {/* Mode Tabs: All | Real | Demo | Archived */}
-            <div className="inline-flex items-center p-1 rounded-xl bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/75 dark:border-white/[0.08] overflow-x-auto max-w-full">
-              {(
-                [
-                  { id: 'ALL', label: 'All', count: accountSummary.activeCount },
-                  { id: 'REAL', label: 'Real', count: accountSummary.realCount },
-                  { id: 'DEMO', label: 'Demo', count: accountSummary.demoCount },
-                  { id: 'ARCHIVED', label: 'Archived', count: accountSummary.archivedCount },
-                ] as const
-              ).map((tab) => {
-                const active = accountTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setAccountTab(tab.id)}
-                    className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${FOCUS_RING} ${
-                      active
-                        ? 'goltree-gold-btn shadow-sm'
-                        : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span
-                      className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded-full leading-none ${
-                        active
-                          ? 'bg-black/20 text-[#FAF9F6]'
-                          : 'bg-stone-300/80 dark:bg-white/[0.08] text-stone-600 dark:text-[#B5B2AA]'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Search & View Toggle */}
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-60 min-w-0">
-              <Search className="w-3.5 h-3.5 text-stone-400 dark:text-[#7D7B75] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={accountSearch}
-                onChange={(e) => setAccountSearch(e.target.value)}
-                placeholder="Search #number or nickname…"
-                className={`w-full h-9 pl-8 pr-3 rounded-xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-white/[0.09] text-xs text-stone-900 dark:text-[#F1F0EC] placeholder:text-stone-400 dark:placeholder:text-[#6E6C66] ${FOCUS_RING}`}
-              />
-            </div>
-
-            <div className="inline-flex items-center p-0.5 rounded-xl bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/75 dark:border-white/[0.08] shrink-0">
-              <button
-                type="button"
-                onClick={() => setAccountView('cards')}
-                aria-label="Cards view"
-                title="Cards view"
-                className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-all cursor-pointer ${FOCUS_RING} ${
-                  accountView === 'cards'
-                    ? 'bg-[#FAF9F7] dark:bg-[#262630] text-stone-900 dark:text-[#F1F0EC] shadow-sm'
-                    : 'text-stone-500 dark:text-[#98968F]'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Cards</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setAccountView('table')}
-                aria-label="Compact table view"
-                title="Compact table view"
-                className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-all cursor-pointer ${FOCUS_RING} ${
-                  accountView === 'table'
-                    ? 'bg-[#FAF9F7] dark:bg-[#262630] text-stone-900 dark:text-[#F1F0EC] shadow-sm'
-                    : 'text-stone-500 dark:text-[#98968F]'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Table</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {loading && accounts.length === 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="h-56 rounded-2xl bg-stone-200/70 dark:bg-[#141418] animate-pulse" />
-            <div className="h-56 rounded-2xl bg-stone-200/70 dark:bg-[#141418] animate-pulse" />
-          </div>
-        ) : filteredAccounts.length === 0 ? (
-          <div className={`${SURFACE} p-8 text-center`}>
-            <p className="text-sm font-semibold text-stone-700 dark:text-[#D5D2CA]">
-              No trading accounts match this filter.
-            </p>
-            <p className="text-xs text-stone-500 dark:text-[#98968F] mt-1 mb-4">
-              {accountTab === 'ARCHIVED'
-                ? 'Archived accounts appear here once moved out of active status.'
-                : 'Open a new Raw Spread, Pro, Zero, or Standard account in seconds.'}
-            </p>
-            {accountTab !== 'ARCHIVED' && (
-              <Link href="/pa/new-account">
-                <Button size="sm" variant="primary">
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Open New Account</span>
-                </Button>
-              </Link>
-            )}
-          </div>
-        ) : accountView === 'cards' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {filteredAccounts.map((acc) => {
-              const stat = statMap.get(acc.id);
-              const balCents = acc.metrics?.balanceCents ?? stat?.balanceCents ?? 0;
-              const eqCents = acc.metrics?.equityCents ?? stat?.equityCents ?? 0;
-              const fltCents = acc.metrics?.floatingCents ?? stat?.floatingPnlCents ?? 0;
-              const usedMarginCents = acc.metrics?.usedMarginCents ?? stat?.marginCents ?? 0;
-              const marginLvl = acc.metrics?.marginLevel ?? stat?.marginLevel ?? null;
-              const todayPnl = stat?.todayPnlCents ?? fltCents;
-              const tierLabel = acc.type.replace(/_/g, ' ');
-              const serverLabel = acc.mode === 'REAL' ? 'Goltree-Real1' : 'Goltree-Demo1';
-              const marginUtilPct =
-                eqCents > 0 ? Math.min(100, Math.max(0, (usedMarginCents / eqCents) * 100)) : 0;
-              const fltRatioPct =
-                balCents > 0 ? Math.min(100, Math.abs(fltCents / balCents) * 100 * 4) : 0;
-
-              return (
-                <div
-                  key={acc.id}
-                  className={`${SURFACE} p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-[#C2A773]/45 transition-colors min-w-0`}
-                >
-                  {/* Card Top Identity Row */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyAccount(acc.id, acc.number)}
-                          title="Copy account login ID"
-                          className={`inline-flex items-center gap-1.5 font-mono text-sm sm:text-base font-extrabold text-stone-900 dark:text-[#F2F1EE] hover:text-[#9A8050] dark:hover:text-[#C2A773] transition-colors cursor-pointer rounded ${FOCUS_RING}`}
-                        >
-                          <span>#{acc.number}</span>
-                          {copiedId === acc.id ? (
-                            <Check className="w-3.5 h-3.5 text-[#089981]" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5 opacity-60" />
-                          )}
-                        </button>
-
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
-                            acc.mode === 'REAL'
-                              ? 'bg-[#9E8453]/18 text-[#856D41] dark:text-[#E2C892] border border-[#9E8453]/35'
-                              : 'bg-[#6A8AB8]/16 text-[#425E85] dark:text-[#8AA6CF] border border-[#6A8AB8]/30'
-                          }`}
-                        >
-                          {acc.mode}
-                        </span>
-
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-stone-200/80 dark:bg-white/[0.07] text-stone-700 dark:text-[#D5D2CA] border border-stone-300/70 dark:border-white/[0.08]">
-                          {tierLabel}
-                        </span>
-
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums bg-stone-200/65 dark:bg-white/[0.05] text-stone-600 dark:text-[#B5B2AA]">
-                          1:{acc.leverage}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-stone-500 dark:text-[#98968F]">
-                        {acc.nickname && (
-                          <span className="font-semibold text-stone-700 dark:text-[#D5D2CA] truncate max-w-[180px]">
-                            {acc.nickname}
-                          </span>
-                        )}
-                        {acc.nickname && <span>·</span>}
-                        <span className="font-mono text-[10.5px]">{serverLabel}</span>
-                        {acc.status === 'ARCHIVED' && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645] text-[10px] font-bold">
-                            ARCHIVED
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Settings Gear */}
-                    <button
-                      type="button"
-                      onClick={() => setSettingsAccountId(acc.id)}
-                      aria-label={`Settings for account #${acc.number}`}
-                      title="Account specs & settings"
-                      className={`h-8 w-8 rounded-xl bg-stone-200/75 dark:bg-[#1B1B22] hover:bg-stone-300/80 dark:hover:bg-[#25252F] border border-stone-300/75 dark:border-white/[0.09] text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F1F0EC] inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer ${FOCUS_RING}`}
-                    >
-                      <Settings className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* 4-Column Figures Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl bg-stone-100/80 dark:bg-[#18181F] border border-stone-200/85 dark:border-white/[0.06] p-3">
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C86]">
-                        Balance
-                      </div>
-                      <div className="text-xs sm:text-sm font-extrabold tabular-nums text-stone-900 dark:text-[#F1F0EC] truncate mt-0.5">
-                        {formatUsdCents(balCents, { hide: hideBalance })}
-                      </div>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C86]">
-                        Live Equity
-                      </div>
-                      <div className="text-xs sm:text-sm font-extrabold tabular-nums text-[#856D41] dark:text-[#C2A773] truncate mt-0.5">
-                        {formatUsdCents(eqCents, { hide: hideBalance })}
-                      </div>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C86]">
-                        Today P&amp;L
-                      </div>
-                      <div
-                        className={`text-xs sm:text-sm font-extrabold tabular-nums truncate mt-0.5 ${
-                          todayPnl > 0
-                            ? 'text-[#067663] dark:text-[#089981]'
-                            : todayPnl < 0
-                            ? 'text-[#C82836] dark:text-[#F23645]'
-                            : 'text-stone-700 dark:text-[#C4C1B8]'
-                        }`}
-                      >
-                        {formatUsdCents(todayPnl, { hide: hideBalance, sign: true })}
-                      </div>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C86]">
-                        Margin Level
-                      </div>
-                      <div className="text-xs sm:text-sm font-extrabold tabular-nums text-stone-900 dark:text-[#F1F0EC] truncate mt-0.5">
-                        {marginLvl !== null ? `${marginLvl.toFixed(1)}%` : '—'}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Dual Telemetry Bars: Margin Utilization + Floating P&L */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10.5px]">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-stone-500 dark:text-[#98968F] font-medium">
-                          Margin Utilization
-                        </span>
-                        <span className="font-bold tabular-nums text-stone-700 dark:text-[#D5D2CA]">
-                          {marginUtilPct.toFixed(1)}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            marginUtilPct >= 70
-                              ? 'bg-[#F23645]'
-                              : marginUtilPct >= 35
-                              ? 'bg-[#C2A773]'
-                              : 'bg-[#089981]'
-                          }`}
-                          style={{ width: `${Math.max(marginUtilPct > 0 ? 4 : 0, marginUtilPct)}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-stone-500 dark:text-[#98968F] font-medium">
-                          Floating P&amp;L
-                        </span>
-                        <span
-                          className={`font-bold tabular-nums ${
-                            fltCents > 0
-                              ? 'text-[#067663] dark:text-[#089981]'
-                              : fltCents < 0
-                              ? 'text-[#C82836] dark:text-[#F23645]'
-                              : 'text-stone-500 dark:text-[#98968F]'
-                          }`}
-                        >
-                          {formatUsdCents(fltCents, { hide: hideBalance, sign: true })}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            fltCents >= 0 ? 'bg-[#089981]' : 'bg-[#F23645]'
-                          }`}
-                          style={{ width: `${fltCents !== 0 ? Math.max(6, fltRatioPct) : 0}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 5 One-Click Actions */}
-                  <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-stone-200/80 dark:border-white/[0.06]">
-                    <TerminalLink
-                      href={urls.terminalWith({ accountId: acc.id })}
-                      className={`min-h-[34px] px-3 rounded-xl goltree-gold-btn inline-flex items-center gap-1.5 text-[11px] font-bold transition-all active:scale-[0.985] ${FOCUS_RING}`}
-                    >
-                      <CandlestickChart className="w-3.5 h-3.5" />
-                      <span>Trade</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </TerminalLink>
-
-                    <Link
-                      href="/pa/payments/deposit"
-                      className={`min-h-[34px] px-2.5 rounded-xl bg-[#089981]/14 hover:bg-[#089981]/22 text-[#067663] dark:text-[#089981] border border-[#089981]/25 inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
-                    >
-                      <ArrowDownCircle className="w-3.5 h-3.5" />
-                      <span>Deposit</span>
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => setDailyModalAccountId(acc.id)}
-                      className={`min-h-[34px] px-2.5 rounded-xl bg-stone-200/75 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#24242E] text-stone-700 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-white/[0.08] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
-                    >
-                      <CalendarDays className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
-                      <span>Daily Results</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTimelineModalAccountId(acc.id)}
-                      className={`min-h-[34px] px-2.5 rounded-xl bg-stone-200/75 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#24242E] text-stone-700 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-white/[0.08] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
-                    >
-                      <History className="w-3.5 h-3.5 text-[#6A8AB8]" />
-                      <span>Timeline</span>
-                    </button>
-
-                    <a
-                      href={`/api/pa/dashboard-analytics?exportCsv=${encodeURIComponent(acc.id)}`}
-                      download
-                      className={`min-h-[34px] px-2.5 rounded-xl bg-stone-200/75 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#24242E] text-stone-700 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-white/[0.08] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors ${FOCUS_RING}`}
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>CSV</span>
-                    </a>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          /* Compact Table View */
-          <div className={`${SURFACE} overflow-hidden`}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs min-w-[760px]">
-                <thead>
-                  <tr className="border-b border-stone-200/85 dark:border-white/[0.07] text-stone-500 dark:text-[#98968F] text-left">
-                    <th className="px-4 py-3 font-semibold">Account</th>
-                    <th className="px-4 py-3 font-semibold">Tier / Lev</th>
-                    <th className="px-4 py-3 font-semibold">Balance</th>
-                    <th className="px-4 py-3 font-semibold">Live Equity</th>
-                    <th className="px-4 py-3 font-semibold">Today P&amp;L</th>
-                    <th className="px-4 py-3 font-semibold">Margin Lvl</th>
-                    <th className="px-4 py-3 text-right font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
-                  {filteredAccounts.map((acc) => {
-                    const stat = statMap.get(acc.id);
-                    const balCents = acc.metrics?.balanceCents ?? 0;
-                    const eqCents = acc.metrics?.equityCents ?? 0;
-                    const todayPnl = stat?.todayPnlCents ?? acc.metrics?.floatingCents ?? 0;
-                    const marginLvl = acc.metrics?.marginLevel ?? null;
-                    return (
-                      <tr
-                        key={acc.id}
-                        className="hover:bg-stone-100/70 dark:hover:bg-white/[0.025] transition-colors"
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyAccount(acc.id, acc.number)}
-                              className="font-mono font-bold text-stone-900 dark:text-[#F1F0EC] hover:text-[#C2A773] inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <span>#{acc.number}</span>
-                              {copiedId === acc.id ? (
-                                <Check className="w-3 h-3 text-[#089981]" />
-                              ) : (
-                                <Copy className="w-3 h-3 opacity-50" />
-                              )}
-                            </button>
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
-                                acc.mode === 'REAL'
-                                  ? 'bg-[#9E8453]/18 text-[#856D41] dark:text-[#C2A773]'
-                                  : 'bg-[#6A8AB8]/16 text-[#425E85] dark:text-[#8AA6CF]'
-                              }`}
-                            >
-                              {acc.mode}
-                            </span>
-                          </div>
-                          {acc.nickname && (
-                            <div className="text-[10.5px] text-stone-500 dark:text-[#98968F]">
-                              {acc.nickname}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-stone-800 dark:text-[#ECEAE4]">
-                            {acc.type.replace(/_/g, ' ')}
-                          </div>
-                          <div className="text-[10.5px] text-stone-500 dark:text-[#98968F] tabular-nums">
-                            1:{acc.leverage}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC]">
-                          {formatUsdCents(balCents, { hide: hideBalance })}
-                        </td>
-                        <td className="px-4 py-3 font-bold tabular-nums text-[#856D41] dark:text-[#C2A773]">
-                          {formatUsdCents(eqCents, { hide: hideBalance })}
-                        </td>
-                        <td
-                          className={`px-4 py-3 font-bold tabular-nums ${
-                            todayPnl >= 0
-                              ? 'text-[#067663] dark:text-[#089981]'
-                              : 'text-[#C82836] dark:text-[#F23645]'
-                          }`}
-                        >
-                          {formatUsdCents(todayPnl, { hide: hideBalance, sign: true })}
-                        </td>
-                        <td className="px-4 py-3 font-semibold tabular-nums text-stone-700 dark:text-[#D5D2CA]">
-                          {marginLvl !== null ? `${marginLvl.toFixed(1)}%` : '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <TerminalLink
-                              href={urls.terminalWith({ accountId: acc.id })}
-                              className="px-2.5 py-1 rounded-lg goltree-gold-btn text-[11px] font-bold inline-flex items-center gap-1"
-                            >
-                              <span>Trade</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </TerminalLink>
-                            <Link
-                              href="/pa/payments/deposit"
-                              title="Deposit"
-                              className="h-7 w-7 rounded-lg bg-[#089981]/14 text-[#067663] dark:text-[#089981] inline-flex items-center justify-center hover:bg-[#089981]/25"
-                            >
-                              <ArrowDownCircle className="w-3.5 h-3.5" />
-                            </Link>
-                            <button
-                              type="button"
-                              title="Daily Results"
-                              onClick={() => setDailyModalAccountId(acc.id)}
-                              className="h-7 w-7 rounded-lg bg-stone-200/80 dark:bg-[#1B1B22] text-stone-700 dark:text-[#ECEAE4] inline-flex items-center justify-center hover:bg-stone-300/80 dark:hover:bg-[#25252F] cursor-pointer"
-                            >
-                              <CalendarDays className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Timeline"
-                              onClick={() => setTimelineModalAccountId(acc.id)}
-                              className="h-7 w-7 rounded-lg bg-stone-200/80 dark:bg-[#1B1B22] text-stone-700 dark:text-[#ECEAE4] inline-flex items-center justify-center hover:bg-stone-300/80 dark:hover:bg-[#25252F] cursor-pointer"
-                            >
-                              <History className="w-3.5 h-3.5" />
-                            </button>
-                            <a
-                              href={`/api/pa/dashboard-analytics?exportCsv=${encodeURIComponent(acc.id)}`}
-                              download
-                              title="Export CSV"
-                              className="h-7 w-7 rounded-lg bg-stone-200/80 dark:bg-[#1B1B22] text-stone-700 dark:text-[#ECEAE4] inline-flex items-center justify-center hover:bg-stone-300/80 dark:hover:bg-[#25252F]"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </a>
-                            <button
-                              type="button"
-                              title="Account Settings"
-                              onClick={() => setSettingsAccountId(acc.id)}
-                              className="h-7 w-7 rounded-lg bg-stone-200/80 dark:bg-[#1B1B22] text-stone-700 dark:text-[#ECEAE4] inline-flex items-center justify-center hover:bg-stone-300/80 dark:hover:bg-[#25252F] cursor-pointer"
-                            >
-                              <Settings className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* =====================================================================
           5. LIVE OPEN POSITIONS BLOTTER (Directly Actionable!)
          ===================================================================== */}
       <section className="space-y-3.5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
               Live Open Positions Blotter
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-200/80 dark:bg-white/[0.07] text-stone-700 dark:text-[#D5D2CA] tabular-nums">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B] tabular-nums">
               {livePositions.length} {livePositions.length === 1 ? 'Position' : 'Positions'}
             </span>
             {livePositions.length > 0 && (
-              <span className="text-xs text-stone-500 dark:text-[#98968F] tabular-nums">
+              <span className="text-xs font-mono text-[#64748B] dark:text-[#94A3B8] tabular-nums">
                 {kpis.totalOpenVolumeLots.toFixed(2)} lots exposed
               </span>
             )}
@@ -1780,15 +1796,15 @@ export default function AccountsDashboardPage() {
 
           <div className="flex items-center gap-3 text-xs">
             <span
-              className={`font-extrabold tabular-nums ${
+              className={`font-mono font-bold tabular-nums ${
                 liveFloatingCents >= 0
-                  ? 'text-[#067663] dark:text-[#089981]'
-                  : 'text-[#C82836] dark:text-[#F23645]'
+                  ? 'text-[#067663] dark:text-[#10B981]'
+                  : 'text-[#BE123C] dark:text-[#FB7185]'
               }`}
             >
               Net Floating: {formatUsdCents(liveFloatingCents, { hide: hideBalance, sign: true })}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-[#98968F]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#089981] animate-pulse" />
               <span>Real-time</span>
             </span>
@@ -1798,16 +1814,16 @@ export default function AccountsDashboardPage() {
         <div className={`${SURFACE} overflow-hidden`}>
           {livePositions.length === 0 ? (
             <div className="py-12 px-4 text-center">
-              <Activity className="w-7 h-7 text-stone-400 dark:text-[#6E6C66] mx-auto mb-2" />
-              <p className="text-xs font-semibold text-stone-600 dark:text-[#B5B2AA]">
+              <Activity className="w-7 h-7 text-[#94A3B8] mx-auto mb-2" />
+              <p className="text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9]">
                 No open positions in the active scope.
               </p>
-              <p className="text-[11px] text-stone-500 dark:text-[#8E8C86] mt-1 mb-4">
+              <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1 mb-4">
                 Launch the Goltree Web Terminal to execute instant market or limit orders.
               </p>
               <TerminalLink
                 href={urls.terminalWith({ accountId: preferredAccountId })}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl goltree-gold-btn text-xs font-bold ${FOCUS_RING}`}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors ${FOCUS_RING}`}
               >
                 <CandlestickChart className="w-3.5 h-3.5" />
                 <span>Launch Web Terminal</span>
@@ -1820,7 +1836,7 @@ export default function AccountsDashboardPage() {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs min-w-[820px]">
                   <thead>
-                    <tr className="border-b border-stone-200/85 dark:border-white/[0.07] text-stone-500 dark:text-[#98968F] text-left">
+                    <tr className="bg-[#F8FAFD] dark:bg-[#162033]/70 border-b border-[#DDE5F2] dark:border-[#1E293B] text-[#64748B] dark:text-[#94A3B8] text-left">
                       <th className="px-4 py-3 font-semibold">Instrument</th>
                       <th className="px-4 py-3 font-semibold">Side / Lots</th>
                       <th className="px-4 py-3 font-semibold">Entry → Live</th>
@@ -1829,23 +1845,23 @@ export default function AccountsDashboardPage() {
                       <th className="px-4 py-3 text-right font-semibold">Direct Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
+                  <tbody className="divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
                     {livePositions.map((pos) => {
                       const pnl = pos.profitCents ?? 0;
                       const digits = pos.digits ?? 5;
                       return (
                         <tr
                           key={pos.id}
-                          className="hover:bg-stone-100/70 dark:hover:bg-white/[0.025] transition-colors"
+                          className="hover:bg-[#F4F7FC]/75 dark:hover:bg-[#162033]/50 transition-colors"
                         >
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2.5">
                               <InstrumentIcon symbol={pos.symbol} category={pos.category} size="md" />
                               <div className="min-w-0">
-                                <div className="font-extrabold text-stone-900 dark:text-[#F1F0EC]">
+                                <div className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                                   {pos.symbol}
                                 </div>
-                                <div className="text-[10.5px] text-stone-500 dark:text-[#98968F] font-mono">
+                                <div className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8] font-mono">
                                   #{pos.accountNumber} · {pos.accountMode}
                                 </div>
                               </div>
@@ -1856,23 +1872,23 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                                   pos.side === 'BUY'
-                                    ? 'bg-[#089981]/15 text-[#067663] dark:text-[#089981]'
-                                    : 'bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645]'
+                                    ? 'bg-[#089981]/12 text-[#067663] dark:text-[#10B981]'
+                                    : 'bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185]'
                                 }`}
                               >
                                 {pos.side}
                               </span>
-                              <span className="font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC]">
+                              <span className="font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#F1F5F9]">
                                 {pos.volume.toFixed(2)}
                               </span>
                             </div>
                           </td>
                           <td className="px-4 py-3 font-mono tabular-nums">
-                            <span className="text-stone-500 dark:text-[#98968F]">
+                            <span className="text-[#64748B] dark:text-[#94A3B8]">
                               {formatPrice(pos.openPrice, digits)}
                             </span>
-                            <span className="mx-1.5 text-stone-400">→</span>
-                            <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+                            <span className="mx-1.5 text-[#94A3B8]">→</span>
+                            <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                               {formatPrice(pos.currentPrice, digits)}
                             </span>
                           </td>
@@ -1881,8 +1897,8 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-1.5 py-0.5 rounded border ${
                                   pos.stopLoss
-                                    ? 'bg-[#F23645]/10 text-[#C82836] dark:text-[#F23645] border-[#F23645]/25'
-                                    : 'bg-stone-200/60 dark:bg-white/[0.04] text-stone-400 dark:text-[#6E6C66] border-transparent'
+                                    ? 'bg-[#E11D48]/10 text-[#BE123C] dark:text-[#FB7185] border-[#E11D48]/25'
+                                    : 'bg-[#F4F7FC] dark:bg-[#162033] text-[#94A3B8] border-transparent'
                                 }`}
                               >
                                 SL {pos.stopLoss ? formatPrice(pos.stopLoss, digits) : '—'}
@@ -1890,8 +1906,8 @@ export default function AccountsDashboardPage() {
                               <span
                                 className={`px-1.5 py-0.5 rounded border ${
                                   pos.takeProfit
-                                    ? 'bg-[#089981]/10 text-[#067663] dark:text-[#089981] border-[#089981]/25'
-                                    : 'bg-stone-200/60 dark:bg-white/[0.04] text-stone-400 dark:text-[#6E6C66] border-transparent'
+                                    ? 'bg-[#089981]/10 text-[#067663] dark:text-[#10B981] border-[#089981]/25'
+                                    : 'bg-[#F4F7FC] dark:bg-[#162033] text-[#94A3B8] border-transparent'
                                 }`}
                               >
                                 TP {pos.takeProfit ? formatPrice(pos.takeProfit, digits) : '—'}
@@ -1899,10 +1915,10 @@ export default function AccountsDashboardPage() {
                             </div>
                           </td>
                           <td
-                            className={`px-4 py-3 font-extrabold tabular-nums ${
+                            className={`px-4 py-3 font-mono font-bold tabular-nums ${
                               pnl >= 0
-                                ? 'text-[#067663] dark:text-[#089981]'
-                                : 'text-[#C82836] dark:text-[#F23645]'
+                                ? 'text-[#067663] dark:text-[#10B981]'
+                                : 'text-[#BE123C] dark:text-[#FB7185]'
                             }`}
                           >
                             {formatUsdCents(pnl, { hide: hideBalance, sign: true })}
@@ -1912,15 +1928,15 @@ export default function AccountsDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => setModifyPos(pos)}
-                                className={`px-2.5 py-1.5 rounded-lg bg-stone-200/80 dark:bg-[#1B1B22] hover:bg-stone-300/80 dark:hover:bg-[#252530] text-stone-800 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-white/[0.09] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${FOCUS_RING}`}
+                                className={`px-2.5 py-1.5 rounded-lg bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${FOCUS_RING}`}
                               >
-                                <Sliders className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
+                                <Sliders className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
                                 <span>SL/TP</span>
                               </button>
 
                               <TerminalLink
                                 href={urls.terminalWith({ accountId: pos.accountId, symbol: pos.symbol })}
-                                className={`px-2.5 py-1.5 rounded-lg bg-[#9E8453]/14 hover:bg-[#9E8453]/24 text-[#856D41] dark:text-[#C2A773] border border-[#9E8453]/30 font-semibold inline-flex items-center gap-1 transition-colors ${FOCUS_RING}`}
+                                className={`px-2.5 py-1.5 rounded-lg bg-[#2563EB]/10 hover:bg-[#2563EB]/18 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/25 font-semibold inline-flex items-center gap-1 transition-colors ${FOCUS_RING}`}
                               >
                                 <span>Chart</span>
                                 <ArrowUpRight className="w-3 h-3" />
@@ -1930,7 +1946,7 @@ export default function AccountsDashboardPage() {
                                 type="button"
                                 disabled={closingPosId === pos.id}
                                 onClick={() => void handleClosePosition(pos.id, pos.symbol)}
-                                className={`px-2.5 py-1.5 rounded-lg bg-[#F23645]/14 hover:bg-[#F23645]/24 text-[#C82836] dark:text-[#F23645] border border-[#F23645]/25 font-bold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
+                                className={`px-2.5 py-1.5 rounded-lg bg-[#E11D48]/10 hover:bg-[#E11D48]/20 text-[#BE123C] dark:text-[#FB7185] border border-[#E11D48]/25 font-bold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                               >
                                 {closingPosId === pos.id ? 'Closing…' : 'Close'}
                               </button>
@@ -1943,8 +1959,8 @@ export default function AccountsDashboardPage() {
                 </table>
               </div>
 
-              {/* Mobile Stacked Blotter Cards (320px/360px Zero Overflow) */}
-              <div className="md:hidden divide-y divide-stone-200/80 dark:divide-white/[0.06]">
+              {/* Mobile Stacked Blotter Cards */}
+              <div className="md:hidden divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
                 {livePositions.map((pos) => {
                   const pnl = pos.profitCents ?? 0;
                   const digits = pos.digits ?? 5;
@@ -1955,22 +1971,22 @@ export default function AccountsDashboardPage() {
                           <InstrumentIcon symbol={pos.symbol} category={pos.category} size="md" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-extrabold text-stone-900 dark:text-[#F1F0EC]">
+                              <span className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                                 {pos.symbol}
                               </span>
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
                                   pos.side === 'BUY'
-                                    ? 'bg-[#089981]/15 text-[#067663] dark:text-[#089981]'
-                                    : 'bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645]'
+                                    ? 'bg-[#089981]/12 text-[#067663] dark:text-[#10B981]'
+                                    : 'bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185]'
                                 }`}
                               >
                                 {pos.side} {pos.volume.toFixed(2)}
                               </span>
                             </div>
-                            <div className="text-[10px] text-stone-500 dark:text-[#98968F] font-mono">
+                            <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] font-mono">
                               #{pos.accountNumber} · {formatPrice(pos.openPrice, digits)} →{' '}
-                              <span className="text-stone-900 dark:text-[#F1F0EC] font-bold">
+                              <span className="text-[#0B1528] dark:text-[#F1F5F9] font-bold">
                                 {formatPrice(pos.currentPrice, digits)}
                               </span>
                             </div>
@@ -1978,10 +1994,10 @@ export default function AccountsDashboardPage() {
                         </div>
 
                         <div
-                          className={`text-sm font-extrabold tabular-nums shrink-0 ${
+                          className={`text-sm font-mono font-bold tabular-nums shrink-0 ${
                             pnl >= 0
-                              ? 'text-[#067663] dark:text-[#089981]'
-                              : 'text-[#C82836] dark:text-[#F23645]'
+                              ? 'text-[#067663] dark:text-[#10B981]'
+                              : 'text-[#BE123C] dark:text-[#FB7185]'
                           }`}
                         >
                           {formatUsdCents(pnl, { hide: hideBalance, sign: true })}
@@ -1989,10 +2005,10 @@ export default function AccountsDashboardPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono tabular-nums">
-                        <span className="px-1.5 py-0.5 rounded bg-stone-200/70 dark:bg-white/[0.06] text-stone-600 dark:text-[#B5B2AA]">
+                        <span className="px-1.5 py-0.5 rounded bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1]">
                           SL: {pos.stopLoss ? formatPrice(pos.stopLoss, digits) : '—'}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-stone-200/70 dark:bg-white/[0.06] text-stone-600 dark:text-[#B5B2AA]">
+                        <span className="px-1.5 py-0.5 rounded bg-[#F4F7FC] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1]">
                           TP: {pos.takeProfit ? formatPrice(pos.takeProfit, digits) : '—'}
                         </span>
                       </div>
@@ -2001,14 +2017,14 @@ export default function AccountsDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setModifyPos(pos)}
-                          className={`min-h-[34px] rounded-lg bg-stone-200/80 dark:bg-[#1B1B22] text-stone-800 dark:text-[#ECEAE4] border border-stone-300/75 dark:border-white/[0.09] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${FOCUS_RING}`}
+                          className={`min-h-[34px] rounded-lg bg-[#EEF3FA] dark:bg-[#162033] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${FOCUS_RING}`}
                         >
-                          <Sliders className="w-3 h-3 text-[#C2A773]" />
+                          <Sliders className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
                           <span>SL/TP</span>
                         </button>
                         <TerminalLink
                           href={urls.terminalWith({ accountId: pos.accountId, symbol: pos.symbol })}
-                          className={`min-h-[34px] rounded-lg bg-[#9E8453]/14 text-[#856D41] dark:text-[#C2A773] border border-[#9E8453]/30 text-[11px] font-semibold inline-flex items-center justify-center gap-1 ${FOCUS_RING}`}
+                          className={`min-h-[34px] rounded-lg bg-[#2563EB]/10 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/25 text-[11px] font-semibold inline-flex items-center justify-center gap-1 ${FOCUS_RING}`}
                         >
                           <span>Chart</span>
                           <ArrowUpRight className="w-3 h-3" />
@@ -2017,7 +2033,7 @@ export default function AccountsDashboardPage() {
                           type="button"
                           disabled={closingPosId === pos.id}
                           onClick={() => void handleClosePosition(pos.id, pos.symbol)}
-                          className={`min-h-[34px] rounded-lg bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645] border border-[#F23645]/28 text-[11px] font-bold disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
+                          className={`min-h-[34px] rounded-lg bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185] border border-[#E11D48]/25 text-[11px] font-bold disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                         >
                           {closingPosId === pos.id ? '...' : 'Close'}
                         </button>
@@ -2037,17 +2053,17 @@ export default function AccountsDashboardPage() {
       <section className="space-y-3.5 min-w-0">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
               Live Markets Pulse
             </h2>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#089981]/14 text-[#067663] dark:text-[#089981] border border-[#089981]/25">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#089981]/12 text-[#067663] dark:text-[#10B981] border border-[#089981]/25">
               <span className="h-1.5 w-1.5 rounded-full bg-[#089981] animate-pulse" />
               <span>{quotes.length} Instruments</span>
             </span>
           </div>
 
           {/* 4 Market Tabs */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/75 dark:border-white/[0.08] overflow-x-auto max-w-full">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] overflow-x-auto max-w-full">
             {(
               [
                 { id: 'watchlist', label: 'Watchlist' },
@@ -2064,8 +2080,8 @@ export default function AccountsDashboardPage() {
                   onClick={() => setMarketTab(t.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${FOCUS_RING} ${
                     active
-                      ? 'goltree-gold-btn shadow-sm'
-                      : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
+                      ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white shadow-sm'
+                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
                   {t.label}
@@ -2076,52 +2092,52 @@ export default function AccountsDashboardPage() {
         </div>
 
         <div className={`${SURFACE} overflow-hidden`}>
-          {/* Live Market Mood / Breadth Bar (MyFundedDesk Parity) */}
-          <div className="px-4 py-3 border-b border-stone-200/80 dark:border-white/[0.065] bg-stone-100/55 dark:bg-[#111116]">
+          {/* Live Market Mood / Breadth Bar */}
+          <div className="px-4 py-3 border-b border-[#DDE5F2] dark:border-[#1E293B] bg-[#F8FAFD] dark:bg-[#162033]/50">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="text-[10.5px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                   Market Mood
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                     marketBreadth.total === 0
-                      ? 'bg-stone-200/75 dark:bg-white/[0.06] border-stone-300/70 dark:border-white/[0.08] text-stone-600 dark:text-[#98968F]'
+                      ? 'bg-[#EEF3FA] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#64748B]'
                       : marketBreadth.rising > marketBreadth.falling
-                      ? 'bg-[#089981]/14 border-[#089981]/30 text-[#067663] dark:text-[#089981]'
+                      ? 'bg-[#089981]/12 border-[#089981]/25 text-[#067663] dark:text-[#10B981]'
                       : marketBreadth.falling > marketBreadth.rising
-                      ? 'bg-[#F23645]/14 border-[#F23645]/30 text-[#C82836] dark:text-[#F23645]'
-                      : 'bg-[#9A8050]/14 border-[#C2A773]/30 text-[#856D41] dark:text-[#C2A773]'
+                      ? 'bg-[#E11D48]/12 border-[#E11D48]/25 text-[#BE123C] dark:text-[#FB7185]'
+                      : 'bg-[#2563EB]/10 border-[#2563EB]/25 text-[#1E40AF] dark:text-[#60A5FA]'
                   }`}
                 >
                   {marketBreadth.moodLabel}
                 </span>
-                <span className="text-[11px] font-semibold tabular-nums text-stone-500 dark:text-[#98968F]">
+                <span className="text-[11px] font-mono font-semibold tabular-nums text-[#64748B] dark:text-[#94A3B8]">
                   {marketBreadth.total} tracked
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold tabular-nums">
-                <span className="inline-flex items-center gap-1 text-[#067663] dark:text-[#089981]">
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono font-bold tabular-nums">
+                <span className="inline-flex items-center gap-1 text-[#067663] dark:text-[#10B981]">
                   <TrendingUp className="w-3.5 h-3.5" />
                   <span>{marketBreadth.rising} Rising</span>
                   <span className="font-semibold opacity-75">({marketBreadth.risingPct}%)</span>
                 </span>
-                <span className="inline-flex items-center gap-1 text-[#C82836] dark:text-[#F23645]">
+                <span className="inline-flex items-center gap-1 text-[#BE123C] dark:text-[#FB7185]">
                   <TrendingDown className="w-3.5 h-3.5" />
                   <span>{marketBreadth.falling} Falling</span>
                   <span className="font-semibold opacity-75">({marketBreadth.fallingPct}%)</span>
                 </span>
                 {marketBreadth.flat > 0 && (
-                  <span className="text-stone-500 dark:text-[#8E8C86] font-semibold">
+                  <span className="text-[#64748B] font-semibold">
                     {marketBreadth.flat} Flat
                   </span>
                 )}
                 <span
                   className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold ${
                     marketBreadth.avgMovePct >= 0
-                      ? 'bg-[#089981]/12 text-[#067663] dark:text-[#089981]'
-                      : 'bg-[#F23645]/12 text-[#C82836] dark:text-[#F23645]'
+                      ? 'bg-[#089981]/12 text-[#067663] dark:text-[#10B981]'
+                      : 'bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185]'
                   }`}
                 >
                   Avg {marketBreadth.avgMovePct >= 0 ? '+' : ''}
@@ -2131,7 +2147,7 @@ export default function AccountsDashboardPage() {
             </div>
 
             <div
-              className="h-2 w-full rounded-full bg-stone-200/80 dark:bg-white/[0.08] overflow-hidden flex"
+              className="h-2 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden flex"
               role="img"
               aria-label={`Market breadth: ${marketBreadth.rising} rising, ${marketBreadth.falling} falling`}
             >
@@ -2140,7 +2156,7 @@ export default function AccountsDashboardPage() {
                 style={{ width: `${marketBreadth.risingPct}%` }}
               />
               <div
-                className="h-full bg-[#F23645] transition-all duration-500"
+                className="h-full bg-[#E11D48] transition-all duration-500"
                 style={{ width: `${marketBreadth.fallingPct}%` }}
               />
             </div>
@@ -2148,7 +2164,7 @@ export default function AccountsDashboardPage() {
 
           {/* Category sub-pills for Watchlist */}
           {marketTab === 'watchlist' && (
-            <div className="px-4 py-3 border-b border-stone-200/80 dark:border-white/[0.06] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="px-4 py-3 border-b border-[#DDE5F2] dark:border-[#1E293B] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {['Popular', 'Forex', 'Metals', 'Crypto', 'Indices', 'Energies', 'Stocks'].map((cat) => (
                 <button
                   key={cat}
@@ -2156,8 +2172,8 @@ export default function AccountsDashboardPage() {
                   onClick={() => setWatchlistCat(cat)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap border transition-colors cursor-pointer ${FOCUS_RING} ${
                     watchlistCat === cat
-                      ? 'bg-[#9E8453]/18 border-[#C2A773]/45 text-[#856D41] dark:text-[#E2C892]'
-                      : 'bg-stone-100/70 dark:bg-[#191920] border-stone-200/80 dark:border-white/[0.06] text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
+                      ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border-[#2563EB]/30 text-[#1E40AF] dark:text-[#60A5FA]'
+                      : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
                   {cat}
@@ -2169,9 +2185,9 @@ export default function AccountsDashboardPage() {
           {/* Economic Calendar View */}
           {marketTab === 'calendar' ? (
             <div>
-              <div className="px-4 py-3 border-b border-stone-200/80 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-[#98968F]">
-                  <Calendar className="w-3.5 h-3.5 text-[#9A8050] dark:text-[#C2A773]" />
+              <div className="px-4 py-3 border-b border-[#DDE5F2] dark:border-[#1E293B] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <Calendar className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                   <span>This Week&apos;s Macro Releases</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -2182,8 +2198,8 @@ export default function AccountsDashboardPage() {
                       onClick={() => setCalendarImpact(imp)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${FOCUS_RING} ${
                         calendarImpact === imp
-                          ? 'bg-[#9E8453]/18 border-[#C2A773]/45 text-[#856D41] dark:text-[#E2C892]'
-                          : 'bg-stone-100/70 dark:bg-[#191920] border-stone-200/80 dark:border-white/[0.06] text-stone-600 dark:text-[#98968F]'
+                          ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 border-[#2563EB]/30 text-[#1E40AF] dark:text-[#60A5FA]'
+                          : 'bg-[#F4F7FC] dark:bg-[#162033] border-[#DDE5F2] dark:border-[#1E293B] text-[#475569] dark:text-[#94A3B8]'
                       }`}
                     >
                       {imp === 'ALL' ? 'All Impact' : `${imp} Impact`}
@@ -2195,57 +2211,57 @@ export default function AccountsDashboardPage() {
               {calendarLoading ? (
                 <div className="p-6 space-y-2.5">
                   {[1, 2, 3, 4].map((n) => (
-                    <div key={n} className="h-11 rounded-xl bg-stone-200/70 dark:bg-white/[0.04] animate-pulse" />
+                    <div key={n} className="h-11 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] animate-pulse" />
                   ))}
                 </div>
               ) : filteredCalendar.length === 0 ? (
-                <div className="py-12 px-4 text-center text-xs text-stone-500 dark:text-[#98968F]">
+                <div className="py-12 px-4 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">
                   No scheduled economic events match this impact filter right now.
                 </div>
               ) : (
-                <div className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
+                <div className="divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
                   {filteredCalendar.map((ev, idx) => {
                     const dt = formatCalendarTime(ev.date);
                     const imp = (ev.impact || '').toLowerCase();
                     const impStyle =
                       imp === 'high'
-                        ? 'bg-[#F23645]/15 text-[#C82836] dark:text-[#F23645] border-[#F23645]/30'
+                        ? 'bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185] border-[#E11D48]/25'
                         : imp === 'medium'
-                        ? 'bg-[#9E8453]/18 text-[#856D41] dark:text-[#C2A773] border-[#9E8453]/30'
-                        : 'bg-stone-200/75 dark:bg-white/[0.07] text-stone-600 dark:text-[#98968F] border-stone-300/70 dark:border-white/[0.08]';
+                        ? 'bg-[#2563EB]/10 text-[#1E40AF] dark:text-[#60A5FA] border-[#2563EB]/25'
+                        : 'bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#94A3B8] border-[#DDE5F2] dark:border-[#1E293B]';
                     return (
                       <div
                         key={`${ev.title}-${ev.date}-${idx}`}
-                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-stone-100/60 dark:hover:bg-white/[0.02] transition-colors"
+                        className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#F4F7FC]/75 dark:hover:bg-[#162033]/50 transition-colors"
                       >
                         <div className="flex items-start sm:items-center gap-3 min-w-0">
-                          <div className="w-[74px] shrink-0 text-[10.5px] tabular-nums">
-                            <div className="font-bold text-stone-900 dark:text-[#F1F0EC]">{dt.time}</div>
-                            <div className="text-stone-500 dark:text-[#8E8C86] truncate">{dt.day}</div>
+                          <div className="w-[74px] shrink-0 text-[10.5px] font-mono tabular-nums">
+                            <div className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">{dt.time}</div>
+                            <div className="text-[#64748B] dark:text-[#94A3B8] truncate">{dt.day}</div>
                           </div>
-                          <span className="px-2 py-0.5 rounded-md bg-stone-200/80 dark:bg-white/[0.07] text-[10.5px] font-extrabold text-stone-800 dark:text-[#ECEAE4] shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-[#EEF3FA] dark:bg-[#162033] text-[10.5px] font-bold text-[#0B1528] dark:text-[#F1F5F9] shrink-0">
                             {ev.country || 'GLB'}
                           </span>
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] break-words">
+                            <div className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9] break-words">
                               {ev.title}
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0 text-[11px] tabular-nums">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${impStyle}`}>
+                        <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0 text-[11px] font-mono tabular-nums">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border font-sans ${impStyle}`}>
                             {ev.impact || 'Low'}
                           </span>
-                          <span className="text-stone-500 dark:text-[#98968F]">
+                          <span className="text-[#64748B] dark:text-[#94A3B8]">
                             Fcst:{' '}
-                            <strong className="text-stone-900 dark:text-[#F1F0EC]">
+                            <strong className="text-[#0B1528] dark:text-[#F1F5F9]">
                               {ev.forecast || '—'}
                             </strong>
                           </span>
-                          <span className="text-stone-500 dark:text-[#98968F]">
+                          <span className="text-[#64748B] dark:text-[#94A3B8]">
                             Prev:{' '}
-                            <strong className="text-stone-700 dark:text-[#C4C1B8]">
+                            <strong className="text-[#475569] dark:text-[#CBD5E1]">
                               {ev.previous || '—'}
                             </strong>
                           </span>
@@ -2260,7 +2276,7 @@ export default function AccountsDashboardPage() {
             /* Markets Table / Cards (Watchlist | Top Gainers | Top Losers) */
             <div>
               {marketRows.length === 0 ? (
-                <div className="py-12 px-4 text-center text-xs text-stone-500 dark:text-[#98968F]">
+                <div className="py-12 px-4 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">
                   Loading live market quotes…
                 </div>
               ) : (
@@ -2269,7 +2285,7 @@ export default function AccountsDashboardPage() {
                   <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-xs min-w-[780px]">
                       <thead>
-                        <tr className="border-b border-stone-200/85 dark:border-white/[0.07] text-stone-500 dark:text-[#98968F] text-left">
+                        <tr className="bg-[#F8FAFD] dark:bg-[#162033]/70 border-b border-[#DDE5F2] dark:border-[#1E293B] text-[#64748B] dark:text-[#94A3B8] text-left">
                           <th className="px-4 py-3 font-semibold">Instrument</th>
                           <th className="px-4 py-3 font-semibold">Bid / Ask</th>
                           <th className="px-4 py-3 font-semibold">Spread</th>
@@ -2278,7 +2294,7 @@ export default function AccountsDashboardPage() {
                           <th className="px-4 py-3 text-right font-semibold">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-200/70 dark:divide-white/[0.05]">
+                      <tbody className="divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
                         {marketRows.map((q) => {
                           const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
                           const up = chg >= 0;
@@ -2286,39 +2302,39 @@ export default function AccountsDashboardPage() {
                           return (
                             <tr
                               key={q.symbol}
-                              className="hover:bg-stone-100/70 dark:hover:bg-white/[0.025] transition-colors"
+                              className="hover:bg-[#F4F7FC]/75 dark:hover:bg-[#162033]/50 transition-colors"
                             >
                               <td className="px-4 py-3">
                                 <div className="flex items-center gap-2.5">
                                   <InstrumentIcon symbol={q.symbol} category={q.category} size="md" />
                                   <div className="min-w-0">
-                                    <div className="font-extrabold text-stone-900 dark:text-[#F1F0EC]">
+                                    <div className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                                       {q.symbol}
                                     </div>
-                                    <div className="text-[10.5px] text-stone-500 dark:text-[#98968F] truncate max-w-[160px]">
+                                    <div className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8] truncate max-w-[160px]">
                                       {q.name}
                                     </div>
                                   </div>
                                 </div>
                               </td>
                               <td className="px-4 py-3 font-mono tabular-nums">
-                                <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+                                <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                                   {formatQuotePrice(q.bid, q.digits)}
                                 </span>
-                                <span className="mx-1.5 text-stone-400">/</span>
-                                <span className="text-stone-600 dark:text-[#B5B2AA]">
+                                <span className="mx-1.5 text-[#94A3B8]">/</span>
+                                <span className="text-[#475569] dark:text-[#CBD5E1]">
                                   {formatQuotePrice(q.ask, q.digits)}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 font-mono tabular-nums text-stone-600 dark:text-[#B5B2AA]">
+                              <td className="px-4 py-3 font-mono tabular-nums text-[#475569] dark:text-[#CBD5E1]">
                                 {computeSpreadPoints(q)} pts
                               </td>
                               <td className="px-4 py-3">
                                 <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-bold tabular-nums ${
                                     up
-                                      ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
-                                      : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
+                                      ? 'bg-[#089981]/12 text-[#067663] dark:text-[#10B981]'
+                                      : 'bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185]'
                                   }`}
                                 >
                                   {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -2330,20 +2346,20 @@ export default function AccountsDashboardPage() {
                               </td>
                               <td className="px-4 py-3">
                                 <div className="w-40 space-y-1">
-                                  <div className="flex items-center justify-between text-[10px] font-bold tabular-nums">
-                                    <span className="text-[#067663] dark:text-[#089981]">{sent.longPct}% L</span>
-                                    <span className="text-[#C82836] dark:text-[#F23645]">{sent.shortPct}% S</span>
+                                  <div className="flex items-center justify-between text-[10px] font-mono font-bold tabular-nums">
+                                    <span className="text-[#067663] dark:text-[#10B981]">{sent.longPct}% L</span>
+                                    <span className="text-[#BE123C] dark:text-[#FB7185]">{sent.shortPct}% S</span>
                                   </div>
-                                  <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden flex">
+                                  <div className="h-1.5 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden flex">
                                     <div className="h-full bg-[#089981]" style={{ width: `${sent.longPct}%` }} />
-                                    <div className="h-full bg-[#F23645]" style={{ width: `${sent.shortPct}%` }} />
+                                    <div className="h-full bg-[#E11D48]" style={{ width: `${sent.shortPct}%` }} />
                                   </div>
                                 </div>
                               </td>
                               <td className="px-4 py-3 text-right">
                                 <TerminalLink
                                   href={urls.terminalWith({ accountId: preferredAccountId, symbol: q.symbol })}
-                                  className={`px-3 py-1.5 rounded-lg goltree-gold-btn text-[11px] font-bold inline-flex items-center gap-1 ${FOCUS_RING}`}
+                                  className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${FOCUS_RING}`}
                                 >
                                   <span>Trade</span>
                                   <ArrowUpRight className="w-3 h-3" />
@@ -2356,8 +2372,8 @@ export default function AccountsDashboardPage() {
                     </table>
                   </div>
 
-                  {/* Mobile Stacked Market Cards (Zero Overflow on 320px/360px) */}
-                  <div className="md:hidden divide-y divide-stone-200/75 dark:divide-white/[0.055]">
+                  {/* Mobile Stacked Market Cards */}
+                  <div className="md:hidden divide-y divide-[#DDE5F2] dark:divide-[#1E293B]">
                     {marketRows.map((q) => {
                       const chg = Number.isFinite(q.changePct) ? q.changePct : 0;
                       const up = chg >= 0;
@@ -2368,19 +2384,19 @@ export default function AccountsDashboardPage() {
                             <div className="flex items-center gap-2.5 min-w-0">
                               <InstrumentIcon symbol={q.symbol} category={q.category} size="md" />
                               <div className="min-w-0">
-                                <div className="text-xs font-extrabold text-stone-900 dark:text-[#F1F0EC] truncate">
+                                <div className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9] truncate">
                                   {q.symbol}
                                 </div>
-                                <div className="text-[10.5px] text-stone-500 dark:text-[#98968F] truncate">
+                                <div className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8] truncate">
                                   {q.name}
                                 </div>
                               </div>
                             </div>
                             <span
-                              className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${
+                              className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold tabular-nums shrink-0 ${
                                 up
-                                  ? 'bg-[#089981]/14 text-[#067663] dark:text-[#089981]'
-                                  : 'bg-[#F23645]/14 text-[#C82836] dark:text-[#F23645]'
+                                  ? 'bg-[#089981]/12 text-[#067663] dark:text-[#10B981]'
+                                  : 'bg-[#E11D48]/12 text-[#BE123C] dark:text-[#FB7185]'
                               }`}
                             >
                               {up ? '+' : ''}
@@ -2389,29 +2405,29 @@ export default function AccountsDashboardPage() {
                           </div>
 
                           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                            <span className="text-stone-700 dark:text-[#D5D2CA]">
+                            <span className="text-[#0B1528] dark:text-[#CBD5E1]">
                               Bid <strong>{formatQuotePrice(q.bid, q.digits)}</strong> · Ask{' '}
                               <strong>{formatQuotePrice(q.ask, q.digits)}</strong>
                             </span>
-                            <span className="text-stone-500 dark:text-[#8E8C86]">
+                            <span className="text-[#64748B] dark:text-[#94A3B8]">
                               Spr {computeSpreadPoints(q)}
                             </span>
                           </div>
 
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex-1 space-y-1">
-                              <div className="flex items-center justify-between text-[9.5px] font-bold tabular-nums">
-                                <span className="text-[#067663] dark:text-[#089981]">{sent.longPct}% Long</span>
-                                <span className="text-[#C82836] dark:text-[#F23645]">{sent.shortPct}% Short</span>
+                              <div className="flex items-center justify-between text-[9.5px] font-mono font-bold tabular-nums">
+                                <span className="text-[#067663] dark:text-[#10B981]">{sent.longPct}% Long</span>
+                                <span className="text-[#BE123C] dark:text-[#FB7185]">{sent.shortPct}% Short</span>
                               </div>
-                              <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden flex">
+                              <div className="h-1.5 w-full rounded-full bg-[#EEF3FA] dark:bg-[#162033] overflow-hidden flex">
                                 <div className="h-full bg-[#089981]" style={{ width: `${sent.longPct}%` }} />
-                                <div className="h-full bg-[#F23645]" style={{ width: `${sent.shortPct}%` }} />
+                                <div className="h-full bg-[#E11D48]" style={{ width: `${sent.shortPct}%` }} />
                               </div>
                             </div>
                             <TerminalLink
                               href={urls.terminalWith({ accountId: preferredAccountId, symbol: q.symbol })}
-                              className={`px-3 py-1.5 rounded-lg goltree-gold-btn text-[11px] font-bold inline-flex items-center gap-1 shrink-0 ${FOCUS_RING}`}
+                              className={`px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 ${FOCUS_RING}`}
                             >
                               <span>Trade</span>
                               <ArrowUpRight className="w-3 h-3" />
@@ -2431,25 +2447,25 @@ export default function AccountsDashboardPage() {
       {/* =====================================================================
           7. UNIFIED ECOSYSTEM FOOTER STRIP
          ===================================================================== */}
-      <footer className="rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.075] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2 text-stone-600 dark:text-[#98968F]">
-          <span className="font-semibold text-stone-900 dark:text-[#F2F1EE]">Goltree Ecosystem</span>
-          <span className="hidden sm:inline text-stone-300 dark:text-white/15">·</span>
+      <footer className={`${SURFACE} px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs`}>
+        <div className="flex flex-wrap items-center gap-2 text-[#475569] dark:text-[#94A3B8]">
+          <span className="font-display font-bold text-[#0B1528] dark:text-[#F1F5F9]">Goltree Ecosystem</span>
+          <span className="hidden sm:inline text-[#CBD5E1] dark:text-[#334155]">·</span>
           <span>Same account, synced theme &amp; real-time execution across web and mobile.</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <TerminalLink
             href={downloadUrl}
-            className={`px-3 py-1.5 rounded-xl bg-[#9A8050]/12 hover:bg-[#9A8050]/20 border border-[#C2A773]/30 text-[#856D41] dark:text-[#C2A773] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
+            className={`px-3 py-1.5 rounded-xl bg-[#2563EB]/10 hover:bg-[#2563EB]/18 border border-[#2563EB]/25 text-[#1E40AF] dark:text-[#60A5FA] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
           >
             <Smartphone className="w-3.5 h-3.5" />
-            <span>Get Goltree App</span>
+            <span>Get Goltree App v2.0.0</span>
           </TerminalLink>
           <TerminalLink
             href={statusUrl}
-            className={`px-3 py-1.5 rounded-xl bg-stone-200/70 dark:bg-[#1B1B22] hover:bg-stone-300/75 dark:hover:bg-[#23232C] border border-stone-300/75 dark:border-white/[0.08] text-stone-700 dark:text-[#ECEAE4] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
+            className={`px-3 py-1.5 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] hover:bg-[#E2EBF8] dark:hover:bg-[#1E2B42] border border-[#DDE5F2] dark:border-[#1E293B] text-[#0B1528] dark:text-[#F1F5F9] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
           >
-            <Radio className="w-3.5 h-3.5 text-[#067663] dark:text-[#089981]" />
+            <Radio className="w-3.5 h-3.5 text-[#089981]" />
             <span>System Status</span>
           </TerminalLink>
         </div>

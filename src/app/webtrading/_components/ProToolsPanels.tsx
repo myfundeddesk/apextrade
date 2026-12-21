@@ -399,16 +399,16 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
   };
 
   return (
-    <div className={compact ? 'space-y-2.5' : 'p-3 space-y-3 bg-[#FAF9F7] dark:bg-[#141418]'}>
+    <div className={compact ? 'space-y-2.5 text-[#0B1528] dark:text-[#F1F5F9]' : 'p-3 space-y-3 bg-[#FFFFFF] dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9]'}>
       {!compact && (
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DDE5F2] dark:border-[#1E293B]">
           <div className="flex items-center gap-2 min-w-0">
             <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="sm" />
             <div className="min-w-0">
-              <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
+              <div className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9] truncate">
                 {activeSymbol} Position Sizer
               </div>
-              <div className="text-[10px] text-stone-500 dark:text-[#8E8C85] truncate">
+              <div className="text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#94A3B8] truncate">
                 Eq ${equityUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} · 1:{leverage}
               </div>
             </div>
@@ -416,8 +416,8 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
           <span
             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
               side === 'BUY'
-                ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                : 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                ? 'bg-[#089981]/12 text-[#089981]'
+                : 'bg-[#E11D48]/12 text-[#E11D48]'
             }`}
           >
             {side}
@@ -427,14 +427,14 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
 
       {/* Risk Mode Switcher (% vs $) */}
       <div className="space-y-1.5">
-        <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07]">
+        <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B]">
           <button
             type="button"
             onClick={() => setRiskMode('PCT')}
             className={`h-7 rounded-md text-[11px] font-bold transition-colors ${
               riskMode === 'PCT'
-                ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                : 'text-stone-600 dark:text-[#98968F]'
+                ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
+                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
             }`}
           >
             Risk % Equity
@@ -444,8 +444,8 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
             onClick={() => setRiskMode('USD')}
             className={`h-7 rounded-md text-[11px] font-bold transition-colors ${
               riskMode === 'USD'
-                ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                : 'text-stone-600 dark:text-[#98968F]'
+                ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
+                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
             }`}
           >
             Risk $ Fixed
@@ -455,8 +455,8 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
         {riskMode === 'PCT' ? (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="font-semibold text-stone-500 dark:text-[#98968F]">Risk Percent</span>
-              <span className="font-mono font-bold text-[#9A8050] dark:text-[#C2A773]">
+              <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">Risk Percent</span>
+              <span className="font-mono font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                 ≈ ${(equityUsd * ((Number(riskPct) || 0) / 100)).toFixed(2)}
               </span>
             </div>
@@ -469,9 +469,9 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
                   max="50"
                   value={riskPct}
                   onChange={(e) => setRiskPct(e.target.value)}
-                  className="w-full h-8 pl-2.5 pr-6 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.09] font-mono text-xs font-bold outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
+                  className="w-full h-8 pl-2.5 pr-6 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] font-mono text-xs font-bold tabular-nums outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-stone-400">
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#64748B]">
                   %
                 </span>
               </div>
@@ -481,10 +481,10 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
                     key={p}
                     type="button"
                     onClick={() => setRiskPct(p)}
-                    className={`h-8 px-2 rounded-lg text-[10px] font-mono font-bold transition-colors ${
+                    className={`h-8 px-2 rounded-lg text-[10px] font-mono font-bold tabular-nums transition-colors ${
                       Number(riskPct) === Number(p)
-                        ? 'bg-[#9A8050]/20 text-[#856D41] dark:bg-[#C2A773]/20 dark:text-[#C2A773] border border-[#9A8050]/50 dark:border-[#C2A773]/50'
-                        : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] text-stone-500 border border-stone-300/60 dark:border-white/[0.07]'
+                        ? 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD] border border-[#2563EB]/45 dark:border-[#3B82F6]/50'
+                        : 'bg-[#F4F7FC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
                     }`}
                   >
                     {p}%
@@ -496,14 +496,14 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
         ) : (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="font-semibold text-stone-500 dark:text-[#98968F]">Risk Amount ($)</span>
-              <span className="font-mono font-bold text-[#9A8050] dark:text-[#C2A773]">
+              <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">Risk Amount ($)</span>
+              <span className="font-mono font-bold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
                 {(((Number(riskDollars) || 0) / equityUsd) * 100).toFixed(2)}% of Eq
               </span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="relative flex-1">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-stone-400">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[#64748B]">
                   $
                 </span>
                 <input
@@ -512,7 +512,7 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
                   min="1"
                   value={riskDollars}
                   onChange={(e) => setRiskDollars(e.target.value)}
-                  className="w-full h-8 pl-6 pr-2 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.09] font-mono text-xs font-bold outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
+                  className="w-full h-8 pl-6 pr-2 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] font-mono text-xs font-bold tabular-nums outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
                 />
               </div>
               <div className="flex items-center gap-1">
@@ -521,10 +521,10 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
                     key={d}
                     type="button"
                     onClick={() => setRiskDollars(d)}
-                    className={`h-8 px-2 rounded-lg text-[10px] font-mono font-bold transition-colors ${
+                    className={`h-8 px-2 rounded-lg text-[10px] font-mono font-bold tabular-nums transition-colors ${
                       Number(riskDollars) === Number(d)
-                        ? 'bg-[#9A8050]/20 text-[#856D41] dark:bg-[#C2A773]/20 dark:text-[#C2A773] border border-[#9A8050]/50 dark:border-[#C2A773]/50'
-                        : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] text-stone-500 border border-stone-300/60 dark:border-white/[0.07]'
+                        ? 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD] border border-[#2563EB]/45 dark:border-[#3B82F6]/50'
+                        : 'bg-[#F4F7FC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
                     }`}
                   >
                     ${d}
@@ -540,12 +540,12 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-semibold text-[#BE123C] dark:text-[#FB7185]">SL (pips)</span>
+            <span className="font-semibold text-[#E11D48]">SL (pips)</span>
             {currentSlPrice && (
               <button
                 type="button"
                 onClick={syncFromTicketSl}
-                className="text-[9px] font-bold text-[#9A8050] dark:text-[#C2A773] hover:underline"
+                className="text-[9px] font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
               >
                 Sync SL
               </button>
@@ -557,16 +557,16 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
             min="1"
             value={slPips}
             onChange={(e) => setSlPips(e.target.value)}
-            className="w-full h-8 px-2.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.09] font-mono text-xs font-bold outline-none focus:border-[#E11D48]"
+            className="w-full h-8 px-2.5 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] font-mono text-xs font-bold tabular-nums outline-none focus:border-[#E11D48]"
           />
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-semibold text-[#059669] dark:text-[#2BD391]">TP (pips)</span>
+            <span className="font-semibold text-[#089981]">TP (pips)</span>
             <button
               type="button"
               onClick={() => setTpPips(String(Math.round((Number(slPips) || 20) * 2)))}
-              className="text-[9px] font-bold text-[#9A8050] dark:text-[#C2A773] hover:underline"
+              className="text-[9px] font-bold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
             >
               1:2 RR
             </button>
@@ -577,57 +577,57 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
             min="0"
             value={tpPips}
             onChange={(e) => setTpPips(e.target.value)}
-            className="w-full h-8 px-2.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.09] font-mono text-xs font-bold outline-none focus:border-[#10B981]"
+            className="w-full h-8 px-2.5 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] font-mono text-xs font-bold tabular-nums outline-none focus:border-[#089981]"
           />
         </div>
       </div>
 
       {/* Computed Institutional Result Card */}
-      <div className="p-2.5 rounded-xl bg-[#ECEAE4]/80 dark:bg-[#0C0C0E] border border-[#9A8050]/30 dark:border-[#C2A773]/25 space-y-2">
+      <div className="p-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#2563EB]/25 dark:border-[#3B82F6]/30 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F]">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
             Optimal Lot Size
           </span>
-          <span className="text-lg font-mono font-extrabold tabular-nums text-[#9A8050] dark:text-[#C2A773]">
+          <span className="text-lg font-mono font-extrabold tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
             {calc.optimalLots.toFixed(2)}{' '}
             <span className="text-[10px] font-semibold opacity-75">lots</span>
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1.5 border-t border-stone-300/50 dark:border-white/[0.07] text-[10px] font-mono tabular-nums">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1.5 border-t border-[#DDE5F2] dark:border-[#1E293B] text-[10px] font-mono tabular-nums">
           <div className="flex justify-between">
-            <span className="font-sans text-stone-500">Pip Value</span>
-            <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+            <span className="font-sans text-[#475569] dark:text-[#94A3B8]">Pip Value</span>
+            <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
               ${calc.pipValueForLots.toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="font-sans text-stone-500">Req Margin</span>
-            <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+            <span className="font-sans text-[#475569] dark:text-[#94A3B8]">Req Margin</span>
+            <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
               ${calc.estMarginUsd.toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="font-sans text-stone-500">Est Risk</span>
+            <span className="font-sans text-[#475569] dark:text-[#94A3B8]">Est Risk</span>
             <span className="font-bold text-[#E11D48]">-${calc.estRiskUsd.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="font-sans text-stone-500">Est Reward</span>
-            <span className="font-bold text-[#059669] dark:text-[#2BD391]">
+            <span className="font-sans text-[#475569] dark:text-[#94A3B8]">Est Reward</span>
+            <span className="font-bold text-[#089981]">
               +${calc.estRewardUsd.toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="font-sans text-stone-500">Risk : Reward</span>
-            <span className="font-bold text-[#9A8050] dark:text-[#C2A773]">
+            <span className="font-sans text-[#475569] dark:text-[#94A3B8]">Risk : Reward</span>
+            <span className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
               {calc.rrRatio ? `1 : ${calc.rrRatio.toFixed(2)}` : '—'}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="font-sans text-stone-500">Margin %</span>
+            <span className="font-sans text-[#475569] dark:text-[#94A3B8]">Margin %</span>
             <span
               className={`font-bold ${
-                calc.marginUsagePct > 80 ? 'text-[#E11D48]' : 'text-stone-700 dark:text-[#D5D2CA]'
+                calc.marginUsagePct > 80 ? 'text-[#E11D48]' : 'text-[#0B1528] dark:text-[#F1F5F9]'
               }`}
             >
               {calc.marginUsagePct.toFixed(1)}%
@@ -638,19 +638,19 @@ export const RiskCalculatorPanel = React.memo(function RiskCalculatorPanel({
 
       {/* Sync SL/TP Checkbox + Apply Button */}
       <div className="flex items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-1.5 text-[10px] font-medium text-stone-600 dark:text-[#98968F] cursor-pointer">
+        <label className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[#475569] dark:text-[#94A3B8] cursor-pointer">
           <input
             type="checkbox"
             checked={applyStops}
             onChange={(e) => setApplyStops(e.target.checked)}
-            className="rounded accent-[#9A8050] dark:accent-[#C2A773]"
+            className="rounded accent-[#2563EB] dark:accent-[#3B82F6]"
           />
           Also fill SL &amp; TP prices
         </label>
         <button
           type="button"
           onClick={handleApply}
-          className="h-8 px-3 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] dark:bg-[#C2A773] dark:hover:bg-[#CEB686] text-[#FAF9F6] dark:text-[#0C0C0E] text-[11px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-[0.98]"
+          className="h-8 px-3 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#60A5FA] text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-all active:scale-[0.98]"
         >
           {appliedFlash ? <Check className="w-3.5 h-3.5" /> : <Calculator className="w-3.5 h-3.5" />}
           {appliedFlash ? 'Applied!' : 'Apply Lots'}
@@ -758,21 +758,21 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
   }, [tapePrints, activeSymbol, activeQuote, digits]);
 
   return (
-    <div className="p-3 space-y-3 bg-[#FAF9F7] dark:bg-[#141418]">
+    <div className="p-3 space-y-3 bg-[#FFFFFF] dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9]">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DDE5F2] dark:border-[#1E293B]">
         <div className="flex items-center gap-2 min-w-0">
           <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="sm" />
           <div className="min-w-0">
-            <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
+            <div className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9] truncate">
               {activeSymbol} Depth (10L)
             </div>
-            <div className="text-[10px] text-stone-500 dark:text-[#8E8C85] truncate">
+            <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] truncate">
               Click any price for {clickOrderType}
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] shrink-0">
+        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] shrink-0">
           {(['LIMIT', 'STOP'] as const).map((t) => (
             <button
               key={t}
@@ -780,8 +780,8 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
               onClick={() => setClickOrderType(t)}
               className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-colors ${
                 clickOrderType === t
-                  ? 'bg-[#9A8050] text-white dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                  : 'text-stone-500'
+                  ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
+                  : 'text-[#475569] dark:text-[#94A3B8]'
               }`}
             >
               {t}
@@ -792,9 +792,9 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
 
       {/* Imbalance Bar */}
       <div className="space-y-1">
-        <div className="h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-stone-200 dark:bg-white/[0.08]">
+        <div className="h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-[#DDE5F2] dark:bg-[#1E293B]">
           <div
-            className="h-full bg-[#10B981] transition-all duration-300"
+            className="h-full bg-[#089981] transition-all duration-300"
             style={{ width: `${depth.bidRatio}%` }}
           />
           <div
@@ -803,14 +803,14 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
           />
         </div>
         <div className="flex items-center justify-between text-[10px] font-mono font-semibold tabular-nums">
-          <span className="text-[#059669] dark:text-[#2BD391]">Bids {depth.bidRatio}%</span>
-          <span className="text-stone-400">{spreadPips.toFixed(1)} pips</span>
-          <span className="text-[#BE123C] dark:text-[#FB7185]">Asks {100 - depth.bidRatio}%</span>
+          <span className="text-[#089981]">Bids {depth.bidRatio}%</span>
+          <span className="text-[#64748B] dark:text-[#94A3B8]">{spreadPips.toFixed(1)} pips</span>
+          <span className="text-[#E11D48]">Asks {100 - depth.bidRatio}%</span>
         </div>
       </div>
 
       {/* Column Header */}
-      <div className="grid grid-cols-3 text-[10px] font-semibold uppercase tracking-wider text-stone-400 px-1">
+      <div className="grid grid-cols-3 text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] px-1">
         <span>Price</span>
         <span className="text-right">Size</span>
         <span className="text-right">Cum.</span>
@@ -834,16 +834,16 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
             title={`Pre-fill ${clickOrderType === 'LIMIT' ? 'SELL LIMIT' : 'BUY STOP'} @ ${lvl.price.toFixed(digits)}`}
           >
             <span
-              className="pointer-events-none absolute right-0 top-0 bottom-0 bg-[#E11D48]/14 dark:bg-[#E11D48]/20 transition-all duration-300"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 bg-[#E11D48]/12 dark:bg-[#E11D48]/20 transition-all duration-300"
               style={{ width: `${lvl.pct}%` }}
             />
-            <span className="relative text-left font-semibold text-[#BE123C] dark:text-[#FB7185]">
+            <span className="relative text-left font-semibold text-[#E11D48]">
               {lvl.price.toFixed(digits)}
             </span>
-            <span className="relative text-right text-stone-700 dark:text-[#D5D2CA]">
+            <span className="relative text-right text-[#0B1528] dark:text-[#F1F5F9]">
               {lvl.size.toFixed(2)}
             </span>
-            <span className="relative text-right text-stone-400 dark:text-[#8E8C85]">
+            <span className="relative text-right text-[#64748B] dark:text-[#94A3B8]">
               {lvl.cumSize.toFixed(2)}
             </span>
           </button>
@@ -851,11 +851,11 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
       </div>
 
       {/* Spread Mid Strip */}
-      <div className="py-1.5 px-2.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/70 dark:border-white/[0.08] flex items-center justify-between font-mono text-[11px] tabular-nums">
-        <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+      <div className="py-1.5 px-2.5 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-between font-mono text-[11px] tabular-nums">
+        <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
           Mid {activeQuote ? activeQuote.mid.toFixed(digits) : '—'}
         </span>
-        <span className="text-[#9A8050] dark:text-[#C2A773] font-semibold">
+        <span className="text-[#2563EB] dark:text-[#60A5FA] font-semibold">
           Spr {activeQuote ? activeQuote.spread.toFixed(digits) : '—'}
         </span>
       </div>
@@ -874,20 +874,20 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
                 orderType: clickOrderType,
               })
             }
-            className="relative w-full h-6 px-1.5 rounded overflow-hidden grid grid-cols-3 items-center font-mono text-[11px] tabular-nums hover:ring-1 hover:ring-[#10B981]/60 transition-all disabled:opacity-60"
+            className="relative w-full h-6 px-1.5 rounded overflow-hidden grid grid-cols-3 items-center font-mono text-[11px] tabular-nums hover:ring-1 hover:ring-[#089981]/60 transition-all disabled:opacity-60"
             title={`Pre-fill ${clickOrderType === 'LIMIT' ? 'BUY LIMIT' : 'SELL STOP'} @ ${lvl.price.toFixed(digits)}`}
           >
             <span
-              className="pointer-events-none absolute right-0 top-0 bottom-0 bg-[#10B981]/14 dark:bg-[#10B981]/20 transition-all duration-300"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 bg-[#089981]/12 dark:bg-[#089981]/20 transition-all duration-300"
               style={{ width: `${lvl.pct}%` }}
             />
-            <span className="relative text-left font-semibold text-[#059669] dark:text-[#2BD391]">
+            <span className="relative text-left font-semibold text-[#089981]">
               {lvl.price.toFixed(digits)}
             </span>
-            <span className="relative text-right text-stone-700 dark:text-[#D5D2CA]">
+            <span className="relative text-right text-[#0B1528] dark:text-[#F1F5F9]">
               {lvl.size.toFixed(2)}
             </span>
-            <span className="relative text-right text-stone-400 dark:text-[#8E8C85]">
+            <span className="relative text-right text-[#64748B] dark:text-[#94A3B8]">
               {lvl.cumSize.toFixed(2)}
             </span>
           </button>
@@ -895,48 +895,44 @@ export const DomAndTapePanel = React.memo(function DomAndTapePanel({
       </div>
 
       {/* Live Time & Sales Tape */}
-      <div className="pt-2 border-t border-stone-200/80 dark:border-white/[0.065] space-y-1.5">
+      <div className="pt-2 border-t border-[#DDE5F2] dark:border-[#1E293B] space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-[#98968F] flex items-center gap-1.5">
-            <Activity className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+            <Activity className="w-3 h-3 text-[#2563EB] dark:text-[#3B82F6]" />
             Time &amp; Sales Tape
           </span>
-          <span className="px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391] text-[9px] font-bold">
+          <span className="px-1.5 py-0.5 rounded bg-[#089981]/12 text-[#089981] text-[9px] font-bold">
             STREAMING
           </span>
         </div>
 
-        <div className="rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] overflow-hidden">
-          <div className="grid grid-cols-[56px_minmax(0,1fr)_44px_34px] gap-1 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-stone-400 border-b border-stone-200/70 dark:border-white/[0.05]">
+        <div className="rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] overflow-hidden">
+          <div className="grid grid-cols-[56px_minmax(0,1fr)_44px_34px] gap-1 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] border-b border-[#DDE5F2] dark:border-[#1E293B]">
             <span>Time</span>
             <span className="text-right">Price</span>
             <span className="text-right">Lots</span>
             <span className="text-right">Side</span>
           </div>
-          <div className="max-h-[168px] overflow-y-auto divide-y divide-stone-200/50 dark:divide-white/[0.04] font-mono text-[10px] tabular-nums">
+          <div className="max-h-[168px] overflow-y-auto divide-y divide-[#DDE5F2]/70 dark:divide-[#1E293B] font-mono text-[10px] tabular-nums">
             {symbolPrints.map((pr) => (
               <div
                 key={pr.id}
                 className="grid grid-cols-[56px_minmax(0,1fr)_44px_34px] gap-1 px-2 py-1 items-center"
               >
-                <span className="text-stone-400">{pr.timeStr}</span>
+                <span className="text-[#64748B] dark:text-[#94A3B8]">{pr.timeStr}</span>
                 <span
                   className={`text-right font-semibold ${
-                    pr.side === 'BUY'
-                      ? 'text-[#059669] dark:text-[#2BD391]'
-                      : 'text-[#BE123C] dark:text-[#FB7185]'
+                    pr.side === 'BUY' ? 'text-[#089981]' : 'text-[#E11D48]'
                   }`}
                 >
                   {pr.price.toFixed(digits)}
                 </span>
-                <span className="text-right text-stone-700 dark:text-[#D5D2CA]">
+                <span className="text-right text-[#0B1528] dark:text-[#F1F5F9]">
                   {pr.size.toFixed(2)}
                 </span>
                 <span
                   className={`text-right text-[9px] font-bold ${
-                    pr.side === 'BUY'
-                      ? 'text-[#059669] dark:text-[#2BD391]'
-                      : 'text-[#BE123C] dark:text-[#FB7185]'
+                    pr.side === 'BUY' ? 'text-[#089981]' : 'text-[#E11D48]'
                   }`}
                 >
                   {pr.side === 'BUY' ? 'B' : 'S'}
@@ -1197,10 +1193,10 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
 
   const ratingColor =
     currentSnap.rating === 'Strong Buy' || currentSnap.rating === 'Buy'
-      ? 'text-[#059669] dark:text-[#2BD391]'
+      ? 'text-[#089981]'
       : currentSnap.rating === 'Strong Sell' || currentSnap.rating === 'Sell'
-        ? 'text-[#E11D48] dark:text-[#FB7185]'
-        : 'text-[#9A8050] dark:text-[#C2A773]';
+        ? 'text-[#E11D48]'
+        : 'text-[#2563EB] dark:text-[#60A5FA]';
 
   const visibleEvents = useMemo(
     () =>
@@ -1211,10 +1207,10 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
   );
 
   return (
-    <div className="p-3 space-y-2.5 bg-[#FAF9F7] dark:bg-[#141418]">
+    <div className="p-3 space-y-2.5 bg-[#FFFFFF] dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9]">
       {/* Sub-tabs */}
       <div className="flex items-center gap-1.5">
-        <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] flex-1">
+        <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] flex-1">
           {(
             [
               { id: 'SIGNALS', label: 'Signals', icon: Gauge },
@@ -1230,8 +1226,8 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                 onClick={() => setSubTab(t.id)}
                 className={`h-7 rounded-md text-[10px] font-bold flex items-center justify-center gap-1 transition-colors ${
                   subTab === t.id
-                    ? 'bg-[#9A8050] text-[#FAF9F6] dark:bg-[#C2A773] dark:text-[#0C0C0E]'
-                    : 'text-stone-600 dark:text-[#98968F]'
+                    ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white'
+                    : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <Icon className="w-3 h-3 shrink-0" />
@@ -1245,7 +1241,7 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
             type="button"
             onClick={onRefreshFeeds}
             disabled={feedLoading}
-            className="w-8 h-8 rounded-lg bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] flex items-center justify-center text-stone-500 hover:text-stone-900 dark:hover:text-white shrink-0"
+            className="w-8 h-8 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white shrink-0"
             title="Refresh feeds"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${feedLoading ? 'animate-spin' : ''}`} />
@@ -1264,8 +1260,8 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                 onClick={() => setSelectedTf(tf)}
                 className={`h-7 rounded-md text-[10px] font-mono font-bold transition-colors ${
                   selectedTf === tf
-                    ? 'bg-[#9A8050]/20 text-[#856D41] dark:bg-[#C2A773]/20 dark:text-[#C2A773] border border-[#9A8050]/50 dark:border-[#C2A773]/50'
-                    : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] text-stone-500 border border-stone-300/60 dark:border-white/[0.06]'
+                    ? 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD] border border-[#2563EB]/45 dark:border-[#3B82F6]/50'
+                    : 'bg-[#F4F7FC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
                 }`}
               >
                 {tf}
@@ -1274,12 +1270,12 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
           </div>
 
           {/* TradingView-style Speedometer Gauge */}
-          <div className="p-3 rounded-xl bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] flex flex-col items-center">
+          <div className="p-3 rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] flex flex-col items-center">
             <div className="flex items-center justify-between w-full mb-1">
-              <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                 {activeSymbol} · {selectedTf}
               </span>
-              <span className="text-[10px] font-mono text-stone-400">
+              <span className="text-[10px] font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
                 Score {currentSnap.score > 0 ? `+${currentSnap.score}` : currentSnap.score}
               </span>
             </div>
@@ -1292,7 +1288,7 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                 stroke="#E11D48"
                 strokeWidth="10"
                 strokeLinecap="round"
-                opacity="0.85"
+                opacity="0.88"
               />
               <path
                 d="M 54 30 A 80 80 0 0 1 83 18"
@@ -1305,10 +1301,10 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
               <path
                 d="M 89 17 A 80 80 0 0 1 111 17"
                 fill="none"
-                stroke="#C2A773"
+                stroke="#2563EB"
                 strokeWidth="10"
                 strokeLinecap="round"
-                opacity="0.8"
+                opacity="0.82"
               />
               <path
                 d="M 117 18 A 80 80 0 0 1 146 30"
@@ -1321,10 +1317,10 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
               <path
                 d="M 152 35 A 80 80 0 0 1 180 96"
                 fill="none"
-                stroke="#10B981"
+                stroke="#089981"
                 strokeWidth="10"
                 strokeLinecap="round"
-                opacity="0.9"
+                opacity="0.92"
               />
               {/* Needle */}
               <g
@@ -1339,31 +1335,31 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                   stroke="currentColor"
                   strokeWidth="3"
                   strokeLinecap="round"
-                  className="text-stone-800 dark:text-[#F1F0EC]"
+                  className="text-[#0B1528] dark:text-[#F1F5F9]"
                 />
-                <circle r="5" fill="#C2A773" />
+                <circle r="5" fill="#2563EB" />
               </g>
             </svg>
 
             <div className={`text-sm font-extrabold tracking-tight -mt-1 ${ratingColor}`}>
               {currentSnap.rating}
             </div>
-            <div className="grid grid-cols-3 gap-3 mt-2 w-full text-center font-mono text-[10px]">
+            <div className="grid grid-cols-3 gap-3 mt-2 w-full text-center font-mono text-[10px] tabular-nums">
               <div>
                 <div className="text-[#E11D48] font-bold">{currentSnap.sells}</div>
-                <div className="font-sans text-stone-400">Sell</div>
+                <div className="font-sans text-[#64748B] dark:text-[#94A3B8]">Sell</div>
               </div>
               <div>
-                <div className="text-[#9A8050] dark:text-[#C2A773] font-bold">
+                <div className="text-[#2563EB] dark:text-[#60A5FA] font-bold">
                   {currentSnap.neutrals}
                 </div>
-                <div className="font-sans text-stone-400">Neutral</div>
+                <div className="font-sans text-[#64748B] dark:text-[#94A3B8]">Neutral</div>
               </div>
               <div>
-                <div className="text-[#059669] dark:text-[#2BD391] font-bold">
+                <div className="text-[#089981] font-bold">
                   {currentSnap.buys}
                 </div>
-                <div className="font-sans text-stone-400">Buy</div>
+                <div className="font-sans text-[#64748B] dark:text-[#94A3B8]">Buy</div>
               </div>
             </div>
           </div>
@@ -1380,18 +1376,18 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                   onClick={() => setSelectedTf(s.tf)}
                   className={`p-1.5 rounded-lg border text-center transition-colors ${
                     selectedTf === s.tf
-                      ? 'border-[#9A8050] dark:border-[#C2A773] bg-[#9A8050]/10 dark:bg-[#C2A773]/10'
-                      : 'border-stone-300/60 dark:border-white/[0.06] bg-[#ECEAE4]/60 dark:bg-[#0C0C0E]'
+                      ? 'border-[#2563EB] dark:border-[#3B82F6] bg-[#2563EB]/10 dark:bg-[#3B82F6]/15'
+                      : 'border-[#DDE5F2] dark:border-[#1E293B] bg-[#F4F7FC] dark:bg-[#0B1120]'
                   }`}
                 >
-                  <div className="text-[9px] font-mono font-bold text-stone-500">{s.tf}</div>
+                  <div className="text-[9px] font-mono font-bold text-[#475569] dark:text-[#94A3B8]">{s.tf}</div>
                   <div
                     className={`text-[9px] font-bold truncate ${
                       bull
-                        ? 'text-[#059669] dark:text-[#2BD391]'
+                        ? 'text-[#089981]'
                         : bear
                           ? 'text-[#E11D48]'
-                          : 'text-[#9A8050] dark:text-[#C2A773]'
+                          : 'text-[#2563EB] dark:text-[#60A5FA]'
                     }`}
                   >
                     {bull ? 'BUY' : bear ? 'SELL' : 'NEUT'}
@@ -1402,18 +1398,18 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
           </div>
 
           {/* Indicator Readouts */}
-          <div className="rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] divide-y divide-stone-200/70 dark:divide-white/[0.05] text-[11px] font-mono tabular-nums">
+          <div className="rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] divide-y divide-[#DDE5F2] dark:divide-[#1E293B] text-[11px] font-mono tabular-nums">
             <div className="px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-stone-500">RSI (14)</span>
-              <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+              <span className="font-sans text-[#475569] dark:text-[#94A3B8]">RSI (14)</span>
+              <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                 {currentSnap.rsi.toFixed(1)}{' '}
                 <span
                   className={`text-[9px] ml-1 ${
                     currentSnap.rsi > 70
                       ? 'text-[#E11D48]'
                       : currentSnap.rsi < 30
-                        ? 'text-[#10B981]'
-                        : 'text-stone-400'
+                        ? 'text-[#089981]'
+                        : 'text-[#64748B]'
                   }`}
                 >
                   {currentSnap.rsi > 70 ? 'OB' : currentSnap.rsi < 30 ? 'OS' : 'OK'}
@@ -1421,12 +1417,10 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
               </span>
             </div>
             <div className="px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-stone-500">MACD Hist</span>
+              <span className="font-sans text-[#475569] dark:text-[#94A3B8]">MACD Hist</span>
               <span
                 className={`font-bold ${
-                  currentSnap.macdHist >= 0
-                    ? 'text-[#059669] dark:text-[#2BD391]'
-                    : 'text-[#E11D48]'
+                  currentSnap.macdHist >= 0 ? 'text-[#089981]' : 'text-[#E11D48]'
                 }`}
               >
                 {currentSnap.macdHist >= 0 ? '+' : ''}
@@ -1434,8 +1428,8 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
               </span>
             </div>
             <div className="px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-stone-500">EMA 20 / 50</span>
-              <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+              <span className="font-sans text-[#475569] dark:text-[#94A3B8]">EMA 20 / 50</span>
+              <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                 {currentSnap.ema20.toFixed(digits)} / {currentSnap.ema50.toFixed(digits)}
               </span>
             </div>
@@ -1444,30 +1438,30 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
           {/* Classic Floor Pivots (Click to Pre-Fill Ticket) */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="font-bold uppercase tracking-wider text-stone-400">
+              <span className="font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                 Pivot Levels
               </span>
-              <span className="text-stone-400">Click to fill entry</span>
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Click to fill entry</span>
             </div>
             <div className="grid grid-cols-5 gap-1 font-mono text-[10px] tabular-nums">
               {(
                 [
-                  { label: 'S2', val: currentSnap.s2, tone: 'text-[#059669] dark:text-[#2BD391]' },
-                  { label: 'S1', val: currentSnap.s1, tone: 'text-[#059669] dark:text-[#2BD391]' },
-                  { label: 'P', val: currentSnap.pivot, tone: 'text-[#9A8050] dark:text-[#C2A773]' },
-                  { label: 'R1', val: currentSnap.r1, tone: 'text-[#BE123C] dark:text-[#FB7185]' },
-                  { label: 'R2', val: currentSnap.r2, tone: 'text-[#BE123C] dark:text-[#FB7185]' },
+                  { label: 'S2', val: currentSnap.s2, tone: 'text-[#089981]' },
+                  { label: 'S1', val: currentSnap.s1, tone: 'text-[#089981]' },
+                  { label: 'P', val: currentSnap.pivot, tone: 'text-[#2563EB] dark:text-[#60A5FA]' },
+                  { label: 'R1', val: currentSnap.r1, tone: 'text-[#E11D48]' },
+                  { label: 'R2', val: currentSnap.r2, tone: 'text-[#E11D48]' },
                 ] as const
               ).map((lv) => (
                 <button
                   key={lv.label}
                   type="button"
                   onClick={() => onUseLevelPrice(lv.val.toFixed(digits))}
-                  className="p-1.5 rounded-lg bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] hover:border-[#9A8050] dark:hover:border-[#C2A773] text-center transition-colors"
+                  className="p-1.5 rounded-lg bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB] dark:hover:border-[#3B82F6] text-center transition-colors"
                   title={`Use ${lv.label} (${lv.val.toFixed(digits)})`}
                 >
                   <div className={`font-bold ${lv.tone}`}>{lv.label}</div>
-                  <div className="text-[9px] text-stone-600 dark:text-[#D5D2CA] truncate">
+                  <div className="text-[9px] text-[#475569] dark:text-[#94A3B8] truncate">
                     {lv.val.toFixed(digits > 3 ? 3 : digits)}
                   </div>
                 </button>
@@ -1487,8 +1481,8 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                 onClick={() => setImpactFilter(flt)}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors ${
                   impactFilter === flt
-                    ? 'bg-[#9A8050]/18 text-[#856D41] dark:bg-[#C2A773]/20 dark:text-[#C2A773]'
-                    : 'bg-[#ECEAE4] dark:bg-[#0C0C0E] text-stone-500'
+                    ? 'bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]'
+                    : 'bg-[#F4F7FC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 {flt === 'ALL' ? 'All Events' : 'High Impact'}
@@ -1497,11 +1491,11 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
           </div>
 
           {feedLoading && !calendarEvents.length ? (
-            <div className="py-10 text-center text-xs text-stone-500">
+            <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               Loading economic calendar…
             </div>
           ) : visibleEvents.length === 0 ? (
-            <div className="py-10 text-center text-xs text-stone-500">
+            <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               No scheduled events found.
             </div>
           ) : (
@@ -1513,29 +1507,29 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                     ? 'bg-[#E11D48]'
                     : imp === 'medium'
                       ? 'bg-amber-500'
-                      : 'bg-stone-400';
+                      : 'bg-[#94A3B8]';
                 return (
                   <div
                     key={`${ev.title}-${ev.date}-${idx}`}
-                    className="p-2 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] space-y-1"
+                    className="p-2 rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] space-y-1"
                   >
                     <div className="flex items-center justify-between gap-1.5 text-[10px]">
                       <span className="inline-flex items-center gap-1.5 font-bold">
                         <span className={`w-2 h-2 rounded-full ${dotColor}`} />
-                        <span className="px-1.5 py-0.2 rounded bg-stone-200 dark:bg-white/[0.08] font-mono">
+                        <span className="px-1.5 py-0.5 rounded bg-[#EBF0FA] dark:bg-[#1E293B] font-mono">
                           {ev.country}
                         </span>
-                        <span className="uppercase text-stone-500">{ev.impact}</span>
+                        <span className="uppercase text-[#475569] dark:text-[#94A3B8]">{ev.impact}</span>
                       </span>
-                      <span className="font-mono text-stone-400">
+                      <span className="font-mono text-[#64748B] dark:text-[#94A3B8]">
                         {formatRelativeTime(ev.date)}
                       </span>
                     </div>
-                    <div className="text-xs font-semibold text-stone-900 dark:text-[#F1F0EC] leading-snug">
+                    <div className="text-xs font-semibold text-[#0B1528] dark:text-[#F1F5F9] leading-snug">
                       {ev.title}
                     </div>
                     {(ev.forecast || ev.previous) && (
-                      <div className="flex items-center gap-3 text-[10px] font-mono text-stone-500 dark:text-[#8E8C85]">
+                      <div className="flex items-center gap-3 text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#94A3B8]">
                         {ev.forecast && <span>Fcst: {ev.forecast}</span>}
                         {ev.previous && <span>Prev: {ev.previous}</span>}
                       </div>
@@ -1551,9 +1545,9 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
       {subTab === 'NEWS' && (
         <div className="space-y-2">
           {feedLoading && !newsArticles.length ? (
-            <div className="py-10 text-center text-xs text-stone-500">Loading live headlines…</div>
+            <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">Loading live headlines…</div>
           ) : newsArticles.length === 0 ? (
-            <div className="py-10 text-center text-xs text-stone-500">
+            <div className="py-10 text-center text-xs text-[#475569] dark:text-[#94A3B8]">
               No market headlines available right now.
             </div>
           ) : (
@@ -1563,22 +1557,22 @@ export const TechnicalSignalsCalendarPanel = React.memo(function TechnicalSignal
                 href={art.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block p-2.5 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] hover:border-[#9A8050]/60 dark:hover:border-[#C2A773]/60 transition-colors space-y-1"
+                className="block p-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] hover:border-[#2563EB]/60 dark:hover:border-[#3B82F6]/60 transition-colors space-y-1"
               >
                 <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span className="px-1.5 py-0.5 rounded bg-[#9A8050]/15 text-[#856D41] dark:bg-[#C2A773]/18 dark:text-[#C2A773] font-bold">
+                  <span className="px-1.5 py-0.5 rounded bg-[#2563EB]/12 text-[#1E40AF] dark:bg-[#3B82F6]/18 dark:text-[#93C5FD] font-bold">
                     {art.source}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-stone-400">
+                  <span className="inline-flex items-center gap-1 font-mono text-[#64748B] dark:text-[#94A3B8]">
                     {formatRelativeTime(art.pubDate)}
                     <ExternalLink className="w-2.5 h-2.5" />
                   </span>
                 </div>
-                <div className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC] leading-snug">
+                <div className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9] leading-snug">
                   {art.title}
                 </div>
                 {art.summary && (
-                  <p className="text-[11px] text-stone-500 dark:text-[#8E8C85] line-clamp-2 leading-relaxed">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">
                     {art.summary}
                   </p>
                 )}
@@ -1644,16 +1638,16 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
   const triggeredAlerts = alerts.filter((a) => Boolean(a.triggeredAt));
 
   return (
-    <div className="p-3 space-y-3 bg-[#FAF9F7] dark:bg-[#141418]">
+    <div className="p-3 space-y-3 bg-[#FFFFFF] dark:bg-[#0F172A] text-[#0B1528] dark:text-[#F1F5F9]">
       {/* Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-stone-200/80 dark:border-white/[0.065]">
+      <div className="flex items-center justify-between pb-2 border-b border-[#DDE5F2] dark:border-[#1E293B]">
         <div className="flex items-center gap-2">
-          <BellRing className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
-          <span className="text-xs font-bold text-stone-900 dark:text-[#F1F0EC]">
+          <BellRing className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6]" />
+          <span className="text-xs font-bold text-[#0B1528] dark:text-[#F1F5F9]">
             Live Price Alerts
           </span>
         </div>
-        <span className="px-1.5 py-0.5 rounded bg-[#9A8050]/15 dark:bg-[#C2A773]/18 text-[10px] font-mono font-bold text-[#856D41] dark:text-[#C2A773]">
+        <span className="px-1.5 py-0.5 rounded bg-[#2563EB]/12 dark:bg-[#3B82F6]/18 text-[10px] font-mono font-bold tabular-nums text-[#1E40AF] dark:text-[#93C5FD]">
           {activeAlerts.length} Active
         </span>
       </div>
@@ -1661,14 +1655,14 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
       {/* Create Alert Form */}
       <form
         onSubmit={handleSubmit}
-        className="p-2.5 rounded-xl bg-[#ECEAE4]/70 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.07] space-y-2"
+        className="p-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] space-y-2"
       >
         <div className="flex items-center justify-between text-[11px]">
           <span className="font-bold flex items-center gap-1.5">
             <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
             {activeSymbol}
           </span>
-          <span className="font-mono text-[10px] text-stone-500">
+          <span className="font-mono text-[10px] tabular-nums text-[#475569] dark:text-[#94A3B8]">
             Live: {activeQuote ? activeQuote.bid.toFixed(digits) : '—'}
           </span>
         </div>
@@ -1679,8 +1673,8 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
             onClick={() => setCondition('ABOVE')}
             className={`h-7 rounded-md text-[10px] font-bold flex items-center justify-center gap-1 transition-colors ${
               condition === 'ABOVE'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-[#FAF9F7] dark:bg-[#141418] text-stone-500 border border-stone-300/60 dark:border-white/[0.08]'
+                ? 'bg-[#089981] text-white'
+                : 'bg-[#FFFFFF] dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
             }`}
           >
             <TrendingUp className="w-3 h-3" />
@@ -1692,7 +1686,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
             className={`h-7 rounded-md text-[10px] font-bold flex items-center justify-center gap-1 transition-colors ${
               condition === 'BELOW'
                 ? 'bg-[#E11D48] text-white'
-                : 'bg-[#FAF9F7] dark:bg-[#141418] text-stone-500 border border-stone-300/60 dark:border-white/[0.08]'
+                : 'bg-[#FFFFFF] dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
             }`}
           >
             <TrendingDown className="w-3 h-3" />
@@ -1708,7 +1702,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
             value={targetPrice}
             onChange={(e) => setTargetPrice(e.target.value)}
             placeholder="Target price"
-            className="w-full h-8 px-2.5 rounded-lg bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.09] font-mono text-xs font-bold outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
+            className="w-full h-8 px-2.5 rounded-lg bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#C5D2E8] dark:border-[#334155] font-mono text-xs font-bold tabular-nums outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
           />
           {activeQuote && (
             <div className="grid grid-cols-3 gap-1">
@@ -1721,7 +1715,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
                   key={b.label}
                   type="button"
                   onClick={() => setTargetPrice((activeQuote.mid * b.mul).toFixed(digits))}
-                  className="h-6 rounded bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/60 dark:border-white/[0.07] text-[9px] font-mono font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white"
+                  className="h-6 rounded bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] text-[9px] font-mono font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-white"
                 >
                   {b.label}
                 </button>
@@ -1736,12 +1730,12 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
           onChange={(e) => setNote(e.target.value)}
           placeholder="Optional note (e.g. Breakout level)..."
           maxLength={60}
-          className="w-full h-8 px-2.5 rounded-lg bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/70 dark:border-white/[0.09] text-xs outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
+          className="w-full h-8 px-2.5 rounded-lg bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#C5D2E8] dark:border-[#334155] text-xs outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6]"
         />
 
         <button
           type="submit"
-          className="w-full h-8 rounded-lg bg-[#9A8050] hover:bg-[#A88D5B] dark:bg-[#C2A773] dark:hover:bg-[#CEB686] text-[#FAF9F6] dark:text-[#0C0C0E] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+          className="w-full h-8 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#60A5FA] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Price Alert
@@ -1750,11 +1744,11 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
 
       {/* Active Alerts List */}
       <div className="space-y-1.5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
           Watching ({activeAlerts.length})
         </div>
         {activeAlerts.length === 0 ? (
-          <div className="py-5 text-center text-xs text-stone-500 rounded-xl bg-[#ECEAE4]/50 dark:bg-[#0C0C0E] border border-stone-300/50 dark:border-white/[0.06]">
+          <div className="py-5 text-center text-xs text-[#475569] dark:text-[#94A3B8] rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B]">
             No active alerts. Create one above to get audio &amp; toast notifications.
           </div>
         ) : (
@@ -1766,7 +1760,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
             return (
               <div
                 key={a.id}
-                className="p-2 rounded-xl bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border border-stone-300/60 dark:border-white/[0.06] flex items-center justify-between gap-2"
+                className="p-2 rounded-xl bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-between gap-2"
               >
                 <button
                   type="button"
@@ -1776,16 +1770,16 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold">{a.symbol}</span>
                     <span
-                      className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tabular-nums ${
                         a.condition === 'ABOVE'
-                          ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#2BD391]'
-                          : 'bg-[#E11D48]/15 text-[#BE123C] dark:text-[#FB7185]'
+                          ? 'bg-[#089981]/12 text-[#089981]'
+                          : 'bg-[#E11D48]/12 text-[#E11D48]'
                       }`}
                     >
                       {a.condition === 'ABOVE' ? '≥' : '≤'} {a.targetPrice.toFixed(d)}
                     </span>
                   </div>
-                  <div className="text-[10px] font-mono text-stone-500 truncate mt-0.5">
+                  <div className="text-[10px] font-mono tabular-nums text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">
                     {live > 0 ? `${distPct >= 0 ? '+' : ''}${distPct.toFixed(2)}% away` : 'Watching'}
                     {a.note ? ` · ${a.note}` : ''}
                   </div>
@@ -1793,7 +1787,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
                 <button
                   type="button"
                   onClick={() => onDeleteAlert(a.id)}
-                  className="w-7 h-7 rounded-lg hover:bg-[#E11D48]/15 text-stone-400 hover:text-[#E11D48] flex items-center justify-center shrink-0"
+                  className="w-7 h-7 rounded-lg hover:bg-[#E11D48]/12 text-[#64748B] hover:text-[#E11D48] flex items-center justify-center shrink-0"
                   aria-label="Delete alert"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1807,7 +1801,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
       {/* Triggered Alerts */}
       {triggeredAlerts.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
             Triggered ({triggeredAlerts.length})
           </div>
           {triggeredAlerts.map((a) => {
@@ -1816,17 +1810,17 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
             return (
               <div
                 key={a.id}
-                className="p-2 rounded-xl bg-[#9A8050]/10 dark:bg-[#C2A773]/10 border border-[#9A8050]/30 dark:border-[#C2A773]/25 flex items-center justify-between gap-2"
+                className="p-2 rounded-xl bg-[#2563EB]/8 dark:bg-[#3B82F6]/12 border border-[#2563EB]/25 dark:border-[#3B82F6]/30 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-xs font-bold">
-                    <Bell className="w-3 h-3 text-[#9A8050] dark:text-[#C2A773]" />
+                    <Bell className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
                     <span>{a.symbol}</span>
-                    <span className="font-mono text-[10px]">
+                    <span className="font-mono text-[10px] tabular-nums">
                       {a.condition === 'ABOVE' ? '≥' : '≤'} {a.targetPrice.toFixed(d)}
                     </span>
                   </div>
-                  <div className="text-[10px] text-stone-500 truncate">
+                  <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] truncate">
                     Hit {a.triggeredAt ? new Date(a.triggeredAt).toLocaleTimeString() : ''}
                     {a.note ? ` · ${a.note}` : ''}
                   </div>
@@ -1835,7 +1829,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
                   <button
                     type="button"
                     onClick={() => onResetAlert(a.id)}
-                    className="w-7 h-7 rounded-lg hover:bg-stone-300/60 dark:hover:bg-white/[0.08] text-stone-500 flex items-center justify-center"
+                    className="w-7 h-7 rounded-lg hover:bg-[#DDE5F2] dark:hover:bg-[#1E293B] text-[#475569] dark:text-[#94A3B8] flex items-center justify-center"
                     title="Re-arm alert"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -1843,7 +1837,7 @@ export const PriceAlertsPanel = React.memo(function PriceAlertsPanel({
                   <button
                     type="button"
                     onClick={() => onDeleteAlert(a.id)}
-                    className="w-7 h-7 rounded-lg hover:bg-[#E11D48]/15 text-stone-400 hover:text-[#E11D48] flex items-center justify-center"
+                    className="w-7 h-7 rounded-lg hover:bg-[#E11D48]/12 text-[#64748B] hover:text-[#E11D48] flex items-center justify-center"
                     title="Delete alert"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -1882,39 +1876,39 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-[#0B1120]/55 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/80 dark:border-[#C2A773]/25 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-[#FFFFFF] dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] shadow-2xl overflow-hidden text-[#0B1528] dark:text-[#F1F5F9]"
       >
-        <div className="px-4 py-3 border-b border-stone-200 dark:border-white/[0.08] flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-[#9A8050] dark:text-[#C2A773]" />
-            <h2 className="text-sm font-bold text-stone-900 dark:text-[#F1F0EC]">
+            <Keyboard className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6]" />
+            <h2 className="text-sm font-bold text-[#0B1528] dark:text-[#F1F5F9]">
               Pro Terminal Keyboard Shortcuts
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-7 h-7 rounded-lg hover:bg-stone-200/70 dark:hover:bg-white/[0.08] flex items-center justify-center text-stone-500"
+            className="w-7 h-7 rounded-lg hover:bg-[#F4F7FC] dark:hover:bg-[#162033] flex items-center justify-center text-[#475569] dark:text-[#94A3B8]"
             aria-label="Close shortcuts"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-3 divide-y divide-stone-200/70 dark:divide-white/[0.06] max-h-[70vh] overflow-y-auto">
+        <div className="p-3 divide-y divide-[#DDE5F2] dark:divide-[#1E293B] max-h-[70vh] overflow-y-auto">
           {SHORTCUT_ITEMS.map((item) => (
             <div key={item.desc} className="py-2 flex items-center justify-between gap-3">
-              <span className="text-xs text-stone-700 dark:text-[#D5D2CA]">{item.desc}</span>
+              <span className="text-xs text-[#475569] dark:text-[#94A3B8]">{item.desc}</span>
               <div className="flex items-center gap-1 shrink-0">
                 {item.keys.map((k) => (
                   <kbd
                     key={k}
-                    className="px-2 py-0.5 rounded-md bg-[#ECEAE4] dark:bg-[#0C0C0E] border border-stone-300/80 dark:border-white/[0.14] font-mono text-[11px] font-bold text-[#9A8050] dark:text-[#C2A773] shadow-sm"
+                    className="px-2 py-0.5 rounded-md bg-[#F4F7FC] dark:bg-[#0B1120] border border-[#C5D2E8] dark:border-[#334155] font-mono text-[11px] font-bold text-[#2563EB] dark:text-[#60A5FA] shadow-xs"
                   >
                     {k}
                   </kbd>
@@ -1924,9 +1918,9 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
           ))}
         </div>
 
-        <div className="px-4 py-2.5 bg-[#ECEAE4]/60 dark:bg-[#0C0C0E] border-t border-stone-200 dark:border-white/[0.06] text-[10px] text-stone-500 flex items-center justify-between">
+        <div className="px-4 py-2.5 bg-[#F4F7FC] dark:bg-[#0B1120] border-t border-[#DDE5F2] dark:border-[#1E293B] text-[10px] text-[#475569] dark:text-[#94A3B8] flex items-center justify-between">
           <span>Disabled automatically while typing in inputs</span>
-          <span className="font-mono text-[#9A8050] dark:text-[#C2A773]">Goltree TV Pro</span>
+          <span className="font-mono font-semibold text-[#2563EB] dark:text-[#60A5FA]">Goltree TV Pro</span>
         </div>
       </div>
     </div>

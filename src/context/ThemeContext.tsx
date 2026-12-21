@@ -4,12 +4,12 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-const STORAGE_KEY = 'goltree-theme';
-const COOKIE_NAME = 'gt_theme';
+const STORAGE_KEY = 'goltree-theme-v2';
+const COOKIE_NAME = 'gt_theme_v2';
 
 function readCookieTheme(): ThemeMode | null {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(/(?:^|;\s*)gt_theme=([^;]+)/);
+  const match = document.cookie.match(/(?:^|;\s*)gt_theme_v2=([^;]+)/);
   const val = match ? decodeURIComponent(match[1]) : null;
   if (val === 'light' || val === 'dark' || val === 'system') return val;
   return null;
@@ -31,7 +31,7 @@ function resolveMode(mode: ThemeMode): 'light' | 'dark' {
   if (mode === 'system' && typeof window !== 'undefined') {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  return mode === 'light' ? 'light' : 'dark';
+  return mode === 'dark' ? 'dark' : 'light';
 }
 
 function applyThemeToDom(actual: 'light' | 'dark') {
@@ -42,7 +42,7 @@ function applyThemeToDom(actual: 'light' | 'dark') {
   root.style.colorScheme = actual;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', actual === 'dark' ? '#0C0C0E' : '#F2F1EE');
+    meta.setAttribute('content', actual === 'dark' ? '#080D18' : '#F4F7FC');
   }
 }
 
@@ -54,26 +54,25 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'dark',
-  resolvedTheme: 'dark',
+  theme: 'light',
+  resolvedTheme: 'light',
   setTheme: () => {},
   toggleTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>('dark');
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
+  const [theme, setThemeState] = useState<ThemeMode>('light');
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
 
-  // Hydrate initial preference: cross-subdomain cookie takes precedence over localStorage
+  // Hydrate initial preference: Light-First default across all Goltree subdomains
   useEffect(() => {
     const fromCookie = readCookieTheme();
-    const fromStorage = (localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem('apextrade-theme')) as ThemeMode | null;
+    const fromStorage = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
     const validStorage =
       fromStorage === 'light' || fromStorage === 'dark' || fromStorage === 'system'
         ? fromStorage
         : null;
-    const initial: ThemeMode = fromCookie || validStorage || 'dark';
+    const initial: ThemeMode = fromCookie || validStorage || 'light';
     setThemeState(initial);
     if (!fromCookie && validStorage) {
       writeCookieTheme(validStorage);
@@ -83,7 +82,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyThemeToDom(actual);
   }, []);
 
-  // Apply changes & watch OS preference + cross-tab storage sync
   useEffect(() => {
     const apply = () => {
       const actual = resolveMode(theme);

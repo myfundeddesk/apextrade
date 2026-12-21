@@ -1,29 +1,29 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
   Bitcoin,
+  Building2,
+  Check,
+  CheckCircle2,
+  Clock,
   Coins,
+  Copy,
   CreditCard,
   ExternalLink,
   Landmark,
+  Lock,
   RefreshCw,
+  ShieldCheck,
   Smartphone,
+  Sparkles,
   Wallet,
 } from 'lucide-react';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
-import {
-  Badge,
-  Button,
-  Card,
-  Drawer,
-  IconBadge,
-  PageHeader,
-  type IconTone,
-} from '@/components/ui/AppleUI';
 import { TX_METHOD_LABEL, type KycStatus } from '@/lib/types';
 
 interface PaymentMethod {
@@ -37,6 +37,8 @@ interface PaymentMethod {
   feePercent: number;
   processingTime: string;
   instructions?: string;
+  receiveDetails?: Record<string, string>;
+  sortOrder?: number;
 }
 
 interface TradingAccount {
@@ -46,6 +48,7 @@ interface TradingAccount {
   mode: 'REAL' | 'DEMO';
   status: string;
   balanceCents: number;
+  nickname?: string | null;
   metrics?: { freeMarginCents: number };
 }
 
@@ -54,57 +57,111 @@ interface MeResponse {
   wallet?: { balanceCents: number; currency: string };
 }
 
-function getMethodVisual(method: PaymentMethod): {
-  tone: IconTone;
-  ring: string;
-  accent: string;
-  icon: React.ReactNode;
-} {
-  if (method.id === 'STRIPE_CARD' || method.kind === 'CARD') {
+interface WithdrawalReceipt {
+  reference: string;
+  methodName: string;
+  isUpi: boolean;
+  amountUsd: number;
+  feeUsd: number;
+  netUsd: number;
+  inrEstimate?: number;
+  fxRate?: number;
+  sourceLabel: string;
+  destination: string;
+}
+
+const WITHDRAW_CHIPS = [50, 100, 250, 500, 1000];
+
+const METHOD_PRIORITY: Record<string, number> = {
+  UPI: 0,
+  CRYPTO_USDT_TRC20: 1,
+  CRYPTO_USDT_ERC20: 2,
+  CRYPTO_BTC: 3,
+  BANK_WIRE: 4,
+  BANK_TRANSFER: 5,
+  STRIPE_CARD: 6,
+};
+
+function sortWithdrawMethods(list: PaymentMethod[]): PaymentMethod[] {
+  return [...list].sort((a, b) => {
+    const pa =
+      a.kind === 'UPI' || a.id === 'UPI'
+        ? 0
+        : (METHOD_PRIORITY[a.id] ?? 10 + (a.sortOrder ?? 99));
+    const pb =
+      b.kind === 'UPI' || b.id === 'UPI'
+        ? 0
+        : (METHOD_PRIORITY[b.id] ?? 10 + (b.sortOrder ?? 99));
+    return pa - pb;
+  });
+}
+
+function formatUsd(amount: number): string {
+  return (
+    '$' +
+    amount.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  );
+}
+
+function formatInr(amount: number): string {
+  return (
+    '₹' +
+    amount.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  );
+}
+
+function getMethodMeta(method: PaymentMethod) {
+  if (method.id === 'UPI' || method.kind === 'UPI') {
     return {
-      tone: 'indigo',
-      ring: 'hover:border-indigo-500/60 hover:ring-2 hover:ring-indigo-500/15',
-      accent: 'text-indigo-600 dark:text-indigo-400',
-      icon: <CreditCard className="w-5 h-5" />,
+      shortName: 'UPI Payout',
+      subLabel: 'Instant INR to GPay / PhonePe / Paytm',
+      icon: <Smartphone className="w-5 h-5" />,
+      badgeBg: 'bg-blue-50 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400',
     };
   }
-  if (method.id === 'CRYPTO_BTC') {
+  if (method.id === 'CRYPTO_USDT_TRC20') {
     return {
-      tone: 'orange',
-      ring: 'hover:border-orange-500/60 hover:ring-2 hover:ring-orange-500/15',
-      accent: 'text-orange-600 dark:text-orange-400',
-      icon: <Bitcoin className="w-5 h-5" />,
+      shortName: 'USDT (TRC20)',
+      subLabel: 'TRON Network',
+      icon: <Coins className="w-5 h-5" />,
+      badgeBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
     };
   }
   if (method.id === 'CRYPTO_USDT_ERC20') {
     return {
-      tone: 'cyan',
-      ring: 'hover:border-cyan-500/60 hover:ring-2 hover:ring-cyan-500/15',
-      accent: 'text-cyan-600 dark:text-cyan-400',
+      shortName: 'USDT (ERC20)',
+      subLabel: 'Ethereum Mainnet',
       icon: <Coins className="w-5 h-5" />,
+      badgeBg: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
     };
   }
-  if (method.id === 'CRYPTO_USDT_TRC20' || method.kind === 'CRYPTO') {
+  if (method.id === 'CRYPTO_BTC' || method.kind === 'CRYPTO') {
     return {
-      tone: 'emerald',
-      ring: 'hover:border-emerald-500/60 hover:ring-2 hover:ring-emerald-500/15',
-      accent: 'text-emerald-600 dark:text-emerald-400',
-      icon: <Coins className="w-5 h-5" />,
+      shortName: method.id === 'CRYPTO_BTC' ? 'Bitcoin (BTC)' : method.name,
+      subLabel: method.receiveDetails?.network || 'Crypto Wallet',
+      icon: <Bitcoin className="w-5 h-5" />,
+      badgeBg: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
     };
   }
-  if (method.id === 'UPI' || method.kind === 'UPI') {
+  if (method.id === 'STRIPE_CARD' || method.kind === 'CARD') {
     return {
-      tone: 'violet',
-      ring: 'hover:border-violet-500/60 hover:ring-2 hover:ring-violet-500/15',
-      accent: 'text-violet-600 dark:text-violet-400',
-      icon: <Smartphone className="w-5 h-5" />,
+      shortName: 'Bank Card Refund',
+      subLabel: 'Visa / Mastercard',
+      icon: <CreditCard className="w-5 h-5" />,
+      badgeBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
     };
   }
   return {
-    tone: 'blue',
-    ring: 'hover:border-blue-500/60 hover:ring-2 hover:ring-blue-500/15',
-    accent: 'text-blue-600 dark:text-blue-400',
+    shortName: 'Bank Wire',
+    subLabel: 'IBAN / SWIFT / IMPS',
     icon: <Landmark className="w-5 h-5" />,
+    badgeBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   };
 }
 
@@ -116,14 +173,20 @@ export default function WithdrawalPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [selected, setSelected] = useState<PaymentMethod | null>(null);
+  const [selectedId, setSelectedId] = useState<string>('');
   const [sourceType, setSourceType] = useState<'WALLET' | 'ACCOUNT'>('WALLET');
   const [sourceId, setSourceId] = useState('');
   const [amountUsd, setAmountUsd] = useState('50');
-  const [destination, setDestination] = useState('');
+
+  // Rail-specific destination fields
+  const [upiIdInput, setUpiIdInput] = useState('');
+  const [upiHolderName, setUpiHolderName] = useState('');
+  const [genericDestination, setGenericDestination] = useState('');
+
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
-  const [successRef, setSuccessRef] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<WithdrawalReceipt | null>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -134,7 +197,13 @@ export default function WithdrawalPage() {
         apiFetch<{ accounts: TradingAccount[] }>('/api/accounts'),
         apiFetch<MeResponse>('/api/auth/me'),
       ]);
-      setMethods((mRes.methods || []).filter((m) => m.withdrawEnabled));
+      const enabled = sortWithdrawMethods((mRes.methods || []).filter((m) => m.withdrawEnabled));
+      setMethods(enabled);
+      setSelectedId((prev) => {
+        if (prev && enabled.some((m) => m.id === prev)) return prev;
+        return enabled[0]?.id || '';
+      });
+
       const realAccs = (aRes.accounts || []).filter(
         (a) => a.mode === 'REAL' && a.status === 'ACTIVE'
       );
@@ -153,21 +222,59 @@ export default function WithdrawalPage() {
     load();
   }, [load]);
 
-  const openMethod = (m: PaymentMethod) => {
-    setSelected(m);
+  const selected = useMemo(
+    () => methods.find((m) => m.id === selectedId) || methods[0] || null,
+    [methods, selectedId]
+  );
+
+  const selectMethod = (m: PaymentMethod) => {
+    setSelectedId(m.id);
     setFormError('');
-    setSuccessRef(null);
-    setDestination('');
+    setReceipt(null);
     const minUsd = Math.ceil(m.minCents / 100);
     const maxUsd = Math.floor(m.maxCents / 100);
-    setAmountUsd(String(Math.min(maxUsd || minUsd, Math.max(10, minUsd))));
+    const cur = Number(amountUsd);
+    if (!Number.isFinite(cur) || cur < minUsd || cur > maxUsd) {
+      setAmountUsd(String(Math.min(maxUsd || minUsd, Math.max(50, minUsd))));
+    }
   };
 
   const selectedAccount = accounts.find((a) => a.id === sourceId);
   const availableCents =
     sourceType === 'WALLET'
       ? walletCents
-      : selectedAccount?.metrics?.freeMarginCents ?? selectedAccount?.balanceCents ?? 0;
+      : (selectedAccount?.metrics?.freeMarginCents ?? selectedAccount?.balanceCents ?? 0);
+
+  const sourceLabel =
+    sourceType === 'ACCOUNT' && selectedAccount
+      ? `Trading Account #${selectedAccount.number} (${selectedAccount.type})`
+      : 'Funding Wallet (USD)';
+
+  const isUpi = Boolean(selected && (selected.id === 'UPI' || selected.kind === 'UPI'));
+  const isCrypto = Boolean(selected && selected.kind === 'CRYPTO');
+
+  const usdInrRate = useMemo(() => {
+    const r = Number(selected?.receiveDetails?.usdInrRate);
+    return Number.isFinite(r) && r > 0 ? r : 84.5;
+  }, [selected]);
+
+  const parsedAmount = useMemo(() => {
+    const n = Number(amountUsd);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }, [amountUsd]);
+
+  const feeUsd = selected ? Number(((parsedAmount * selected.feePercent) / 100).toFixed(2)) : 0;
+  const netUsd = Math.max(0, Number((parsedAmount - feeUsd).toFixed(2)));
+  const inrEstimate = Number((netUsd * usdInrRate).toFixed(2));
+
+  const minUsd = selected ? selected.minCents / 100 : 10;
+  const maxUsd = selected ? selected.maxCents / 100 : 50000;
+
+  const resolvedDestination = isUpi
+    ? upiHolderName.trim()
+      ? `${upiIdInput.trim()} (${upiHolderName.trim()})`
+      : upiIdInput.trim()
+    : genericDestination.trim();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,18 +285,34 @@ export default function WithdrawalPage() {
       setFormError('Identity verification (KYC) must be approved before withdrawing.');
       return;
     }
-
-    const parsedAmount = Number(amountUsd);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setFormError('Enter a valid positive USD amount.');
       return;
     }
-    if (sourceType === 'ACCOUNT' && !sourceId) {
-      setFormError('Select a source real trading account.');
+    if (parsedAmount < minUsd || parsedAmount > maxUsd) {
+      setFormError(`Withdrawal must be between ${formatUsd(minUsd)} and ${formatUsd(maxUsd)}.`);
       return;
     }
-    if (destination.trim().length < 4) {
-      setFormError('Enter a valid destination address, UPI ID, or IBAN.');
+    if (Math.round(parsedAmount * 100) > availableCents) {
+      setFormError(`Insufficient available balance (${formatUsdCents(availableCents)}).`);
+      return;
+    }
+    if (sourceType === 'ACCOUNT' && !sourceId) {
+      setFormError('Select a source Real trading account.');
+      return;
+    }
+    if (isUpi) {
+      const cleanUpi = upiIdInput.trim();
+      if (!cleanUpi.includes('@') || cleanUpi.length < 5) {
+        setFormError('Enter a valid destination UPI ID (e.g. name@okaxis or 9876543210@ybl).');
+        return;
+      }
+      if (upiHolderName.trim().length < 2) {
+        setFormError('Enter the bank account holder name registered on this UPI ID.');
+        return;
+      }
+    } else if (resolvedDestination.length < 4) {
+      setFormError('Enter a valid receiving wallet address, IBAN, or bank account detail.');
       return;
     }
 
@@ -204,322 +327,656 @@ export default function WithdrawalPage() {
             amountUsd: parsedAmount,
             sourceType,
             sourceId: sourceType === 'ACCOUNT' ? sourceId : undefined,
-            destination: destination.trim(),
+            destination: resolvedDestination,
           }),
         }
       );
-      setSuccessRef(res.transaction?.reference || 'Submitted');
-      setDestination('');
+
+      setReceipt({
+        reference: res.transaction?.reference || 'WDR-SUBMITTED',
+        methodName: TX_METHOD_LABEL[selected.id] || selected.name,
+        isUpi,
+        amountUsd: parsedAmount,
+        feeUsd,
+        netUsd,
+        inrEstimate: isUpi ? inrEstimate : undefined,
+        fxRate: isUpi ? usdInrRate : undefined,
+        sourceLabel,
+        destination: resolvedDestination,
+      });
+
+      setUpiIdInput('');
+      setUpiHolderName('');
+      setGenericDestination('');
       await load();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Withdrawal failed.');
+      setFormError(err instanceof Error ? err.message : 'Withdrawal submission failed.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const parsedAmount = Number(amountUsd) || 0;
-  const feeAmount = selected ? (parsedAmount * selected.feePercent) / 100 : 0;
+  const copyReference = async (ref: string) => {
+    try {
+      await navigator.clipboard.writeText(ref);
+      setCopiedRef(true);
+      setTimeout(() => setCopiedRef(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <PageHeader
-        title="Withdraw Funds"
-        subtitle="Request a payout from your Funding Wallet or Real trading account."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/pa/payments/history">
-              <Button variant="outline" size="sm">
-                Transaction History
-              </Button>
-            </Link>
-            <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
+    <div className="max-w-6xl mx-auto space-y-6 pb-10">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 text-[11px] font-semibold tracking-wide uppercase mb-2">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Goltree Payout Desk
           </div>
-        }
-      />
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1528] dark:text-slate-100">
+            Withdraw Funds
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Request fast payouts to your verified UPI ID, Crypto wallet, or Bank account.
+          </p>
+        </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/pa/payments/history"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 text-[#0B1528] dark:text-slate-200 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors"
+          >
+            Transaction History
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F4F7FC] dark:bg-slate-800/80 border border-[#DDE5F2] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2563EB]/60 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* KYC Warning Banner */}
       {!loading && kycStatus !== 'APPROVED' && (
-        <Card className="p-4 border-amber-500/35 bg-amber-500/5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <IconBadge tone="amber" size="sm">
-                <AlertTriangle className="w-4 h-4" />
-              </IconBadge>
-              <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  Identity verification required
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  Your KYC status is currently <span className="font-semibold">{kycStatus}</span>. Complete verification to unlock withdrawals.
-                </p>
-              </div>
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="h-9 w-9 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4" />
             </div>
-            <Link href="/pa/settings/verification">
-              <Button variant="gold" size="sm">
-                Verify Identity
-              </Button>
-            </Link>
+            <div>
+              <p className="text-sm font-bold text-[#0B1528] dark:text-white">
+                Identity verification required for payouts
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                Your KYC status is currently{' '}
+                <span className="font-mono font-semibold">{kycStatus}</span>. Complete verification to unlock instant withdrawals.
+              </p>
+            </div>
           </div>
-        </Card>
+          <Link
+            href="/pa/settings/verification"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shrink-0 transition-colors"
+          >
+            Verify Identity
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       )}
 
       {error && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5">
-          <p className="text-sm font-medium text-rose-600 dark:text-rose-400">{error}</p>
-        </Card>
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-sm font-medium text-rose-700 dark:text-rose-300">
+          {error}
+        </div>
       )}
 
-      <Card className="p-5 relative overflow-hidden">
-        <div className="absolute inset-x-0 top-0 h-0.5 bg-[#9A8050]" />
+      {/* Wallet Strip */}
+      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_1px_2px_rgba(11,21,40,0.04)] p-4 sm:p-5">
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-[#2563EB]" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <IconBadge tone="amber" size="lg">
+            <div className="h-11 w-11 rounded-xl bg-[#2563EB]/10 dark:bg-blue-500/15 border border-[#2563EB]/20 flex items-center justify-center text-[#2563EB] dark:text-blue-400">
               <Wallet className="w-5 h-5" />
-            </IconBadge>
+            </div>
             <div>
-              <p className="text-xs font-medium text-stone-500 dark:text-[#98968F]">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Funding Wallet Balance
               </p>
-              <p className="text-2xl font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC] tabular-nums">
+              <p className="text-2xl font-bold tracking-tight text-[#0B1528] dark:text-white font-mono tabular-nums">
                 {formatUsdCents(walletCents)}
               </p>
             </div>
           </div>
-          <Badge tone={kycStatus === 'APPROVED' ? 'green' : kycStatus === 'REJECTED' ? 'red' : 'amber'}>
-            KYC: {kycStatus}
-          </Badge>
-        </div>
-      </Card>
 
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="p-5 h-36 animate-pulse">
-              <div className="h-4 w-32 bg-stone-200 dark:bg-[#1A1A20] rounded mb-3" />
-              <div className="h-3 w-48 bg-stone-200/70 dark:bg-[#1A1A20]/70 rounded" />
-            </Card>
-          ))}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                kycStatus === 'APPROVED'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/25'
+                  : kycStatus === 'REJECTED'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/25'
+                    : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5" />
+              KYC: {kycStatus}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Receipt View */}
+      {receipt ? (
+        <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_8px_24px_rgba(11,21,40,0.06)] overflow-hidden">
+          <div className="bg-blue-50/80 dark:bg-blue-500/10 border-b border-[#DDE5F2] dark:border-blue-500/25 px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="h-11 w-11 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-bold text-[#0B1528] dark:text-white">
+                    Withdrawal Request Submitted
+                  </h2>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300/70">
+                    <Clock className="w-3 h-3" />
+                    Pending Review
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                  Funds have been reserved from your balance and queued for Goltree treasury dispatch.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyReference(receipt.reference)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-xs font-mono font-bold text-[#0B1528] dark:text-white hover:border-[#2563EB] shrink-0"
+            >
+              {receipt.reference}
+              {copiedRef ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-slate-400" />
+              )}
+            </button>
+          </div>
+
+          <div className="p-6 space-y-5">
+            <div className="divide-y divide-[#DDE5F2] dark:divide-slate-800 text-sm">
+              <div className="py-3 flex items-center justify-between gap-4">
+                <span className="text-slate-500 dark:text-slate-400">Reference</span>
+                <span className="font-mono font-bold text-[#0B1528] dark:text-white">
+                  {receipt.reference}
+                </span>
+              </div>
+              <div className="py-3 flex items-center justify-between gap-4">
+                <span className="text-slate-500 dark:text-slate-400">Payout Method</span>
+                <span className="font-semibold text-[#0B1528] dark:text-white">
+                  {receipt.methodName}
+                </span>
+              </div>
+              <div className="py-3 flex items-center justify-between gap-4">
+                <span className="text-slate-500 dark:text-slate-400">Source</span>
+                <span className="font-semibold text-[#0B1528] dark:text-white">
+                  {receipt.sourceLabel}
+                </span>
+              </div>
+              <div className="py-3 flex items-center justify-between gap-4">
+                <span className="text-slate-500 dark:text-slate-400">Withdrawal Amount</span>
+                <span className="font-mono font-bold text-[#0B1528] dark:text-white tabular-nums">
+                  {formatUsd(receipt.amountUsd)} USD
+                </span>
+              </div>
+              {receipt.isUpi && receipt.inrEstimate !== undefined && (
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <span className="text-slate-500 dark:text-slate-400">Estimated INR Payout</span>
+                  <span className="font-mono font-bold text-[#2563EB] dark:text-blue-400 tabular-nums">
+                    ≈ {formatInr(receipt.inrEstimate)} INR
+                  </span>
+                </div>
+              )}
+              <div className="py-3 flex items-center justify-between gap-4">
+                <span className="text-slate-500 dark:text-slate-400">Destination</span>
+                <span className="font-mono font-semibold text-[#0B1528] dark:text-white break-all text-right">
+                  {receipt.destination}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/pa/payments/history"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors"
+              >
+                Track in Payment History
+                <ExternalLink className="w-4 h-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setReceipt(null)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4F7FC] dark:bg-slate-800 border border-[#DDE5F2] dark:border-slate-700 text-sm font-semibold text-[#0B1528] dark:text-white hover:border-[#2563EB] transition-colors"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+                New Withdrawal
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : loading ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="h-40 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 animate-pulse" />
+            <div className="h-64 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 animate-pulse" />
+          </div>
+          <div className="lg:col-span-4">
+            <div className="h-72 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 animate-pulse" />
+          </div>
         </div>
       ) : methods.length === 0 ? (
-        <Card className="p-10 text-center">
-          <p className="text-sm text-stone-500 dark:text-[#98968F]">
-            No withdrawal methods are currently enabled.
+        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            No withdrawal rails are currently enabled.
           </p>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {methods.map((m) => {
-            const vis = getMethodVisual(m);
-            const isSelected = selected?.id === m.id;
-            return (
-              <Card
-                key={m.id}
-                onClick={() => openMethod(m)}
-                className={`p-5 flex flex-col justify-between gap-4 transition-all ${vis.ring} ${
-                  isSelected ? 'ring-2 ring-[#9A8050] border-[#9A8050]' : ''
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <IconBadge tone={vis.tone} size="lg">
-                      {vis.icon}
-                    </IconBadge>
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold text-stone-900 dark:text-[#F1F0EC] truncate">
-                        {TX_METHOD_LABEL[m.id] || m.name}
-                      </h3>
-                      <p className="text-xs text-stone-500 dark:text-[#98968F] mt-0.5">
-                        {m.processingTime}
-                      </p>
-                    </div>
-                  </div>
-                  <Badge tone={m.feePercent === 0 ? 'green' : 'amber'}>
-                    {m.feePercent === 0 ? '0% Fee' : `${m.feePercent}% Fee`}
-                  </Badge>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-stone-200/70 dark:border-white/[0.06] text-xs">
-                  <span className="text-stone-500 dark:text-[#98968F] tabular-nums">
-                    Limits: {formatUsdCents(m.minCents)} – {formatUsdCents(m.maxCents)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-bold shrink-0 text-[#9A8050] dark:text-[#C2A773]">
-                    Withdraw <ArrowUpRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-              </Card>
-            );
-          })}
         </div>
-      )}
-
-      <Drawer
-        open={Boolean(selected)}
-        onClose={() => setSelected(null)}
-        title={selected ? `Withdraw via ${TX_METHOD_LABEL[selected.id] || selected.name}` : 'Withdraw'}
-        subtitle={selected ? selected.processingTime : undefined}
-      >
-        {selected && (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {successRef && (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
-                <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                  Withdrawal Requested ({successRef})
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Your funds have been reserved and your payout is awaiting review.
-                </p>
-                <Link
-                  href="/pa/payments/history"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 underline"
-                >
-                  Track in History <ExternalLink className="w-3 h-3" />
-                </Link>
-              </div>
-            )}
-
-            {formError && (
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
-                {formError}
-              </div>
-            )}
-
-            {/* Source */}
-            <div className="space-y-2">
-              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F]">
-                Source
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSourceType('WALLET')}
-                  className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all ${
-                    sourceType === 'WALLET'
-                      ? 'border-[#9A8050] ring-2 ring-[#9A8050]/20 bg-[#9A8050]/10 text-stone-900 dark:text-[#F1F0EC]'
-                      : 'border-stone-300/80 dark:border-white/[0.09] text-stone-600 dark:text-[#98968F]'
-                  }`}
-                >
-                  <div>Funding Wallet</div>
-                  <div className="text-[11px] opacity-75 tabular-nums mt-0.5">
-                    {formatUsdCents(walletCents)}
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  disabled={accounts.length === 0}
-                  onClick={() => setSourceType('ACCOUNT')}
-                  className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all disabled:opacity-40 ${
-                    sourceType === 'ACCOUNT'
-                      ? 'border-[#9A8050] ring-2 ring-[#9A8050]/20 bg-[#9A8050]/10 text-stone-900 dark:text-[#F1F0EC]'
-                      : 'border-stone-300/80 dark:border-white/[0.09] text-stone-600 dark:text-[#98968F]'
-                  }`}
-                >
-                  <div>Trading Account</div>
-                  <div className="text-[11px] opacity-75 mt-0.5">
-                    {accounts.length} Real available
-                  </div>
-                </button>
-              </div>
-
-              {sourceType === 'ACCOUNT' && accounts.length > 0 && (
-                <select
-                  value={sourceId}
-                  onChange={(e) => setSourceId(e.target.value)}
-                  className="w-full mt-2 h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
-                >
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      #{acc.number} · {acc.type} (Avail:{' '}
-                      {formatUsdCents(acc.metrics?.freeMarginCents ?? acc.balanceCents)})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            {/* Amount */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs gap-2">
-                <label className="font-semibold text-stone-600 dark:text-[#98968F]">
-                  Amount (USD)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setAmountUsd((availableCents / 100).toFixed(2))}
-                  className="text-[#9A8050] dark:text-[#C2A773] font-semibold hover:underline tabular-nums"
-                >
-                  Available: {formatUsdCents(availableCents)}
-                </button>
-              </div>
-              <input
-                type="number"
-                step="0.01"
-                min={selected.minCents / 100}
-                max={selected.maxCents / 100}
-                value={amountUsd}
-                onChange={(e) => setAmountUsd(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] tabular-nums focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
-                required
-              />
-              <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-[#98968F] tabular-nums">
-                <span>
-                  Limits: {formatUsdCents(selected.minCents)} – {formatUsdCents(selected.maxCents)}
+      ) : (
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT COLUMN */}
+          <div className="lg:col-span-8 space-y-5">
+            {/* Payout Rail Selector */}
+            <section className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 p-5 space-y-3.5 shadow-[0_1px_2px_rgba(11,21,40,0.04)]">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#0B1528] dark:text-white">
+                  Select Payout Method
+                </h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {methods.length} rail{methods.length === 1 ? '' : 's'} enabled
                 </span>
-                <span>Fee: ${feeAmount.toFixed(2)}</span>
               </div>
-            </div>
 
-            {selected.instructions && (
-              <div className="p-3.5 rounded-xl bg-[#9A8050]/10 border border-[#9A8050]/25 text-xs text-stone-700 dark:text-[#D5D2CA] leading-relaxed">
-                {selected.instructions}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {methods.map((m) => {
+                  const meta = getMethodMeta(m);
+                  const active = selected?.id === m.id;
+                  const methodIsUpi = m.id === 'UPI' || m.kind === 'UPI';
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => selectMethod(m)}
+                      className={`relative text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#2563EB] bg-[#2563EB]/[0.04] dark:bg-blue-500/[0.08] ring-2 ring-[#2563EB]/15'
+                          : 'border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC]/55 dark:bg-[#080D18]/60 hover:border-[#2563EB]/50'
+                      }`}
+                    >
+                      {methodIsUpi && (
+                        <span className="absolute -top-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2563EB] text-white text-[10px] font-bold tracking-wide shadow-sm">
+                          <Sparkles className="w-2.5 h-2.5" />
+                          Fastest INR Payout
+                        </span>
+                      )}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${meta.badgeBg}`}
+                          >
+                            {meta.icon}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-[#0B1528] dark:text-white truncate">
+                              {meta.shortName}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {meta.subLabel}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            m.feePercent === 0
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 border border-emerald-200/70'
+                              : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200/70'
+                          }`}
+                        >
+                          {m.feePercent === 0 ? '0% Fee' : `${m.feePercent}% Fee`}
+                        </span>
+                      </div>
+                      <div className="mt-3 pt-2.5 border-t border-[#DDE5F2]/80 dark:border-slate-800/90 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{m.processingTime}</span>
+                        <span className="font-mono tabular-nums">
+                          {formatUsdCents(m.minCents)}–{formatUsdCents(m.maxCents)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+            </section>
+
+            {selected && (
+              <>
+                {/* Source & Amount */}
+                <section className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-6 w-6 rounded-full bg-[#2563EB] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                      1
+                    </span>
+                    <h2 className="text-base font-bold text-[#0B1528] dark:text-white">
+                      Source Balance &amp; Amount
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSourceType('WALLET')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        sourceType === 'WALLET'
+                          ? 'border-[#2563EB] bg-[#2563EB]/[0.05] dark:bg-blue-500/10 ring-2 ring-[#2563EB]/15'
+                          : 'border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC]/60 dark:bg-[#080D18]/60 hover:border-[#2563EB]/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#0B1528] dark:text-white">
+                          Funding Wallet
+                        </span>
+                        <Wallet className="w-4 h-4 text-[#2563EB]" />
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-1">
+                        Available: {formatUsdCents(walletCents)}
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={accounts.length === 0}
+                      onClick={() => setSourceType('ACCOUNT')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        sourceType === 'ACCOUNT'
+                          ? 'border-[#2563EB] bg-[#2563EB]/[0.05] dark:bg-blue-500/10 ring-2 ring-[#2563EB]/15'
+                          : 'border-[#DDE5F2] dark:border-slate-800 bg-[#F4F7FC]/60 dark:bg-[#080D18]/60 hover:border-[#2563EB]/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#0B1528] dark:text-white">
+                          Real Trading Account
+                        </span>
+                        <Building2 className="w-4 h-4 text-[#2563EB]" />
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        {accounts.length > 0
+                          ? `${accounts.length} active Real account${accounts.length === 1 ? '' : 's'}`
+                          : 'No active Real accounts'}
+                      </p>
+                    </button>
+                  </div>
+
+                  {sourceType === 'ACCOUNT' && accounts.length > 0 && (
+                    <select
+                      value={sourceId}
+                      onChange={(e) => setSourceId(e.target.value)}
+                      className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm font-medium text-[#0B1528] dark:text-slate-100 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                    >
+                      {accounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          #{acc.number} · {acc.type} — Free Margin:{' '}
+                          {formatUsdCents(acc.metrics?.freeMarginCents ?? acc.balanceCents)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <label
+                        htmlFor="withdraw-amount-usd"
+                        className="font-semibold text-slate-600 dark:text-slate-300"
+                      >
+                        Withdrawal Amount (USD)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setAmountUsd((availableCents / 100).toFixed(2))}
+                        className="text-[#2563EB] dark:text-blue-400 font-semibold font-mono tabular-nums hover:underline cursor-pointer"
+                      >
+                        Max Available: {formatUsdCents(availableCents)}
+                      </button>
+                    </div>
+
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold font-mono text-slate-400">
+                        $
+                      </span>
+                      <input
+                        id="withdraw-amount-usd"
+                        type="number"
+                        step="0.01"
+                        min={minUsd}
+                        max={maxUsd}
+                        value={amountUsd}
+                        onChange={(e) => setAmountUsd(e.target.value)}
+                        className="w-full h-12 pl-9 pr-16 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-lg font-bold font-mono tabular-nums text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                        required
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                        USD
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {WITHDRAW_CHIPS.filter((amt) => amt >= minUsd && amt <= maxUsd).map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setAmountUsd(String(preset))}
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold font-mono tabular-nums transition-all cursor-pointer border ${
+                            parsedAmount === preset
+                              ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                              : 'bg-[#F4F7FC] dark:bg-[#080D18] text-[#0B1528] dark:text-slate-200 border-[#DDE5F2] dark:border-slate-700 hover:border-[#2563EB]'
+                          }`}
+                        >
+                          ${preset}
+                        </button>
+                      ))}
+                    </div>
+
+                    {isUpi && (
+                      <div className="p-3.5 rounded-xl bg-[#2563EB]/[0.06] dark:bg-blue-500/10 border border-[#2563EB]/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div className="text-xs text-slate-700 dark:text-slate-300">
+                          <span className="font-semibold text-[#0B1528] dark:text-white">
+                            Live INR Payout Estimate:
+                          </span>{' '}
+                          <span className="font-mono tabular-nums">{formatUsd(netUsd)} USD</span> ×{' '}
+                          <span className="font-mono tabular-nums">₹{usdInrRate.toFixed(2)}</span>
+                        </div>
+                        <span className="text-base font-bold font-mono tabular-nums text-[#2563EB] dark:text-blue-400">
+                          ≈ {formatInr(inrEstimate)} INR
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Destination Details */}
+                <section className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(11,21,40,0.04)]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-6 w-6 rounded-full bg-[#2563EB] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                      2
+                    </span>
+                    <h2 className="text-base font-bold text-[#0B1528] dark:text-white">
+                      {isUpi
+                        ? 'Destination UPI Details'
+                        : isCrypto
+                          ? 'Receiving Wallet Address'
+                          : 'Destination Bank Account'}
+                    </h2>
+                  </div>
+
+                  {isUpi ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="withdraw-upi-id"
+                          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
+                          Destination UPI ID *
+                        </label>
+                        <input
+                          id="withdraw-upi-id"
+                          type="text"
+                          value={upiIdInput}
+                          onChange={(e) => setUpiIdInput(e.target.value)}
+                          placeholder="e.g. yourname@okaxis"
+                          maxLength={100}
+                          className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm font-mono text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                          required
+                        />
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          GPay, PhonePe, Paytm, or bank VPA in your own name.
+                        </p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="withdraw-upi-holder"
+                          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
+                          Account Holder Name *
+                        </label>
+                        <input
+                          id="withdraw-upi-holder"
+                          type="text"
+                          value={upiHolderName}
+                          onChange={(e) => setUpiHolderName(e.target.value)}
+                          placeholder="Full name as per KYC & bank"
+                          maxLength={80}
+                          className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                          required
+                        />
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Must match your verified Goltree profile name.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="withdraw-dest-generic"
+                        className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        {isCrypto
+                          ? `${selected.receiveDetails?.network || selected.name} Wallet Address *`
+                          : 'IBAN / Account Number, Bank Name & SWIFT/IFSC *'}
+                      </label>
+                      <input
+                        id="withdraw-dest-generic"
+                        type="text"
+                        value={genericDestination}
+                        onChange={(e) => setGenericDestination(e.target.value)}
+                        placeholder={
+                          isCrypto
+                            ? 'Enter exact receiving wallet address'
+                            : 'e.g. Account Holder · IBAN / Acc# · SWIFT/IFSC'
+                        }
+                        maxLength={200}
+                        className="w-full h-11 px-3.5 rounded-xl bg-[#F4F7FC] dark:bg-[#080D18] border border-[#DDE5F2] dark:border-slate-700 text-sm font-mono text-[#0B1528] dark:text-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                        required
+                      />
+                    </div>
+                  )}
+                </section>
+              </>
             )}
+          </div>
 
-            {/* Destination */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-stone-600 dark:text-[#98968F]">
-                Destination{' '}
-                {selected.kind === 'CRYPTO'
-                  ? 'Wallet Address'
-                  : selected.kind === 'UPI'
-                  ? 'UPI ID'
-                  : 'Account / IBAN'}{' '}
-                *
-              </label>
-              <input
-                type="text"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                placeholder={
-                  selected.kind === 'CRYPTO'
-                    ? 'Enter receiving address'
-                    : selected.kind === 'UPI'
-                    ? 'name@upi'
-                    : 'IBAN / Account & Routing'
-                }
-                maxLength={200}
-                className="w-full h-11 px-3.5 rounded-xl bg-stone-200/60 dark:bg-[#1A1A20] border border-stone-300/80 dark:border-white/[0.09] text-sm text-stone-900 dark:text-[#F1F0EC] focus:outline-none focus:border-[#9A8050] dark:focus:border-[#C2A773]"
-                required
-              />
-            </div>
+          {/* RIGHT COLUMN: Sticky Withdrawal Summary */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-6">
+            <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-slate-800 shadow-[0_8px_24px_rgba(11,21,40,0.06)] p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DDE5F2] dark:border-slate-800">
+                <h2 className="text-base font-bold text-[#0B1528] dark:text-white">
+                  Payout Summary
+                </h2>
+                {selected && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#2563EB]/10 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 text-[11px] font-bold">
+                    {getMethodMeta(selected).shortName}
+                  </span>
+                )}
+              </div>
 
-            <div className="pt-2 flex items-center justify-end gap-2">
-              <Button variant="secondary" onClick={() => setSelected(null)}>
-                Cancel
-              </Button>
-              <Button
+              <dl className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500 dark:text-slate-400">Source</dt>
+                  <dd className="font-semibold text-[#0B1528] dark:text-white text-right">
+                    {sourceLabel}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500 dark:text-slate-400">Requested Amount</dt>
+                  <dd className="font-mono font-semibold text-[#0B1528] dark:text-white tabular-nums">
+                    {formatUsd(parsedAmount)} USD
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500 dark:text-slate-400">Processing Fee</dt>
+                  <dd className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {feeUsd === 0 ? '$0.00 (Free)' : formatUsd(feeUsd)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500 dark:text-slate-400">Processing Time</dt>
+                  <dd className="font-semibold text-slate-700 dark:text-slate-300">
+                    {selected?.processingTime || '—'}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="pt-3.5 border-t border-[#DDE5F2] dark:border-slate-800 space-y-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    You Receive
+                  </span>
+                  <span className="text-2xl font-bold font-mono tabular-nums text-[#2563EB] dark:text-blue-400">
+                    {formatUsd(netUsd)}
+                  </span>
+                </div>
+                {isUpi && (
+                  <p className="text-right text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                    ≈ {formatInr(inrEstimate)} INR
+                  </p>
+                )}
+              </div>
+
+              {formError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  {formError}
+                </div>
+              )}
+
+              <button
                 type="submit"
-                variant="primary"
-                disabled={submitting || kycStatus !== 'APPROVED'}
+                disabled={submitting || kycStatus !== 'APPROVED' || !selected}
+                className="w-full py-3.5 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition-all disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
               >
-                {submitting ? 'Submitting...' : 'Request Withdrawal'}
-              </Button>
+                {submitting
+                  ? 'Submitting Payout Request...'
+                  : isUpi
+                    ? 'Request UPI Payout'
+                    : 'Request Withdrawal'}
+              </button>
+
+              <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 leading-relaxed">
+                If a withdrawal is rejected for any compliance reason, 100% of the reserved amount is refunded immediately to your balance.
+              </p>
             </div>
-          </form>
-        )}
-      </Drawer>
+          </aside>
+        </form>
+      )}
     </div>
   );
 }

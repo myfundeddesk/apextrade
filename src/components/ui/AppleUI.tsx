@@ -4,7 +4,7 @@ import React from 'react';
 import { X } from 'lucide-react';
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A773]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[#FAF9F7] dark:focus-visible:ring-offset-[#141418]';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0F172A]';
 
 export function Card({
   children,
@@ -21,9 +21,9 @@ export function Card({
     <div
       id={id}
       onClick={onClick}
-      className={`bg-[#FAF9F7] dark:bg-[#141418] border border-stone-300/75 dark:border-white/[0.075] rounded-2xl shadow-[0_1px_2px_rgba(24,23,21,0.04),0_8px_24px_-18px_rgba(24,23,21,0.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_12px_28px_-18px_rgba(0,0,0,0.65)] ${
+      className={`bg-white dark:bg-[#0F172A] border border-[#DDE5F2] dark:border-[#1E293B] rounded-2xl shadow-[0_1px_2px_rgba(11,21,40,0.05)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)] ${
         onClick
-          ? `cursor-pointer hover:border-[#C2A773]/55 hover:shadow-[0_6px_22px_-12px_rgba(154,128,80,0.28)] transition-all duration-150 ${FOCUS_RING}`
+          ? `cursor-pointer hover:border-[#2563EB]/45 dark:hover:border-[#3B82F6]/50 hover:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.18)] transition-all duration-150 ${FOCUS_RING}`
           : ''
       } ${className}`}
     >
@@ -36,7 +36,7 @@ export type IconTone = 'emerald' | 'blue' | 'amber' | 'violet' | 'rose' | 'cyan'
 
 export function IconBadge({
   children,
-  tone = 'amber',
+  tone = 'blue',
   size = 'md',
   className = '',
 }: {
@@ -46,14 +46,14 @@ export function IconBadge({
   className?: string;
 }) {
   const tones: Record<IconTone, string> = {
-    emerald: 'bg-[#3B8C6B]/14 text-[#347D5F] dark:bg-[#4DA37E]/14 dark:text-[#6AB896] border border-[#4DA37E]/24',
-    blue: 'bg-[#4E6E9A]/14 text-[#425E85] dark:bg-[#6A8AB8]/14 dark:text-[#8AA6CF] border border-[#6A8AB8]/24',
-    amber: 'bg-[#9E8453]/15 text-[#856D41] dark:bg-[#9E8453]/16 dark:text-[#C4A974] border border-[#9E8453]/28',
-    violet: 'bg-[#6E5C94]/14 text-[#5D4C80] dark:bg-[#8B78B5]/14 dark:text-[#A898CC] border border-[#8B78B5]/24',
-    rose: 'bg-[#B8545C]/14 text-[#A1454D] dark:bg-[#C9626A]/14 dark:text-[#D98289] border border-[#C9626A]/24',
-    cyan: 'bg-[#4A7D8C]/14 text-[#3E6B78] dark:bg-[#6499A8]/14 dark:text-[#86B5C2] border border-[#6499A8]/24',
-    indigo: 'bg-[#565E94]/14 text-[#484F80] dark:bg-[#737CB5]/14 dark:text-[#969ECE] border border-[#737CB5]/24',
-    orange: 'bg-[#A66E46]/14 text-[#8F5D3A] dark:bg-[#C2865B]/14 dark:text-[#D4A07B] border border-[#C2865B]/24',
+    blue: 'bg-[#2563EB]/10 text-[#1E40AF] dark:bg-[#3B82F6]/15 dark:text-[#60A5FA] border border-[#2563EB]/20 dark:border-[#3B82F6]/25',
+    indigo: 'bg-[#4F46E5]/10 text-[#3730A3] dark:bg-[#6366F1]/15 dark:text-[#818CF8] border border-[#4F46E5]/20 dark:border-[#6366F1]/25',
+    emerald: 'bg-[#089981]/10 text-[#067663] dark:bg-[#10B981]/15 dark:text-[#34D399] border border-[#089981]/20 dark:border-[#10B981]/25',
+    amber: 'bg-amber-500/10 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-500/20 dark:border-amber-500/25',
+    violet: 'bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300 border border-violet-500/20 dark:border-violet-500/25',
+    rose: 'bg-[#E11D48]/10 text-[#BE123C] dark:bg-[#F43F5E]/15 dark:text-[#FB7185] border border-[#E11D48]/20 dark:border-[#F43F5E]/25',
+    cyan: 'bg-sky-500/10 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-500/20 dark:border-sky-500/25',
+    orange: 'bg-orange-500/10 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300 border border-orange-500/20 dark:border-orange-500/25',
   };
   const sizes = {
     xs: 'h-6 w-6 rounded-lg',
@@ -87,19 +87,19 @@ export function Button({
 }) {
   const variants = {
     primary:
-      'goltree-gold-btn font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.16),inset_0_1px_0_rgba(255,255,255,0.16)] hover:shadow-[0_6px_16px_-6px_rgba(154,128,80,0.45)]',
+      'bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white border border-[#2563EB] hover:border-[#1D4ED8] dark:border-[#3B82F6] font-semibold shadow-[0_1px_2px_rgba(37,99,235,0.22)]',
     gold:
-      'goltree-gold-btn font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.16),inset_0_1px_0_rgba(255,255,255,0.16)] hover:shadow-[0_6px_16px_-6px_rgba(154,128,80,0.45)]',
+      'bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] text-white border border-[#2563EB] hover:border-[#1D4ED8] dark:border-[#3B82F6] font-semibold shadow-[0_1px_2px_rgba(37,99,235,0.22)]',
     blue:
-      'bg-[#EAE7E0] text-[#181715] hover:bg-[#DFDBD2] dark:bg-[#EAE7E0] dark:text-[#141418] dark:hover:bg-[#DDD8CE] border border-stone-300/80 dark:border-white/15 shadow-[0_1px_2px_rgba(0,0,0,0.08)] font-semibold',
+      'bg-[#0B1528] hover:bg-[#162440] dark:bg-[#F1F5F9] dark:hover:bg-white text-white dark:text-[#0B1528] border border-[#0B1528] dark:border-[#F1F5F9] shadow-[0_1px_2px_rgba(11,21,40,0.12)] font-semibold',
     secondary:
-      'bg-stone-200/80 dark:bg-[#1B1B22] text-stone-900 dark:text-[#ECEAE4] hover:bg-stone-300/75 dark:hover:bg-[#23232C] border border-stone-300/80 dark:border-white/[0.09] shadow-[0_1px_2px_rgba(0,0,0,0.05)]',
+      'bg-[#EEF3FA] hover:bg-[#E2EBF8] dark:bg-[#162033] dark:hover:bg-[#1E2B42] text-[#0B1528] dark:text-[#F1F5F9] border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(11,21,40,0.03)]',
     outline:
-      'bg-transparent border border-stone-300/90 dark:border-white/[0.13] text-stone-800 dark:text-[#ECEAE4] hover:border-[#C2A773]/65 hover:bg-[#9A8050]/[0.08] hover:text-stone-950 dark:hover:text-white',
+      'bg-white dark:bg-transparent border border-[#DDE5F2] dark:border-[#334155] text-[#0B1528] dark:text-[#F1F5F9] hover:border-[#2563EB]/60 dark:hover:border-[#3B82F6]/60 hover:bg-[#2563EB]/[0.04] dark:hover:bg-[#3B82F6]/[0.08] hover:text-[#1D4ED8] dark:hover:text-[#93C5FD]',
     danger:
-      'bg-[#C9626A]/12 text-[#A84850] dark:text-[#DF8990] hover:bg-[#C9626A]/20 border border-[#C9626A]/28 shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
+      'bg-[#E11D48]/10 text-[#BE123C] dark:text-[#FB7185] hover:bg-[#E11D48]/16 border border-[#E11D48]/25 shadow-[0_1px_2px_rgba(11,21,40,0.03)]',
     ghost:
-      'bg-transparent border border-transparent text-stone-600 dark:text-[#98968F] hover:bg-stone-200/65 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-[#F1F0EC]',
+      'bg-transparent border border-transparent text-[#475569] dark:text-[#94A3B8] hover:bg-[#EEF3FA] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]',
   };
   const sizes = {
     sm: 'min-h-[38px] px-3.5 py-1.5 text-xs font-semibold rounded-xl',
@@ -132,7 +132,7 @@ export function SegmentedControl<T extends string>({
 }) {
   return (
     <div
-      className={`inline-flex items-center p-1 rounded-xl bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/75 dark:border-white/[0.08] shadow-inner ${className}`}
+      className={`inline-flex items-center p-1 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] ${className}`}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -143,15 +143,17 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(opt.value)}
             className={`min-h-[34px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${FOCUS_RING} ${
               active
-                ? 'goltree-gold-btn shadow-[0_1px_3px_rgba(0,0,0,0.16)]'
-                : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
+                ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white shadow-[0_1px_2px_rgba(37,99,235,0.28)]'
+                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
             }`}
           >
             <span>{opt.label}</span>
             {opt.count !== undefined && (
               <span
-                className={`text-[11px] tabular-nums px-1.5 py-0.5 leading-none rounded-full ${
-                  active ? 'bg-black/20 text-[#FAF9F6]' : 'bg-stone-300/75 dark:bg-white/[0.08] text-stone-600 dark:text-[#B5B2AA]'
+                className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 leading-none rounded-full ${
+                  active
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border border-[#DDE5F2] dark:border-[#1E293B]'
                 }`}
               >
                 {opt.count}
@@ -175,18 +177,18 @@ export function Switch({
 }) {
   return (
     <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-      {label && <span className="text-sm text-stone-700 dark:text-[#D5D2CA]">{label}</span>}
+      {label && <span className="text-sm text-[#475569] dark:text-[#CBD5E1]">{label}</span>}
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors duration-200 cursor-pointer border border-black/10 dark:border-white/[0.08] ${FOCUS_RING} ${
-          checked ? 'bg-[#9A8050]' : 'bg-stone-300 dark:bg-[#2A2A32]'
+        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors duration-200 cursor-pointer border border-black/5 dark:border-white/10 ${FOCUS_RING} ${
+          checked ? 'bg-[#2563EB] dark:bg-[#3B82F6]' : 'bg-[#CBD5E1] dark:bg-[#334155]'
         }`}
       >
         <span
-          className={`inline-block h-[18px] w-[18px] rounded-full bg-[#FAF9F7] shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-200 ${
+          className={`inline-block h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(11,21,40,0.22)] transition-transform duration-200 ${
             checked ? 'translate-x-5' : 'translate-x-0'
           }`}
         />
@@ -203,13 +205,13 @@ export function Badge({
   tone?: 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'cyan';
 }) {
   const tones = {
-    neutral: 'bg-stone-200/75 dark:bg-white/[0.065] text-stone-700 dark:text-[#C4C1B8] border border-stone-300/75 dark:border-white/[0.08]',
-    blue: 'bg-[#6A8AB8]/14 text-[#425E85] dark:text-[#8AA6CF] border border-[#6A8AB8]/25',
-    green: 'bg-[#4DA37E]/14 text-[#347D5F] dark:text-[#6AB896] border border-[#4DA37E]/25',
-    amber: 'bg-[#9E8453]/16 text-[#856D41] dark:text-[#C4A974] border border-[#9E8453]/30',
-    red: 'bg-[#C9626A]/14 text-[#A1454D] dark:text-[#D98289] border border-[#C9626A]/25',
-    violet: 'bg-[#8B78B5]/14 text-[#5D4C80] dark:text-[#A898CC] border border-[#8B78B5]/25',
-    cyan: 'bg-[#6499A8]/14 text-[#3E6B78] dark:text-[#86B5C2] border border-[#6499A8]/25',
+    neutral: 'bg-[#EEF3FA] dark:bg-[#162033] text-[#475569] dark:text-[#CBD5E1] border border-[#DDE5F2] dark:border-[#1E293B]',
+    blue: 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/20 dark:border-[#3B82F6]/25',
+    green: 'bg-[#089981]/10 dark:bg-[#10B981]/15 text-[#067663] dark:text-[#34D399] border border-[#089981]/20 dark:border-[#10B981]/25',
+    amber: 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA] border border-[#2563EB]/20 dark:border-[#3B82F6]/25',
+    red: 'bg-[#E11D48]/10 dark:bg-[#F43F5E]/15 text-[#BE123C] dark:text-[#FB7185] border border-[#E11D48]/20 dark:border-[#F43F5E]/25',
+    violet: 'bg-[#4F46E5]/10 dark:bg-[#6366F1]/15 text-[#3730A3] dark:text-[#A5B4FC] border border-[#4F46E5]/20 dark:border-[#6366F1]/25',
+    cyan: 'bg-sky-500/10 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/20 dark:border-sky-500/25',
   };
   return (
     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-[0.01em] ${tones[tone]}`}>
@@ -230,13 +232,50 @@ export function PageHeader({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
       <div className="min-w-0">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC]">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9]">
           {title}
         </h1>
-        {subtitle && <p className="text-sm text-stone-500 dark:text-[#98968F] mt-1">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-[#64748B] dark:text-[#94A3B8] mt-1">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
+  );
+}
+
+export function StatCard({
+  label,
+  value,
+  subtext,
+  badge,
+  valueClassName = '',
+  className = '',
+}: {
+  label: string;
+  value: React.ReactNode;
+  subtext?: React.ReactNode;
+  badge?: React.ReactNode;
+  valueClassName?: string;
+  className?: string;
+}) {
+  return (
+    <Card className={`p-4 sm:p-5 flex flex-col justify-between min-w-0 ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+          {label}
+        </span>
+        {badge}
+      </div>
+      <div
+        className={`mt-2.5 text-2xl sm:text-[26px] font-display font-bold tracking-tight font-mono tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate ${valueClassName}`}
+      >
+        {value}
+      </div>
+      {subtext && (
+        <div className="mt-3 pt-2.5 border-t border-[#DDE5F2] dark:border-[#1E293B] text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+          {subtext}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -256,18 +295,22 @@ export function Drawer({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div onClick={onClose} className="fixed inset-0 bg-black/60 backdrop-blur-[3px]" />
-      <div className="relative z-10 w-full max-w-md bg-[#FAF9F7] dark:bg-[#141418] h-full border-l border-stone-300/80 dark:border-white/[0.08] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.55)] flex flex-col">
-        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-stone-200/90 dark:border-white/[0.07]">
+      <div onClick={onClose} className="fixed inset-0 bg-[#0B1528]/50 backdrop-blur-[3px]" />
+      <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#0F172A] h-full border-l border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_24px_60px_-12px_rgba(11,21,40,0.3)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] flex flex-col">
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#DDE5F2] dark:border-[#1E293B]">
           <div className="min-w-0">
-            <h2 className="text-base font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC] truncate">{title}</h2>
-            {subtitle && <p className="text-xs text-stone-500 dark:text-[#98968F] mt-0.5 truncate">{subtitle}</p>}
+            <h2 className="font-display text-base font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9] truncate">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 truncate">{subtitle}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className={`h-9 w-9 shrink-0 rounded-full bg-stone-200/75 dark:bg-white/[0.07] border border-stone-300/60 dark:border-white/[0.08] flex items-center justify-center text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F1F0EC] hover:bg-stone-300/70 dark:hover:bg-white/[0.12] transition-colors cursor-pointer ${FOCUS_RING}`}
+            className={`h-9 w-9 shrink-0 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:border-[#2563EB]/40 transition-colors cursor-pointer ${FOCUS_RING}`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -292,15 +335,17 @@ export function Modal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div onClick={onClose} className="fixed inset-0 bg-black/65 backdrop-blur-[3px]" />
-      <div className="relative z-10 w-full max-w-lg bg-[#FAF9F7] dark:bg-[#141418] rounded-2xl border border-stone-300/80 dark:border-white/[0.09] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.6)] p-5 sm:p-6 max-h-[90dvh] overflow-y-auto">
+      <div onClick={onClose} className="fixed inset-0 bg-[#0B1528]/55 backdrop-blur-[3px]" />
+      <div className="relative z-10 w-full max-w-lg bg-white dark:bg-[#0F172A] rounded-2xl border border-[#DDE5F2] dark:border-[#1E293B] shadow-[0_24px_60px_-12px_rgba(11,21,40,0.32)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] p-5 sm:p-6 max-h-[90dvh] overflow-y-auto">
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h3 className="text-base font-bold tracking-tight text-stone-900 dark:text-[#F1F0EC] truncate">{title}</h3>
+          <h3 className="font-display text-base font-bold tracking-tight text-[#0B1528] dark:text-[#F1F5F9] truncate">
+            {title}
+          </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className={`h-9 w-9 shrink-0 rounded-full bg-stone-200/75 dark:bg-white/[0.07] border border-stone-300/60 dark:border-white/[0.08] flex items-center justify-center text-stone-600 dark:text-[#B5B2AA] hover:text-stone-900 dark:hover:text-[#F1F0EC] hover:bg-stone-300/70 dark:hover:bg-white/[0.12] transition-colors cursor-pointer ${FOCUS_RING}`}
+            className={`h-9 w-9 shrink-0 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9] hover:border-[#2563EB]/40 transition-colors cursor-pointer ${FOCUS_RING}`}
           >
             <X className="w-4 h-4" />
           </button>

@@ -178,13 +178,13 @@ export function PartnersWorkspace({
             Settle Introducing Broker (IB) referral commissions and audit or revoke programmatic client API keys.
           </p>
         </div>
-        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+        <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
           <button
             type="button"
             onClick={() => setSubTab('COMMISSIONS')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               subTab === 'COMMISSIONS'
-                ? 'bg-[#C2A773] text-[#0C0C0E]'
+                ? 'bg-[#2563EB] text-white'
                 : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -195,7 +195,7 @@ export function PartnersWorkspace({
             onClick={() => setSubTab('API_KEYS')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               subTab === 'API_KEYS'
-                ? 'bg-[#C2A773] text-[#0C0C0E]'
+                ? 'bg-[#2563EB] text-white'
                 : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -209,14 +209,14 @@ export function PartnersWorkspace({
           {/* KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              { label: 'Total Rebates', val: formatUsdCents(totalEarnedCents), tone: 'text-[#C2A773]' },
+              { label: 'Total Rebates', val: formatUsdCents(totalEarnedCents), tone: 'text-[#2563EB]' },
               { label: 'Unpaid Pending', val: formatUsdCents(unpaidCents), tone: 'text-[#D4A14E]' },
-              { label: 'Paid Out', val: formatUsdCents(paidCents), tone: 'text-[#4DA37E]' },
+              { label: 'Paid Out', val: formatUsdCents(paidCents), tone: 'text-[#089981]' },
               { label: 'Referred Volume', val: `${totalVolume.toFixed(2)} lots`, tone: '' },
             ].map((k) => (
               <div
                 key={k.label}
-                className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-4"
+                className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-4"
               >
                 <div className="text-[11px] font-semibold text-zinc-500">{k.label}</div>
                 <div className={`text-lg font-mono font-bold mt-1 ${k.tone}`}>{k.val}</div>
@@ -232,10 +232,10 @@ export function PartnersWorkspace({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search partner, referral code, ticket…"
-                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#2563EB]"
               />
             </div>
-            <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
               {(['ALL', 'UNPAID', 'PAID'] as const).map((s) => (
                 <button
                   key={s}
@@ -243,7 +243,7 @@ export function PartnersWorkspace({
                   onClick={() => setCommFilter(s)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold ${
                     commFilter === s
-                      ? 'bg-[#C2A773] text-[#0C0C0E]'
+                      ? 'bg-[#2563EB] text-white'
                       : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
@@ -269,16 +269,16 @@ export function PartnersWorkspace({
                   ])
                 )
               }
-              className="ml-auto h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
+              className="ml-auto h-9 px-3.5 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+          <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+                <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-semibold">IB Partner</th>
                     <th className="text-left px-4 py-2.5 font-semibold">Referred Client</th>
@@ -305,10 +305,10 @@ export function PartnersWorkspace({
                             onClick={() => onOpenUser360(c.partner.id)}
                             className="text-left group"
                           >
-                            <div className="font-semibold group-hover:text-[#C2A773]">
+                            <div className="font-semibold group-hover:text-[#2563EB]">
                               {c.partner.firstName} {c.partner.lastName}
                               {c.partner.referralCode && (
-                                <span className="ml-1.5 font-mono text-[10px] text-[#C2A773]">
+                                <span className="ml-1.5 font-mono text-[10px] text-[#2563EB]">
                                   {c.partner.referralCode}
                                 </span>
                               )}
@@ -326,15 +326,15 @@ export function PartnersWorkspace({
                           <div>#{c.positionTicket}</div>
                           <div className="text-[11px] text-zinc-500">{c.volume.toFixed(2)} lots</div>
                         </td>
-                        <td className={`px-4 ${cellPy} text-right font-mono font-bold text-[#4DA37E]`}>
+                        <td className={`px-4 ${cellPy} text-right font-mono font-bold text-[#089981]`}>
                           {formatUsdCents(c.amountCents)}
                         </td>
                         <td className={`px-4 ${cellPy}`}>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               c.paidOut
-                                ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
-                                : 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                                ? 'bg-[#089981]/15 text-[#089981]'
+                                : 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
                             }`}
                           >
                             {c.paidOut ? 'PAID' : 'UNPAID'}
@@ -349,8 +349,8 @@ export function PartnersWorkspace({
                             onClick={() => askToggleCommission(c)}
                             className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
                               c.paidOut
-                                ? 'border border-zinc-200 dark:border-white/[0.1] text-zinc-500 hover:text-[#C9626A] hover:border-[#C9626A]/40'
-                                : 'bg-[#4DA37E] text-[#0C0C0E] hover:opacity-90'
+                                ? 'border border-zinc-200 dark:border-white/[0.1] text-zinc-500 hover:text-[#E11D48] hover:border-[#E11D48]/40'
+                                : 'bg-[#089981] text-white hover:opacity-90'
                             }`}
                           >
                             {c.paidOut ? 'Unpay' : 'Mark Paid'}
@@ -376,10 +376,10 @@ export function PartnersWorkspace({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search key name, prefix, owner…"
-                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#C2A773]"
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] text-xs outline-none focus:border-[#2563EB]"
               />
             </div>
-            <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08]">
+            <div className="inline-flex rounded-xl p-1 bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08]">
               {(['ALL', 'ACTIVE', 'REVOKED'] as const).map((s) => (
                 <button
                   key={s}
@@ -387,7 +387,7 @@ export function PartnersWorkspace({
                   onClick={() => setKeyFilter(s)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold ${
                     keyFilter === s
-                      ? 'bg-[#C2A773] text-[#0C0C0E]'
+                      ? 'bg-[#2563EB] text-white'
                       : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                   }`}
                 >
@@ -413,16 +413,16 @@ export function PartnersWorkspace({
                   ])
                 )
               }
-              className="ml-auto h-9 px-3.5 rounded-xl bg-[#C2A773] text-[#0C0C0E] hover:bg-[#9A8050] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
+              className="ml-auto h-9 px-3.5 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] hover:text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" /> Export CSV
             </button>
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+          <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+                <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-semibold">Key / Prefix</th>
                     <th className="text-left px-4 py-2.5 font-semibold">Owner</th>
@@ -451,7 +451,7 @@ export function PartnersWorkspace({
                         <tr key={k.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
                           <td className={`px-4 ${cellPy}`}>
                             <div className="font-bold">{k.name}</div>
-                            <div className="font-mono text-[11px] text-[#9A8050] dark:text-[#C2A773]">
+                            <div className="font-mono text-[11px] text-[#2563EB] dark:text-[#60A5FA]">
                               {k.prefix}••••••••
                             </div>
                           </td>
@@ -462,7 +462,7 @@ export function PartnersWorkspace({
                               className="text-left group"
                             >
                               {ownerName && (
-                                <div className="font-semibold group-hover:text-[#C2A773]">
+                                <div className="font-semibold group-hover:text-[#2563EB]">
                                   {ownerName}
                                 </div>
                               )}
@@ -484,8 +484,8 @@ export function PartnersWorkspace({
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 revoked
-                                  ? 'bg-[#C9626A]/15 text-[#C9626A]'
-                                  : 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                                  ? 'bg-[#E11D48]/15 text-[#E11D48]'
+                                  : 'bg-[#089981]/15 text-[#089981]'
                               }`}
                             >
                               {revoked ? 'REVOKED' : 'ACTIVE'}
@@ -496,7 +496,7 @@ export function PartnersWorkspace({
                               <button
                                 type="button"
                                 onClick={() => askRevokeKey(k)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#C9626A]/15 text-[#C9626A] hover:bg-[#C9626A] hover:text-white text-[11px] font-bold transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E11D48]/15 text-[#E11D48] hover:bg-[#E11D48] hover:text-white text-[11px] font-bold transition-colors"
                               >
                                 <XCircle className="w-3 h-3" /> Revoke Key
                               </button>
@@ -636,16 +636,16 @@ export function SupportWorkspace({
       {/* Support Tickets Split View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Ticket List */}
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] flex flex-col overflow-hidden shadow-sm">
+        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] flex flex-col overflow-hidden shadow-sm">
           <div className="p-3 border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <LifeBuoy className="w-4 h-4 text-[#C2A773]" />
+              <LifeBuoy className="w-4 h-4 text-[#2563EB]" />
               <span className="text-xs font-bold">Tickets ({filtered.length})</span>
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-7 px-2 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-[11px] font-semibold"
+              className="h-7 px-2 rounded-lg bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-[11px] font-semibold"
             >
               <option value="ALL">All</option>
               <option value="OPEN">OPEN</option>
@@ -668,7 +668,7 @@ export function SupportWorkspace({
                     onClick={() => setSelectedId(t.id)}
                     className={`w-full text-left p-3.5 transition-colors ${
                       isSelected
-                        ? 'bg-[#C2A773]/12 border-l-2 border-[#C2A773]'
+                        ? 'bg-[#2563EB]/12 border-l-2 border-[#2563EB]'
                         : 'hover:bg-zinc-50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
@@ -679,10 +679,10 @@ export function SupportWorkspace({
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           t.status === 'OPEN'
-                            ? 'bg-[#C9626A]/15 text-[#C9626A]'
+                            ? 'bg-[#E11D48]/15 text-[#E11D48]'
                             : t.status === 'IN_PROGRESS' || t.status === 'AWAITING_CLIENT'
-                            ? 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
-                            : 'bg-[#4DA37E]/15 text-[#4DA37E]'
+                            ? 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
+                            : 'bg-[#089981]/15 text-[#089981]'
                         }`}
                       >
                         {t.status}
@@ -700,14 +700,14 @@ export function SupportWorkspace({
         </div>
 
         {/* Active Ticket Conversation */}
-        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] flex flex-col overflow-hidden shadow-sm">
+        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] flex flex-col overflow-hidden shadow-sm">
           {!activeTicket ? (
             <div className="flex-1 flex items-center justify-center p-12 text-xs text-zinc-500">
               Select a support ticket to view conversation and reply.
             </div>
           ) : (
             <>
-              <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-zinc-50 dark:bg-[#0C0C0E]">
+              <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-zinc-50 dark:bg-[#080D18]">
                 <div className="min-w-0">
                   <div className="text-sm font-bold truncate">
                     #{activeTicket.number} — {activeTicket.subject}
@@ -720,7 +720,7 @@ export function SupportWorkspace({
                   value={activeTicket.status}
                   disabled={busy}
                   onChange={(e) => void updateStatus(activeTicket.id, e.target.value)}
-                  className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.1] text-xs font-bold"
+                  className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.1] text-xs font-bold"
                 >
                   <option value="OPEN">OPEN</option>
                   <option value="IN_PROGRESS">IN_PROGRESS</option>
@@ -736,15 +736,15 @@ export function SupportWorkspace({
                     key={m.id}
                     className={`rounded-xl p-3 text-xs ${
                       m.isStaff
-                        ? 'bg-[#C2A773]/12 border border-[#C2A773]/30 ml-6 sm:ml-8'
-                        : 'bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] mr-6 sm:mr-8'
+                        ? 'bg-[#2563EB]/12 border border-[#2563EB]/30 ml-6 sm:ml-8'
+                        : 'bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] mr-6 sm:mr-8'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="font-bold">
                         {m.author.firstName} {m.author.lastName}{' '}
                         {m.isStaff && (
-                          <span className="ml-1 px-1.5 py-0.5 rounded bg-[#C2A773] text-[#0C0C0E] text-[9px] font-bold">
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-[#2563EB] text-white text-[9px] font-bold">
                             STAFF
                           </span>
                         )}
@@ -767,12 +767,12 @@ export function SupportWorkspace({
                   value={replyBody}
                   onChange={(e) => setReplyBody(e.target.value)}
                   placeholder="Write a staff reply (notifies & emails user immediately)…"
-                  className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                  className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
                 />
                 <button
                   type="submit"
                   disabled={busy || !replyBody.trim()}
-                  className="h-9 px-4 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold flex items-center gap-1.5 hover:bg-[#9A8050] hover:text-white disabled:opacity-50 shrink-0"
+                  className="h-9 px-4 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1.5 hover:bg-[#1D4ED8] hover:text-white disabled:opacity-50 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" /> Reply
                 </button>
@@ -785,10 +785,10 @@ export function SupportWorkspace({
       {/* Broadcast Composer */}
       <form
         onSubmit={sendBroadcast}
-        className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm"
+        className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm"
       >
         <div className="flex items-center gap-2">
-          <Megaphone className="w-4 h-4 text-[#C2A773]" />
+          <Megaphone className="w-4 h-4 text-[#2563EB]" />
           <h2 className="text-sm font-bold">Global / Targeted Broadcast &amp; Email Center</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -797,7 +797,7 @@ export function SupportWorkspace({
             <select
               value={targetUserId}
               onChange={(e) => setTargetUserId(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs font-semibold"
             >
               <option value="ALL">ALL TRADERS ({users.length})</option>
               {users.map((u) => (
@@ -817,7 +817,7 @@ export function SupportWorkspace({
               value={bcTitle}
               onChange={(e) => setBcTitle(e.target.value)}
               placeholder="e.g. Weekend Crypto Spreads Reduced or Scheduled Maintenance"
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
             />
           </div>
         </div>
@@ -829,7 +829,7 @@ export function SupportWorkspace({
             value={bcBody}
             onChange={(e) => setBcBody(e.target.value)}
             placeholder="Appears instantly in each trader's notification bell popover…"
-            className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+            className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -838,15 +838,15 @@ export function SupportWorkspace({
               type="checkbox"
               checked={bcSendEmail}
               onChange={(e) => setBcSendEmail(e.target.checked)}
-              className="rounded border-zinc-400 accent-[#C2A773]"
+              className="rounded border-zinc-400 accent-[#2563EB]"
             />
-            <Mail className="w-3.5 h-3.5 text-[#C2A773]" />
+            <Mail className="w-3.5 h-3.5 text-[#2563EB]" />
             Also deliver via Resend Email
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="h-9 px-5 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" /> Send Broadcast Now
           </button>
@@ -966,9 +966,9 @@ export function SystemWorkspace({
       </div>
 
       {/* Full Data Exports Center */}
-      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-[#C2A773]/25 p-5 space-y-4 shadow-sm">
+      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-[#2563EB]/25 p-5 space-y-4 shadow-sm">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center">
+          <div className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
             <Database className="w-4 h-4" />
           </div>
           <div>
@@ -1088,13 +1088,13 @@ export function SystemWorkspace({
                 item.fn();
                 onFlash(`Exported ${item.title} CSV.`, 'ok');
               }}
-              className="flex flex-col items-start justify-between gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] hover:border-[#C2A773] transition-colors text-left group"
+              className="flex flex-col items-start justify-between gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] hover:border-[#2563EB] transition-colors text-left group"
             >
               <div className="w-full flex items-center justify-between gap-2">
-                <span className="text-xs font-bold group-hover:text-[#C2A773] transition-colors">
+                <span className="text-xs font-bold group-hover:text-[#2563EB] transition-colors">
                   {item.title}
                 </span>
-                <Download className="w-3.5 h-3.5 text-[#C2A773]" />
+                <Download className="w-3.5 h-3.5 text-[#2563EB]" />
               </div>
               <span className="text-[11px] font-mono text-zinc-500">{item.count}</span>
             </button>
@@ -1103,10 +1103,10 @@ export function SystemWorkspace({
       </div>
 
       {/* Cloudflare Access Security Status Panel */}
-      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
+      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
               <Cloud className="w-4 h-4" />
             </div>
             <div>
@@ -1120,8 +1120,8 @@ export function SystemWorkspace({
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
               security?.cfAccessConfigured
-                ? 'bg-[#4DA37E]/15 text-[#4DA37E]'
-                : 'bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773]'
+                ? 'bg-[#089981]/15 text-[#089981]'
+                : 'bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA]'
             }`}
           >
             {security?.cfAccessConfigured ? (
@@ -1137,23 +1137,23 @@ export function SystemWorkspace({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] uppercase font-bold text-zinc-500">CF_ACCESS_TEAM_DOMAIN</div>
             <div className="font-mono font-semibold mt-1 truncate">
               {security?.cfAccessTeamDomain || 'Not set'}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] uppercase font-bold text-zinc-500">CF_ACCESS_AUD</div>
             <div
               className={`font-mono font-semibold mt-1 ${
-                security?.cfAccessAudConfigured ? 'text-[#4DA37E]' : 'text-[#C2A773]'
+                security?.cfAccessAudConfigured ? 'text-[#089981]' : 'text-[#2563EB]'
               }`}
             >
               {security?.cfAccessAudConfigured ? 'Configured' : 'Not set'}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] uppercase font-bold text-zinc-500">
               Detected CF Header Email
             </div>
@@ -1161,7 +1161,7 @@ export function SystemWorkspace({
               {security?.cfAccessDetectedEmail || 'None in current request'}
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]">
+          <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]">
             <div className="text-[10px] uppercase font-bold text-zinc-500">ADMIN_ALLOW_EMAILS</div>
             <div className="font-mono font-semibold mt-1 truncate">
               {security?.adminAllowEmails && security.adminAllowEmails.length > 0
@@ -1171,8 +1171,8 @@ export function SystemWorkspace({
           </div>
         </div>
 
-        <div className="rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-2 text-xs">
-          <div className="font-bold text-[#9A8050] dark:text-[#C2A773] flex items-center gap-1.5">
+        <div className="rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08] p-4 space-y-2 text-xs">
+          <div className="font-bold text-[#2563EB] dark:text-[#60A5FA] flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
             Cloudflare Zero Trust Binding Reference
           </div>
@@ -1182,8 +1182,8 @@ export function SystemWorkspace({
               <strong>Applications</strong> → <strong>Add an application</strong> (Self-hosted).
             </li>
             <li>
-              Bind <code className="font-mono text-[#C2A773]">goltree.com/admin</code> and{' '}
-              <code className="font-mono text-[#C2A773]">goltree.com/api/admin/*</code>.
+              Bind <code className="font-mono text-[#2563EB]">goltree.com/admin</code> and{' '}
+              <code className="font-mono text-[#2563EB]">goltree.com/api/admin/*</code>.
             </li>
             <li>
               Set <code className="font-mono">CF_ACCESS_AUD</code>,{' '}
@@ -1197,15 +1197,15 @@ export function SystemWorkspace({
       {/* Global Risk Controls */}
       <form
         onSubmit={save}
-        className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-5 shadow-sm"
+        className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] p-5 space-y-5 shadow-sm"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[#C2A773]" />
+            <ShieldAlert className="w-4 h-4 text-[#2563EB]" />
             <h2 className="text-sm font-bold">Global Risk &amp; Compliance Thresholds</h2>
           </div>
           {maintenanceMode && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#C9626A]/15 text-[#C9626A] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E11D48]/15 text-[#E11D48] text-[11px] font-bold">
               <AlertTriangle className="w-3.5 h-3.5" /> Maintenance Mode ACTIVE
             </span>
           )}
@@ -1222,7 +1222,7 @@ export function SystemWorkspace({
               max="200"
               value={marginCall}
               onChange={(e) => setMarginCall(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
             />
           </div>
           <div>
@@ -1235,7 +1235,7 @@ export function SystemWorkspace({
               max="100"
               value={stopOut}
               onChange={(e) => setStopOut(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
             />
           </div>
           <div>
@@ -1248,7 +1248,7 @@ export function SystemWorkspace({
               max="2000"
               value={maxLeverage}
               onChange={(e) => setMaxLeverage(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
             />
           </div>
           <div>
@@ -1260,7 +1260,7 @@ export function SystemWorkspace({
               min="0"
               value={demoMaxUsd}
               onChange={(e) => setDemoMaxUsd(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
             />
           </div>
           <div>
@@ -1272,7 +1272,7 @@ export function SystemWorkspace({
               min="0"
               value={partnerComm}
               onChange={(e) => setPartnerComm(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] font-mono text-xs"
             />
           </div>
         </div>
@@ -1283,24 +1283,24 @@ export function SystemWorkspace({
               label: 'Require KYC for Withdrawals',
               val: kycWithdraw,
               set: setKycWithdraw,
-              tone: 'bg-[#4DA37E]',
+              tone: 'bg-[#089981]',
             },
             {
               label: 'Require KYC for P2P Transfers',
               val: kycTransfer,
               set: setKycTransfer,
-              tone: 'bg-[#C2A773]',
+              tone: 'bg-[#2563EB]',
             },
             {
               label: 'Platform Maintenance Mode',
               val: maintenanceMode,
               set: setMaintenanceMode,
-              tone: 'bg-[#C9626A]',
+              tone: 'bg-[#E11D48]',
             },
           ].map((item) => (
             <div
               key={item.label}
-              className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.08]"
+              className="flex items-center justify-between p-3 rounded-xl bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.08]"
             >
               <span className="text-xs font-semibold">{item.label}</span>
               <button
@@ -1324,7 +1324,7 @@ export function SystemWorkspace({
           <button
             type="submit"
             disabled={saving}
-            className="h-9 px-5 rounded-xl bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white flex items-center gap-1.5 disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save Risk Configuration'}
           </button>
@@ -1332,10 +1332,10 @@ export function SystemWorkspace({
       </form>
 
       {/* Audit Log Table */}
-      <div className="rounded-2xl bg-white dark:bg-[#141418] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
+      <div className="rounded-2xl bg-white dark:bg-[#0F172A] border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-sm">
         <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-[#C2A773]" />
+            <History className="w-4 h-4 text-[#2563EB]" />
             <h2 className="text-sm font-bold">Admin Audit Log ({filteredLogs.length})</h2>
           </div>
           <div className="flex items-center gap-2">
@@ -1346,7 +1346,7 @@ export function SystemWorkspace({
                 value={auditQuery}
                 onChange={(e) => setAuditQuery(e.target.value)}
                 placeholder="Filter actions or actor…"
-                className="h-8 pl-8 pr-3 rounded-lg bg-zinc-50 dark:bg-[#0C0C0E] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#C2A773]"
+                className="h-8 pl-8 pr-3 rounded-lg bg-zinc-50 dark:bg-[#080D18] border border-zinc-200 dark:border-white/[0.1] text-xs outline-none focus:border-[#2563EB]"
               />
             </div>
             <button
@@ -1364,7 +1364,7 @@ export function SystemWorkspace({
                   ])
                 )
               }
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#C2A773] text-[#0C0C0E] text-xs font-bold hover:bg-[#9A8050] hover:text-white"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#2563EB] text-white text-xs font-bold hover:bg-[#1D4ED8] hover:text-white"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
@@ -1372,7 +1372,7 @@ export function SystemWorkspace({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-zinc-50 dark:bg-[#0C0C0E] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+            <thead className="bg-zinc-50 dark:bg-[#080D18] text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
               <tr>
                 <th className="text-left px-4 py-2.5 font-semibold">Timestamp</th>
                 <th className="text-left px-4 py-2.5 font-semibold">Action</th>
@@ -1387,7 +1387,7 @@ export function SystemWorkspace({
                     {formatDateTime(l.createdAt)}
                   </td>
                   <td className={`px-4 ${cellPy}`}>
-                    <span className="px-2 py-0.5 rounded-md bg-[#C2A773]/15 text-[#9A8050] dark:text-[#C2A773] font-mono font-bold text-[10px]">
+                    <span className="px-2 py-0.5 rounded-md bg-[#2563EB]/15 text-[#2563EB] dark:text-[#60A5FA] font-mono font-bold text-[10px]">
                       {l.action}
                     </span>
                   </td>

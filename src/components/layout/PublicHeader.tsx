@@ -21,9 +21,9 @@ import { Button } from '@/components/ui/AppleUI';
 const PRIMARY_LINKS = [
   { href: '/markets', label: 'Markets' },
   { href: '/accounts', label: 'Accounts' },
+  { href: '/platforms', label: 'Platforms' },
+  { href: '/how-it-works', label: 'How it Works' },
   { href: '/rules', label: 'Rules' },
-  { href: '/how-it-works', label: 'How it works' },
-  { href: '/download', label: 'Download App' },
   { href: '/faq', label: 'FAQ' },
 ] as const;
 
@@ -57,6 +57,18 @@ function SmartLink({
     <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
       {children}
     </Link>
+  );
+}
+
+function BrandEmblem({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const dim = size === 'sm' ? 'h-7 w-7 text-[13px] rounded-lg' : 'h-8 w-8 text-[15px] rounded-xl';
+  return (
+    <span
+      className={`${dim} bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white font-display font-extrabold inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(37,99,235,0.45)] shrink-0 select-none`}
+      aria-hidden="true"
+    >
+      G
+    </span>
   );
 }
 
@@ -161,25 +173,21 @@ export function PublicHeader() {
     <>
       <div className="sticky top-3 z-40 px-3 sm:px-6">
         <header
-          className={`mx-auto max-w-6xl rounded-full pill-header px-2.5 sm:px-3.5 h-14 flex items-center justify-between gap-2 transition-shadow duration-200 ${
+          className={`mx-auto max-w-6xl rounded-full bg-white/90 dark:bg-[#0F172A]/90 backdrop-blur-md border border-[#DDE5F2] dark:border-[#1E293B] px-2.5 sm:px-3.5 h-14 flex items-center justify-between gap-2 transition-shadow duration-200 ${
             scrolled
-              ? 'shadow-[0_14px_34px_-16px_rgba(0,0,0,0.45)] dark:shadow-[0_16px_40px_-14px_rgba(0,0,0,0.8)]'
-              : 'shadow-[0_8px_24px_-18px_rgba(0,0,0,0.35)] dark:shadow-[0_10px_28px_-18px_rgba(0,0,0,0.65)]'
+              ? 'shadow-[0_12px_32px_-14px_rgba(11,21,40,0.14)] dark:shadow-[0_14px_36px_-14px_rgba(0,0,0,0.7)]'
+              : 'shadow-[0_2px_10px_-4px_rgba(11,21,40,0.06)] dark:shadow-[0_4px_16px_-6px_rgba(0,0,0,0.45)]'
           }`}
         >
           {/* Left: Brand */}
           <SmartLink
             href={urls.landing}
             aria-label="Goltree home"
-            className="flex items-center gap-2 font-bold tracking-[-0.02em] text-sm sm:text-[15px] shrink-0 pl-0.5"
+            className="flex items-center gap-2 font-display font-bold tracking-[-0.025em] text-[15px] sm:text-base shrink-0 pl-0.5"
           >
-            <img
-              src="/images/goltree-logo.png"
-              alt="Goltree"
-              className="h-8 w-8 rounded-xl object-contain bg-[#141418] p-1 border border-[#C2A773]/25 shrink-0"
-            />
-            <span className="hidden min-[330px]:inline text-stone-900 dark:text-[#F4F3EF]">
-              Gol<span className="text-[#947A49] dark:text-[#C2A773]">tree</span>
+            <BrandEmblem />
+            <span className="hidden min-[330px]:inline text-[#0B1528] dark:text-[#F1F5F9]">
+              Gol<span className="text-[#2563EB] dark:text-[#60A5FA]">tree</span>
             </span>
           </SmartLink>
 
@@ -194,8 +202,8 @@ export function PublicHeader() {
                   aria-current={active ? 'page' : undefined}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-[#9E8453]/16 text-[#856D41] dark:text-[#D4BA87]'
-                      : 'text-stone-700 dark:text-[#C4C1B8] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-[#F5F4F0]'
+                      ? 'bg-[#2563EB]/10 dark:bg-[#3B82F6]/15 text-[#1E40AF] dark:text-[#60A5FA]'
+                      : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#EEF3FA] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
                   {item.label}
@@ -209,11 +217,11 @@ export function PublicHeader() {
             {btcPrice !== null && (
               <SmartLink
                 href={urls.terminalWith({ symbol: 'BTCUSD' })}
-                className="hidden xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-stone-200/70 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.08] text-[11px] font-mono tabular-nums hover:border-[#9E8453]/50 transition-colors"
+                className="hidden xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-[11px] font-mono tabular-nums hover:border-[#2563EB]/45 transition-colors"
               >
                 <InstrumentIcon symbol="BTCUSD" category="CRYPTO" size="xs" />
-                <span className="text-stone-500 dark:text-[#98968F] font-semibold">BTC</span>
-                <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+                <span className="text-[#64748B] dark:text-[#94A3B8] font-semibold">BTC</span>
+                <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                   ${btcPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </span>
               </SmartLink>
@@ -222,11 +230,11 @@ export function PublicHeader() {
             {xauPrice !== null && (
               <SmartLink
                 href={urls.terminalWith({ symbol: 'XAUUSD' })}
-                className="hidden 2xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-stone-200/70 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.08] text-[11px] font-mono tabular-nums hover:border-[#9E8453]/50 transition-colors"
+                className="hidden 2xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] text-[11px] font-mono tabular-nums hover:border-[#2563EB]/45 transition-colors"
               >
                 <InstrumentIcon symbol="XAUUSD" category="METALS" size="xs" />
-                <span className="text-[#947A49] dark:text-[#C2A773] font-semibold">XAU</span>
-                <span className="font-bold text-stone-900 dark:text-[#F1F0EC]">
+                <span className="text-[#2563EB] dark:text-[#60A5FA] font-semibold">XAU</span>
+                <span className="font-bold text-[#0B1528] dark:text-[#F1F5F9]">
                   ${xauPrice.toFixed(2)}
                 </span>
               </SmartLink>
@@ -236,7 +244,7 @@ export function PublicHeader() {
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
-              className="h-9 w-9 rounded-full bg-stone-200/75 dark:bg-white/[0.06] border border-stone-300/60 dark:border-white/[0.07] flex items-center justify-center text-[#947A49] dark:text-[#C2A773] hover:border-[#9E8453]/55 transition-colors shrink-0"
+              className="h-9 w-9 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#2563EB] dark:hover:text-[#60A5FA] hover:border-[#2563EB]/40 transition-colors shrink-0 cursor-pointer"
             >
               {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -245,14 +253,14 @@ export function PublicHeader() {
               <>
                 <SmartLink
                   href={dashboardUrl}
-                  className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-stone-700 dark:text-[#D5D2CA] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:bg-[#EEF3FA] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-white transition-colors whitespace-nowrap"
                 >
                   Dashboard
                 </SmartLink>
 
                 <SmartLink href={terminalUrl} className="shrink-0">
                   <Button
-                    variant="gold"
+                    variant="primary"
                     size="sm"
                     className="rounded-full min-h-[36px] h-9 px-3.5 sm:px-4 text-xs whitespace-nowrap"
                   >
@@ -264,14 +272,14 @@ export function PublicHeader() {
               <>
                 <SmartLink
                   href={urls.login}
-                  className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-stone-700 dark:text-[#D5D2CA] hover:bg-stone-200/70 dark:hover:bg-white/[0.06] hover:text-stone-900 dark:hover:text-white transition-colors whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-full text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:bg-[#EEF3FA] dark:hover:bg-[#162033] hover:text-[#0B1528] dark:hover:text-white transition-colors whitespace-nowrap"
                 >
                   Log in
                 </SmartLink>
 
                 <SmartLink href={urls.register} className="shrink-0">
                   <Button
-                    variant="gold"
+                    variant="primary"
                     size="sm"
                     className="rounded-full min-h-[36px] h-9 px-3.5 sm:px-4 text-xs whitespace-nowrap"
                   >
@@ -287,7 +295,7 @@ export function PublicHeader() {
               aria-expanded={mobileOpen}
               aria-controls="goltree-mobile-sheet"
               aria-label="Open menu"
-              className="lg:hidden h-9 w-9 shrink-0 rounded-full bg-stone-200/75 dark:bg-white/[0.06] border border-stone-300/60 dark:border-white/[0.07] flex items-center justify-center text-stone-700 dark:text-[#E5E3DD] hover:border-[#9E8453]/55 transition-colors"
+              className="lg:hidden h-9 w-9 shrink-0 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#0B1528] dark:text-[#F1F5F9] hover:border-[#2563EB]/45 transition-colors cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -306,30 +314,26 @@ export function PublicHeader() {
         >
           <div
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#0B1528]/55 backdrop-blur-sm"
           />
-          <div className="relative z-10 w-80 max-w-[88vw] h-full bg-[#FAF9F7] dark:bg-[#111115] border-l border-stone-300/75 dark:border-white/[0.08] flex flex-col shadow-2xl">
+          <div className="relative z-10 w-80 max-w-[88vw] h-full bg-white dark:bg-[#0F172A] border-l border-[#DDE5F2] dark:border-[#1E293B] flex flex-col shadow-2xl">
             {/* Sheet Top */}
-            <div className="flex items-center justify-between px-4 h-16 border-b border-stone-200/90 dark:border-white/[0.07]">
+            <div className="flex items-center justify-between px-4 h-16 border-b border-[#DDE5F2] dark:border-[#1E293B]">
               <SmartLink
                 href={urls.landing}
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 font-bold text-sm"
+                className="flex items-center gap-2 font-display font-bold text-base"
               >
-                <img
-                  src="/images/goltree-logo.png"
-                  alt="Goltree"
-                  className="h-7 w-7 rounded-lg object-contain bg-[#141418] p-1 border border-[#C2A773]/25"
-                />
-                <span className="text-stone-900 dark:text-[#F4F3EF]">
-                  Gol<span className="text-[#947A49] dark:text-[#C2A773]">tree</span>
+                <BrandEmblem size="sm" />
+                <span className="text-[#0B1528] dark:text-[#F1F5F9]">
+                  Gol<span className="text-[#2563EB] dark:text-[#60A5FA]">tree</span>
                 </span>
               </SmartLink>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
-                className="h-9 w-9 rounded-full bg-stone-200/80 dark:bg-white/[0.06] flex items-center justify-center text-stone-700 dark:text-[#D5D2CA]"
+                className="h-9 w-9 rounded-full bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B] flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -344,12 +348,12 @@ export function PublicHeader() {
                     <SmartLink
                       href={urls.terminalWith({ symbol: 'BTCUSD' })}
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-200/60 dark:bg-[#18181E] border border-stone-300/60 dark:border-white/[0.07]"
+                      className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B]"
                     >
                       <InstrumentIcon symbol="BTCUSD" category="CRYPTO" size="xs" />
                       <div className="min-w-0">
-                        <div className="text-[10px] font-semibold text-stone-500 dark:text-[#98968F]">BTCUSD</div>
-                        <div className="text-xs font-mono font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC] truncate">
+                        <div className="text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8]">BTCUSD</div>
+                        <div className="text-xs font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate">
                           ${btcPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </div>
                       </div>
@@ -359,12 +363,12 @@ export function PublicHeader() {
                     <SmartLink
                       href={urls.terminalWith({ symbol: 'XAUUSD' })}
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2 p-2.5 rounded-xl bg-stone-200/60 dark:bg-[#18181E] border border-stone-300/60 dark:border-white/[0.07]"
+                      className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F7FC] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B]"
                     >
                       <InstrumentIcon symbol="XAUUSD" category="METALS" size="xs" />
                       <div className="min-w-0">
-                        <div className="text-[10px] font-semibold text-[#947A49] dark:text-[#C2A773]">XAUUSD</div>
-                        <div className="text-xs font-mono font-bold tabular-nums text-stone-900 dark:text-[#F1F0EC] truncate">
+                        <div className="text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">XAUUSD</div>
+                        <div className="text-xs font-mono font-bold tabular-nums text-[#0B1528] dark:text-[#F1F5F9] truncate">
                           ${xauPrice.toFixed(2)}
                         </div>
                       </div>
@@ -374,9 +378,10 @@ export function PublicHeader() {
               )}
 
               {/* Primary Navigation */}
-              <div className="divide-y divide-stone-200/80 dark:divide-white/[0.06] border-y border-stone-200/80 dark:border-white/[0.06]">
+              <div className="divide-y divide-[#DDE5F2] dark:divide-[#1E293B] border-y border-[#DDE5F2] dark:border-[#1E293B]">
                 {[
                   ...PRIMARY_LINKS,
+                  { href: '/download', label: 'Download App' },
                   { href: '/status', label: 'System Status' },
                   { href: '/contact', label: 'Contact' },
                 ].map((item) => {
@@ -389,24 +394,24 @@ export function PublicHeader() {
                       aria-current={active ? 'page' : undefined}
                       className={`flex items-center justify-between py-3 text-sm font-semibold transition-colors ${
                         active
-                          ? 'text-[#856D41] dark:text-[#D4BA87]'
-                          : 'text-stone-800 dark:text-[#ECEAE4] hover:text-[#947A49] dark:hover:text-[#D4BA87]'
+                          ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                          : 'text-[#0B1528] dark:text-[#F1F5F9] hover:text-[#2563EB] dark:hover:text-[#60A5FA]'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2">
                         {item.href === '/download' && (
-                          <Download className="w-4 h-4 text-[#947A49] dark:text-[#C2A773]" />
+                          <Download className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
                         )}
                         {item.label}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-stone-400" />
+                      <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
                     </Link>
                   );
                 })}
                 <SmartLink
                   href={terminalUrl}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between py-3 text-sm font-semibold text-[#856D41] dark:text-[#D4BA87]"
+                  className="flex items-center justify-between py-3 text-sm font-semibold text-[#2563EB] dark:text-[#60A5FA]"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Activity className="w-4 h-4" />
@@ -418,13 +423,13 @@ export function PublicHeader() {
 
               {/* Theme Segmented Control (Light | Dark | System) */}
               <div className="space-y-2">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-[#8E8C84]">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                   Appearance
                 </div>
                 <div
                   role="group"
                   aria-label="Theme"
-                  className="grid grid-cols-3 p-1 rounded-xl bg-stone-200/80 dark:bg-[#19191F] border border-stone-300/70 dark:border-white/[0.08]"
+                  className="grid grid-cols-3 p-1 rounded-xl bg-[#EEF3FA] dark:bg-[#162033] border border-[#DDE5F2] dark:border-[#1E293B]"
                 >
                   {THEME_OPTIONS.map((opt) => {
                     const active = theme === opt.value;
@@ -434,10 +439,10 @@ export function PublicHeader() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setTheme(opt.value)}
-                        className={`h-9 rounded-lg text-xs font-semibold transition-all ${
+                        className={`h-9 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           active
-                            ? 'goltree-gold-btn shadow-sm'
-                            : 'text-stone-600 dark:text-[#98968F] hover:text-stone-900 dark:hover:text-[#F1F0EC]'
+                            ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white shadow-sm'
+                            : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0B1528] dark:hover:text-[#F1F5F9]'
                         }`}
                       >
                         {opt.label}
@@ -449,16 +454,16 @@ export function PublicHeader() {
 
               {/* Download APK quick pill */}
               <a
-                href="/downloads/Goltree-v1.0.0.apk"
-                download="Goltree-v1.0.0.apk"
+                href="/downloads/Goltree-v2.0.0.apk"
+                download="Goltree-v2.0.0.apk"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#141418] text-[#F4F3EF] border border-[#C2A773]/30"
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#0B1528] text-white border border-[#1E293B] hover:bg-[#13223D] transition-colors"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#E6CE97]">Goltree Mobile v1.0.0</div>
-                  <div className="text-[11px] text-[#A4A198] truncate">Direct Android APK · 1.5 MB</div>
+                  <div className="text-xs font-bold text-white">Goltree Mobile v2.0.0</div>
+                  <div className="text-[11px] text-[#94A3B8] truncate">Direct Android APK · Signed release</div>
                 </div>
-                <Download className="w-4 h-4 text-[#D4BA87] shrink-0" />
+                <Download className="w-4 h-4 text-[#60A5FA] shrink-0" />
               </a>
 
               {/* Auth Actions */}
@@ -471,7 +476,7 @@ export function PublicHeader() {
                       </Button>
                     </SmartLink>
                     <SmartLink href={terminalUrl} onClick={() => setMobileOpen(false)} className="block">
-                      <Button variant="gold" className="w-full rounded-xl">
+                      <Button variant="primary" className="w-full rounded-xl">
                         Open Terminal
                       </Button>
                     </SmartLink>
@@ -484,7 +489,7 @@ export function PublicHeader() {
                       </Button>
                     </SmartLink>
                     <SmartLink href={urls.register} onClick={() => setMobileOpen(false)} className="block">
-                      <Button variant="gold" className="w-full rounded-xl">
+                      <Button variant="primary" className="w-full rounded-xl">
                         Open Account
                       </Button>
                     </SmartLink>

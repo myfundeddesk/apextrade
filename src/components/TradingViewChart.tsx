@@ -147,6 +147,7 @@ interface TVActiveChart {
 
 interface TVWidgetInstance {
   onChartReady: (cb: () => void) => void;
+  chartReady?: () => Promise<void>;
   changeTheme: (theme: 'light' | 'dark', options?: { disableUndo?: boolean }) => void | Promise<void>;
   applyOverrides?: (overrides: Record<string, unknown>) => void;
   activeChart: () => TVActiveChart;
@@ -193,11 +194,11 @@ const RES_SECONDS: Record<string, number> = {
 };
 
 const BULL_COLOR = '#089981';
-const BEAR_COLOR = '#F23645';
-const DARK_BG = '#0C0C0E';
-const LIGHT_BG = '#FAF9F7';
-const DARK_GOLD = '#C2A773';
-const LIGHT_GOLD = '#9A8050';
+const BEAR_COLOR = '#E11D48';
+const DARK_BG = '#0B1120';
+const LIGHT_BG = '#FFFFFF';
+const DARK_GOLD = '#3B82F6';
+const LIGHT_GOLD = '#2563EB';
 
 function normalizeResolution(res?: string): string {
   if (!res) return '15';
@@ -270,8 +271,8 @@ function getThemeOverrides(theme: 'light' | 'dark'): Record<string, unknown> {
     'paneProperties.crossHairProperties.style': 2,
     'paneProperties.crossHairProperties.labelBackgroundColor': gold,
     'scalesProperties.backgroundColor': isDark ? DARK_BG : LIGHT_BG,
-    'scalesProperties.textColor': isDark ? '#8C8A83' : '#625F58',
-    'scalesProperties.lineColor': isDark ? '#23232A' : '#E5E3DC',
+    'scalesProperties.textColor': isDark ? '#94A3B8' : '#475569',
+    'scalesProperties.lineColor': isDark ? '#1E293B' : '#E2E8F0',
     'mainSeriesProperties.candleStyle.upColor': BULL_COLOR,
     'mainSeriesProperties.candleStyle.downColor': BEAR_COLOR,
     'mainSeriesProperties.candleStyle.borderUpColor': BULL_COLOR,
@@ -295,11 +296,11 @@ function getThemeOverrides(theme: 'light' | 'dark'): Record<string, unknown> {
     'mainSeriesProperties.lineStyle.color': gold,
     'mainSeriesProperties.lineStyle.linewidth': 2,
     'mainSeriesProperties.areaStyle.color1': isDark
-      ? 'rgba(194,167,115,0.22)'
-      : 'rgba(154,128,80,0.18)',
+      ? 'rgba(59,130,246,0.22)'
+      : 'rgba(37,99,235,0.16)',
     'mainSeriesProperties.areaStyle.color2': isDark
-      ? 'rgba(194,167,115,0.01)'
-      : 'rgba(154,128,80,0.01)',
+      ? 'rgba(59,130,246,0.01)'
+      : 'rgba(37,99,235,0.01)',
     'mainSeriesProperties.areaStyle.linecolor': gold,
     'mainSeriesProperties.areaStyle.linewidth': 2,
     'mainSeriesProperties.baselineStyle.topLineColor': BULL_COLOR,
@@ -969,28 +970,19 @@ function TradingViewChartBase({
           'countdown',
           'items_favoriting',
           'side_toolbar_in_fullscreen_mode',
-          'volume_force_overlay',
+          'create_volume_indicator_by_default',
         ];
         if (phone || isMultiRef.current) {
           enabledFeatures.push('hide_left_toolbar_by_default');
         }
 
-        // Disable TradingView's duplicate header completely — our single 40px top toolbar drives everything
+        // Disable only TradingView's duplicate top header so our single toolbar drives everything;
+        // keep full left drawing tools, bottom timeframe bar, context menus, indicators, compare, and settings active!
         const disabledFeatures: string[] = [
           'header_widget',
           'use_localstorage_for_settings',
           'popup_hints',
-          'header_saveload',
-          'header_symbol_search',
-          'header_compare',
-          'header_fullscreen_button',
-          'header_screenshot',
-          'header_undo_redo',
-          'header_settings',
         ];
-        if (phone) {
-          disabledFeatures.push('left_toolbar');
-        }
 
         const w = new window.TradingView.widget({
           symbol: symbolRef.current,
@@ -1003,21 +995,22 @@ function TradingViewChartBase({
           autosize: true,
           fullscreen: false,
           theme: initTheme === 'dark' ? 'dark' : 'light',
-          // Omit toolbar_bg intentionally so changeTheme() updates every surface seamlessly
           loading_screen: {
             backgroundColor: initTheme === 'dark' ? DARK_BG : LIGHT_BG,
-            foregroundColor: DARK_GOLD,
+            foregroundColor: initTheme === 'dark' ? DARK_GOLD : LIGHT_GOLD,
           },
           disabled_features: disabledFeatures,
           enabled_features: enabledFeatures,
+          // CRITICAL: TradingView requires /(\d+)(\w+)/ in every time_frames.text (never bare "all"!)
           time_frames: [
-            { text: '1d', resolution: '5', description: '1 Day' },
-            { text: '5d', resolution: '15', description: '5 Days' },
-            { text: '1m', resolution: '60', description: '1 Month' },
-            { text: '3m', resolution: '240', description: '3 Months' },
-            { text: '6m', resolution: '1D', description: '6 Months' },
-            { text: '1y', resolution: '1D', description: '1 Year' },
-            { text: 'all', resolution: '1W', description: 'All' },
+            { text: '1d', resolution: '1', description: '1 Day', title: '1D' },
+            { text: '5d', resolution: '5', description: '5 Days', title: '5D' },
+            { text: '1m', resolution: '30', description: '1 Month', title: '1M' },
+            { text: '3m', resolution: '60', description: '3 Months', title: '3M' },
+            { text: '6m', resolution: '120', description: '6 Months', title: '6M' },
+            { text: '12m', resolution: '1D', description: '1 Year', title: '1Y' },
+            { text: '5y', resolution: '1W', description: '5 Years', title: '5Y' },
+            { text: '1000y', resolution: '1M', description: 'All', title: 'All' },
           ],
           overrides: getThemeOverrides(initTheme),
         });
@@ -1156,7 +1149,7 @@ function TradingViewChartBase({
           },
         });
 
-        w.onChartReady(() => {
+        const onReadyHandler = () => {
           if (disposed) return;
           chartReadyRef.current = true;
           setIsLoading(false);
@@ -1220,7 +1213,15 @@ function TradingViewChartBase({
 
           onReadyRef.current?.(buildApi());
           setChartReadyTick((n) => n + 1);
-        });
+        };
+
+        if (typeof w.chartReady === 'function') {
+          void w.chartReady().then(onReadyHandler).catch(() => {
+            if (!disposed) setIsLoading(false);
+          });
+        } else {
+          w.onChartReady(onReadyHandler);
+        }
       })
       .catch(() => {
         if (!disposed) setIsLoading(false);
@@ -1488,14 +1489,14 @@ function TradingViewChartBase({
   }, [symbol, positions, pendingOrders, theme, chartReadyTick]);
 
   return (
-    <div className="relative w-full h-full min-h-0 min-w-0 overflow-hidden bg-[#FAF9F7] dark:bg-[#0C0C0E]">
+    <div className="relative w-full h-full min-h-0 min-w-0 overflow-hidden bg-white dark:bg-[#0B1120]">
       <div ref={containerRef} className="absolute inset-0" />
       {isLoading && (
         <div
           aria-live="polite"
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#FAF9F7] dark:bg-[#0C0C0E] text-[#625F58] dark:text-[#8C8A83] pointer-events-none"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] pointer-events-none"
         >
-          <span className="w-6 h-6 rounded-full border-2 border-[#E5E3DC] dark:border-[#23232A] border-t-[#9A8050] dark:border-t-[#C2A773] animate-spin" />
+          <span className="w-6 h-6 rounded-full border-2 border-[#DDE5F2] dark:border-[#1E293B] border-t-[#2563EB] dark:border-t-[#3B82F6] animate-spin" />
           <span className="text-[11px] font-medium tracking-wide">Loading {symbol}…</span>
         </div>
       )}

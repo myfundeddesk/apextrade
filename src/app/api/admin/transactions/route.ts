@@ -13,34 +13,53 @@ function escHtml(v: string) {
     .replace(/"/g, '&quot;');
 }
 
-function goltreeEmailHtml(title: string, bodyHtml: string, cta?: { label: string; url: string }) {
+function goltreeEmailHtml(
+  title: string,
+  bodyHtml: string,
+  cta?: { label: string; url: string }
+) {
   return `<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:0;background:#0C0C0E;color:#F4F4F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0C0C0E;padding:32px 16px;">
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+</head>
+<body style="margin:0;padding:0;background-color:#F4F7FC;color:#0B1528;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F7FC;padding:32px 16px;">
     <tr>
       <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#141418;border:1px solid #2A251A;border-radius:16px;overflow:hidden;">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#FFFFFF;border:1px solid #DDE5F2;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(11,21,40,0.06);">
           <tr>
-            <td style="padding:22px 28px;border-bottom:1px solid #24211A;background:#0C0C0E;">
-              <span style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#FFFFFF;">Gol<span style="color:#C2A773;">tree</span></span>
-              <span style="float:right;font-size:11px;color:#9A8050;text-transform:uppercase;letter-spacing:0.12em;">Treasury Desk</span>
+            <td style="height:4px;background-color:#2563EB;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:22px 28px;border-bottom:1px solid #DDE5F2;background-color:#FFFFFF;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="font-size:20px;font-weight:800;letter-spacing:-0.03em;color:#0B1528;">
+                    Gol<span style="color:#2563EB;">tree</span>
+                  </td>
+                  <td align="right" style="font-size:11px;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:0.12em;">
+                    Treasury Desk
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
             <td style="padding:28px;">
-              <h1 style="margin:0 0 14px;font-size:20px;line-height:1.3;color:#FFFFFF;">${escHtml(title)}</h1>
-              <div style="font-size:14px;line-height:1.6;color:#D4D4D8;">${bodyHtml}</div>
+              <h1 style="margin:0 0 14px;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-0.02em;color:#0B1528;">${escHtml(title)}</h1>
+              <div style="font-size:14px;line-height:1.65;color:#334155;">${bodyHtml}</div>
               ${
                 cta
-                  ? `<div style="margin-top:24px;"><a href="${escHtml(cta.url)}" style="display:inline-block;padding:11px 22px;background:#C2A773;color:#0C0C0E;font-weight:700;font-size:13px;text-decoration:none;border-radius:10px;">${escHtml(cta.label)}</a></div>`
+                  ? `<div style="margin-top:24px;"><a href="${escHtml(cta.url)}" style="display:inline-block;padding:12px 24px;background-color:#2563EB;color:#FFFFFF;font-weight:600;font-size:13px;text-decoration:none;border-radius:10px;">${escHtml(cta.label)}</a></div>`
                   : ''
               }
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 28px;border-top:1px solid #24211A;font-size:11px;color:#71717A;">
-              Goltree Brokerage Treasury · Automated transaction receipt
+            <td style="padding:16px 28px;background-color:#F8FAFD;border-top:1px solid #DDE5F2;font-size:11px;line-height:1.5;color:#64748B;">
+              Goltree Capital Markets · Institutional Treasury Receipt · Automated notification
             </td>
           </tr>
         </table>
@@ -49,6 +68,17 @@ function goltreeEmailHtml(title: string, bodyHtml: string, cta?: { label: string
   </table>
 </body>
 </html>`;
+}
+
+function parseDetailsObj(raw: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 const Schema = z.object({
@@ -60,7 +90,7 @@ const Schema = z.object({
 export const POST = handle(async (req: Request) => {
   const admin = await requireAdmin();
   const { transactionId, decision, adminNote } = await parseJson(req, Schema);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://goltree.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://dash.goltree.com';
 
   const result = await db.$transaction(async (tx) => {
     const row = await tx.transaction.findUnique({
@@ -69,6 +99,12 @@ export const POST = handle(async (req: Request) => {
     });
     if (!row) throw new ApiError(404, 'Transaction not found.');
     if (row.status !== 'PENDING') throw new ApiError(400, 'Transaction is already processed.');
+
+    const details = parseDetailsObj(row.details);
+    const inrAmount =
+      typeof details.inrAmount === 'number' && Number.isFinite(details.inrAmount)
+        ? details.inrAmount
+        : null;
 
     if (row.type === 'DEPOSIT') {
       const net = row.amountCents - row.feeCents;
@@ -119,6 +155,7 @@ export const POST = handle(async (req: Request) => {
           transactionId: row.id,
           reference: row.reference,
           amountCents: row.amountCents,
+          externalRef: row.externalRef || null,
           adminNote: adminNote || null,
         },
         undefined,
@@ -129,6 +166,8 @@ export const POST = handle(async (req: Request) => {
         firstName: row.user.firstName,
         type: 'DEPOSIT' as const,
         reference: row.reference,
+        externalRef: row.externalRef,
+        inrAmount,
         amountUsd: (row.amountCents / 100).toFixed(2),
         netUsd: (net / 100).toFixed(2),
         method: row.method,
@@ -196,6 +235,8 @@ export const POST = handle(async (req: Request) => {
         firstName: row.user.firstName,
         type: 'WITHDRAWAL' as const,
         reference: row.reference,
+        externalRef: row.externalRef,
+        inrAmount,
         amountUsd: (row.amountCents / 100).toFixed(2),
         netUsd: (row.amountCents / 100).toFixed(2),
         method: row.method,
@@ -217,37 +258,58 @@ export const POST = handle(async (req: Request) => {
 
   const heading = isDeposit
     ? approved
-      ? 'Deposit Approved'
-      : 'Deposit Rejected'
+      ? 'Deposit Approved & Credited'
+      : 'Deposit Request Rejected'
     : approved
       ? 'Withdrawal Processed'
       : 'Withdrawal Rejected & Refunded';
 
-  const bodyHtml = isDeposit
+  const statusColor = approved ? '#059669' : '#E11D48';
+  const statusLabel = approved ? 'COMPLETED' : 'REJECTED';
+
+  const receiptRows: Array<[string, string]> = [
+    ['Reference', result.reference],
+    ['Payment Rail', result.method],
+    ['Amount (USD)', `$${isDeposit && approved ? result.netUsd : result.amountUsd} USD`],
+  ];
+  if (result.inrAmount !== null) {
+    receiptRows.push([
+      'INR Paid',
+      `₹${result.inrAmount.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} INR`,
+    ]);
+  }
+  if (result.externalRef) {
+    receiptRows.push(['UTR / Reference', result.externalRef]);
+  }
+  receiptRows.push(['Status', statusLabel]);
+
+  const receiptTableHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border-collapse:collapse;background-color:#F4F7FC;border:1px solid #DDE5F2;border-radius:10px;overflow:hidden;">
+    ${receiptRows
+      .map(
+        ([label, val], i) => `<tr>
+          <td style="padding:10px 14px;${i > 0 ? 'border-top:1px solid #DDE5F2;' : ''}font-size:12px;color:#64748B;font-weight:600;">${escHtml(label)}</td>
+          <td align="right" style="padding:10px 14px;${i > 0 ? 'border-top:1px solid #DDE5F2;' : ''}font-size:13px;font-weight:700;font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace;color:${label === 'Status' ? statusColor : '#0B1528'};">${escHtml(val)}</td>
+        </tr>`
+      )
+      .join('')}
+  </table>`;
+
+  const noteHtml = adminNote
+    ? `<div style="margin-top:14px;padding:12px 14px;background-color:#F8FAFD;border-left:3px solid #2563EB;border-radius:6px;font-size:13px;color:#334155;"><strong>Desk Note:</strong> ${escHtml(adminNote)}</div>`
+    : '';
+
+  const introHtml = isDeposit
     ? approved
-      ? `<p>Hi ${escHtml(result.firstName)}, your deposit <strong>${escHtml(
-          result.reference
-        )}</strong> via ${escHtml(result.method)} has been approved.</p><p><strong>Credited Amount:</strong> $${escHtml(
-          result.netUsd
-        )} USD</p>`
-      : `<p>Hi ${escHtml(result.firstName)}, your deposit request <strong>${escHtml(
-          result.reference
-        )}</strong> ($${escHtml(result.amountUsd)} USD) was rejected.</p>${
-          adminNote ? `<p><strong>Reason:</strong> ${escHtml(adminNote)}</p>` : ''
-        }`
+      ? `<p style="margin:0 0 10px;">Hi ${escHtml(result.firstName)}, your deposit has been verified by our treasury desk and <strong>$${escHtml(result.netUsd)} USD</strong> has been credited to your Goltree balance.</p>`
+      : `<p style="margin:0 0 10px;">Hi ${escHtml(result.firstName)}, your deposit request <strong>${escHtml(result.reference)}</strong> ($${escHtml(result.amountUsd)} USD) could not be verified and was rejected.</p>`
     : approved
-      ? `<p>Hi ${escHtml(result.firstName)}, your withdrawal <strong>${escHtml(
-          result.reference
-        )}</strong> of <strong>$${escHtml(result.amountUsd)} USD</strong> via ${escHtml(
-          result.method
-        )} has been processed and dispatched.</p>`
-      : `<p>Hi ${escHtml(result.firstName)}, your withdrawal request <strong>${escHtml(
-          result.reference
-        )}</strong> was rejected and <strong>$${escHtml(
-          result.amountUsd
-        )} USD</strong> has been refunded to your Goltree balance.</p>${
-          adminNote ? `<p><strong>Reason:</strong> ${escHtml(adminNote)}</p>` : ''
-        }`;
+      ? `<p style="margin:0 0 10px;">Hi ${escHtml(result.firstName)}, your withdrawal of <strong>$${escHtml(result.amountUsd)} USD</strong> has been approved and dispatched by our treasury desk.</p>`
+      : `<p style="margin:0 0 10px;">Hi ${escHtml(result.firstName)}, your withdrawal request <strong>${escHtml(result.reference)}</strong> was rejected and <strong>$${escHtml(result.amountUsd)} USD</strong> has been refunded to your Goltree balance.</p>`;
+
+  const bodyHtml = `${introHtml}${receiptTableHtml}${noteHtml}`;
 
   sendEmail(
     result.email,

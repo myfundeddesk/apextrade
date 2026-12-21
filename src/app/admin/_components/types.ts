@@ -13,6 +13,8 @@ export type AdminSection =
   | 'instruments'
   | 'rules'
   | 'transactions'
+  | 'payouts'
+  | 'payment-settings'
   | 'treasury'
   | 'promos'
   | 'tickets'
