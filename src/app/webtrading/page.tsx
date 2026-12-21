@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
+  ArrowDownToLine,
   BarChart2,
   Bell,
   Briefcase,
@@ -21,10 +22,12 @@ import {
   Gauge,
   Grid2x2,
   HelpCircle,
+  Home,
   Layers,
   LayoutDashboard,
   List,
   Lock,
+  LogOut,
   Maximize2,
   Minimize2,
   Minus,
@@ -41,6 +44,7 @@ import {
   Square,
   Star,
   Sun,
+  Ticket,
   TrendingDown,
   TrendingUp,
   Undo2,
@@ -465,6 +469,9 @@ function WebTradingInner() {
   const [accountManagerTab, setAccountManagerTab] = useState<AccountManagerTab>('OPEN');
   const [phoneTab, setPhoneTab] = useState<PhoneTabId>('chart');
   const [phoneMoreOpen, setPhoneMoreOpen] = useState(false);
+  const [phoneMoreRect, setPhoneMoreRect] = useState<DOMRect | null>(null);
+  const [phoneAccountListOpen, setPhoneAccountListOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Watchlist filters
   const [watchlistCat, setWatchlistCat] = useState<WatchlistCatId>('POPULAR');
@@ -1771,6 +1778,20 @@ function WebTradingInner() {
     }
   };
 
+  const handleLogout = useCallback(async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {
+      /* proceed to login redirect */
+    } finally {
+      setPhoneMoreOpen(false);
+      setLoggingOut(false);
+      window.location.href = loginHref;
+    }
+  }, [loggingOut, loginHref]);
+
   // Day range pointer % for Watchlist detail card
   const dayRangePct = useMemo(() => {
     if (!activeQuote || !activeQuote.high || !activeQuote.low || activeQuote.high <= activeQuote.low) {
@@ -1804,20 +1825,20 @@ function WebTradingInner() {
 
   return (
     <div
-      className="fixed inset-0 h-[100dvh] w-full max-w-full grid grid-cols-[minmax(0,1fr)] grid-rows-[46px_minmax(0,1fr)] md:grid-rows-[42px_minmax(0,1fr)_auto] gap-0 md:gap-[1px] bg-[#F3F1EC] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] text-[#171614] dark:text-[#F4F2EC] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
+      className="fixed inset-0 h-[100dvh] w-full max-w-full grid grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)] md:grid-rows-[42px_minmax(0,1fr)_auto] gap-0 md:gap-[1px] bg-[#FCFBFA] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] text-[#171614] dark:text-[#F4F2EC] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
       style={{ '--gt-side-w': `${sideWidth}px` } as React.CSSProperties}
     >
-      {/* ===== ROW 1: SINGLE SLEEK 42px TRADINGVIEW TOP TOOLBAR (46px phone) ===== */}
+      {/* ===== ROW 1: SINGLE SLEEK 44px MOBILE / 42px DESKTOP TOP TOOLBAR ===== */}
       <header
         role="toolbar"
         aria-label="Chart toolbar"
-        className="flex items-center bg-[#FCFBFA] dark:bg-[#131317] px-1.5 md:px-2 gap-[2px] min-w-0 overflow-hidden border-b border-[#E2DDD2] dark:border-[#24242C] md:border-b-0 z-30"
+        className="flex items-center bg-[#FCFBFA] dark:bg-[#131317] px-1.5 md:px-2 gap-1 md:gap-[2px] min-w-0 overflow-hidden border-b border-[#E2DDD2] dark:border-[#24242C] md:border-b-0 z-30"
       >
         {/* Brand Mark */}
         <TerminalLink
           href={dashboardUrl}
           title="Goltree Personal Area"
-          className="h-[34px] px-1.5 rounded-md inline-flex items-center gap-1.5 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors"
+          className="h-[32px] md:h-[34px] px-1 md:px-1.5 rounded-md inline-flex items-center gap-1.5 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors"
         >
           <img
             src="/images/goltree-logo.png"
@@ -1831,21 +1852,23 @@ function WebTradingInner() {
 
         <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-1 shrink-0" />
 
-        {/* Symbol Selector Pill */}
+        {/* Search + Symbol Pill */}
         <button
           type="button"
           onClick={() => {
             closeMenu();
+            setPhoneMoreOpen(false);
             setSymbolPickerPaneIdx(activePaneIndex);
             setModalSearchQuery('');
             setSymbolSearchOpen(true);
           }}
           title="Symbol search"
-          className="h-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center gap-1.5 min-w-0 shrink hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] font-bold text-[13px] transition-colors"
+          className="h-[30px] md:h-[34px] px-2 rounded-full md:rounded-md inline-flex items-center gap-1 sm:gap-1.5 min-w-0 shrink bg-[#EFECE4]/80 md:bg-transparent dark:bg-[#1A1A20]/90 dark:md:bg-transparent border border-[#E2DDD2]/80 md:border-transparent dark:border-white/[0.08] dark:md:border-transparent hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] font-bold text-[12px] sm:text-[13px] transition-colors"
         >
+          <Search className="w-3.5 h-3.5 md:hidden text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
           <InstrumentIcon symbol={activeSymbol} category={activeQuote?.category} size="xs" />
-          <span className="truncate max-w-[23vw] sm:max-w-none">{activeSymbol}</span>
-          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
+          <span className="truncate max-w-[24vw] sm:max-w-none">{activeSymbol}</span>
+          <ChevronDown className="hidden sm:block w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
         </button>
 
         {/* Compare (+) Button */}
@@ -1867,10 +1890,13 @@ function WebTradingInner() {
         {/* Timeframe Selector (1m..1M) */}
         <button
           type="button"
-          onClick={(e) => toggleMenu('interval', e)}
+          onClick={(e) => {
+            setPhoneMoreOpen(false);
+            toggleMenu('interval', e);
+          }}
           aria-haspopup="menu"
           title="Timeframe"
-          className={`h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-mono font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
+          className={`h-[30px] md:h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-lg md:rounded-md inline-flex items-center justify-center gap-1 text-[12px] sm:text-[12.5px] font-mono font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
             openMenu.id === 'interval'
               ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
               : ''
@@ -1882,20 +1908,24 @@ function WebTradingInner() {
 
         <span className="hidden md:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
 
-        {/* Chart Type Selector (desktop/tablet; mobile accesses in More sheet) */}
+        {/* Chart Type Selector (mobile + desktop/tablet) */}
         <button
           type="button"
-          onClick={(e) => toggleMenu('chartType', e)}
+          onClick={(e) => {
+            setPhoneMoreOpen(false);
+            toggleMenu('chartType', e);
+          }}
           aria-haspopup="menu"
           title="Chart type"
-          className={`hidden md:inline-flex h-[34px] min-w-[34px] px-1.5 rounded-md items-center justify-center gap-1 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
+          aria-label="Chart type"
+          className={`inline-flex h-[30px] md:h-[34px] w-[32px] md:w-auto min-w-[32px] md:min-w-[34px] md:px-1.5 rounded-lg md:rounded-md items-center justify-center gap-1 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
             openMenu.id === 'chartType'
               ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
               : 'text-[#171614] dark:text-[#F4F2EC]'
           }`}
         >
           <ChartTypeIcon typeId={activePane.chartType} className="w-[17px] h-[17px]" />
-          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
+          <ChevronDown className="hidden md:block w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
         </button>
 
         <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
@@ -1905,10 +1935,11 @@ function WebTradingInner() {
           type="button"
           onClick={() => {
             closeMenu();
+            setPhoneMoreOpen(false);
             getActiveApi()?.openIndicators();
           }}
           title="Indicators, metrics & strategies"
-          className="h-[34px] min-w-[34px] px-1.5 sm:px-2 rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors"
+          className="h-[30px] md:h-[34px] min-w-[32px] md:min-w-[34px] px-1.5 sm:px-2 rounded-lg md:rounded-md inline-flex items-center justify-center gap-1 text-[12.5px] font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors"
         >
           <span className="font-serif italic font-bold text-[15px] leading-none text-[#947840] dark:text-[#C8AC70]">
             fx
@@ -2072,31 +2103,15 @@ function WebTradingInner() {
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
         </button>
 
-        {/* 1-Tap Chart Snapshot (visible on BOTH desktop & mobile!) */}
+        {/* 1-Tap Chart Snapshot (desktop/tablet; on mobile inside ⋯ popover) */}
         <button
           type="button"
           onClick={() => void handleTakeScreenshot()}
           title="Take chart snapshot"
           aria-label="Take chart snapshot"
-          className="grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-all"
+          className="hidden md:grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-all"
         >
           <Camera className="w-4 h-4" />
-        </button>
-
-        {/* Mobile 1-Tap Scalper Toggle */}
-        <button
-          type="button"
-          onClick={() => setScalperOpen((v) => !v)}
-          title="Toggle Scalper"
-          aria-label="Toggle Scalper"
-          aria-pressed={scalperOpen}
-          className={`md:hidden grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 transition-colors ${
-            scalperOpen
-              ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
-              : 'text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]'
-          }`}
-        >
-          <Zap className={`w-4 h-4 ${scalperOpen ? 'fill-current' : ''}`} />
         </button>
 
         {/* Theme Toggle (desktop/tablet) */}
@@ -2166,22 +2181,31 @@ function WebTradingInner() {
           </button>
         )}
 
-        {/* Mobile More Sheet Button (< md) */}
+        {/* Mobile ⋯ Overflow Popover Button (< md) */}
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
             closeMenu();
+            setPhoneMoreRect(e.currentTarget.getBoundingClientRect());
+            setPhoneAccountListOpen(false);
             setPhoneMoreOpen((v) => !v);
           }}
           title="More tools & account"
           aria-label="More options"
-          className={`md:hidden grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 transition-colors ${
+          aria-haspopup="menu"
+          aria-expanded={phoneMoreOpen}
+          className={`relative md:hidden grid w-[34px] h-[32px] rounded-lg place-items-center shrink-0 transition-colors ${
             phoneMoreOpen
-              ? 'bg-[#947840]/[0.12] text-[#947840] dark:bg-[#C8AC70]/[0.14] dark:text-[#D8BE86]'
+              ? 'bg-[#947840]/[0.14] text-[#947840] dark:bg-[#C8AC70]/[0.16] dark:text-[#D8BE86]'
               : 'text-[#171614] dark:text-[#F4F2EC] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]'
           }`}
         >
-          <MoreHorizontal className="w-4 h-4" />
+          <MoreHorizontal className="w-[18px] h-[18px]" />
+          {liveOpenPositions.length > 0 && (
+            <span className="pointer-events-none absolute top-[1px] right-[1px] min-w-[14px] h-[14px] px-[3px] rounded-full bg-[#089981] text-white text-[8.5px] font-mono font-bold grid place-items-center tabular-nums leading-none shadow-sm">
+              {liveOpenPositions.length}
+            </span>
+          )}
         </button>
 
         {/* Compact Desktop/Tablet Overflow Menu (md to xl) */}
@@ -2223,9 +2247,9 @@ function WebTradingInner() {
             </div>
           )}
 
-          {/* Chart Grid (lifted cleanly above mobile quick-trade bar + floating capsule pill) */}
+          {/* Full-Height Chart Grid extending seamlessly behind transparent mobile floating pills */}
           <div
-            className={`absolute inset-x-0 bottom-[calc(102px+env(safe-area-inset-bottom,0px))] md:bottom-0 grid gap-[1px] ${
+            className={`absolute inset-x-0 bottom-0 grid gap-[1px] ${
               !terminalControls.ordersEnabled ? 'top-[26px]' : 'top-0'
             } ${gridClass}`}
           >
@@ -2363,51 +2387,51 @@ function WebTradingInner() {
             })}
           </div>
 
-          {/* Phone floating ultra-compact SELL bid | spread | BUY ask bar (chart tab only) */}
+          {/* Phone floating ultra-compact SELL | spread | BUY quick-trade pill (chart tab only) */}
           {activeQuote && phoneTab === 'chart' && !drawerOpen && (
-            <div className="md:hidden absolute left-2.5 right-2.5 bottom-[calc(58px+env(safe-area-inset-bottom,0px))] h-[38px] z-20 flex gap-2">
+            <div className="md:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(68px+env(safe-area-inset-bottom,0px))] w-[calc(100%-24px)] max-w-[360px] h-[38px] z-[715] rounded-full overflow-hidden grid grid-cols-[1fr_auto_1fr] items-stretch shadow-[0_10px_28px_-4px_rgba(0,0,0,0.45)] border border-white/20 dark:border-[#C8AC70]/28">
               <button
                 type="button"
                 disabled={submitting || isSideDisabled('SELL')}
                 onClick={() => handleQuickPillTrade('SELL')}
-                className={`flex-1 h-full rounded-xl bg-[#F23645] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.05] shadow-lg disabled:opacity-45 transition-transform ${
-                  tickFlashes[activeSymbol] === 'down' ? 'ring-2 ring-[#F43F5E]/60' : ''
+                className={`h-full px-3 bg-[#F23645]/95 backdrop-blur-md active:brightness-90 text-white font-semibold flex flex-col items-center justify-center leading-[1.05] disabled:opacity-45 transition-all ${
+                  tickFlashes[activeSymbol] === 'down' ? 'brightness-110' : ''
                 }`}
               >
-                <small className="text-[9px] font-display uppercase tracking-wider opacity-90">
+                <small className="text-[8.5px] font-display font-bold uppercase tracking-wider opacity-90">
                   Sell {oneClick ? parsedVol.toFixed(2) : ''}
                 </small>
                 <span className="text-[12.5px] font-mono font-bold tabular-nums">
                   {activeQuote.bid.toFixed(activeQuote.digits)}
                 </span>
               </button>
+              <span className="px-2.5 bg-[#FCFBFA]/90 dark:bg-[#131317]/90 backdrop-blur-md border-x border-[#E2DDD2]/70 dark:border-white/[0.10] text-[9.5px] font-mono font-bold text-[#745B2B] dark:text-[#D8BE86] tabular-nums flex items-center justify-center">
+                {spreadPips.toFixed(1)}p
+              </span>
               <button
                 type="button"
                 disabled={submitting || isSideDisabled('BUY')}
                 onClick={() => handleQuickPillTrade('BUY')}
-                className={`flex-1 h-full rounded-xl bg-[#089981] active:scale-[0.98] text-white font-semibold flex flex-col items-center justify-center leading-[1.05] shadow-lg disabled:opacity-45 transition-transform ${
-                  tickFlashes[activeSymbol] === 'up' ? 'ring-2 ring-[#10B981]/60' : ''
+                className={`h-full px-3 bg-[#089981]/95 backdrop-blur-md active:brightness-90 text-white font-semibold flex flex-col items-center justify-center leading-[1.05] disabled:opacity-45 transition-all ${
+                  tickFlashes[activeSymbol] === 'up' ? 'brightness-110' : ''
                 }`}
               >
-                <small className="text-[9px] font-display uppercase tracking-wider opacity-90">
+                <small className="text-[8.5px] font-display font-bold uppercase tracking-wider opacity-90">
                   Buy {oneClick ? parsedVol.toFixed(2) : ''}
                 </small>
                 <span className="text-[12.5px] font-mono font-bold tabular-nums">
                   {activeQuote.ask.toFixed(activeQuote.digits)}
                 </span>
               </button>
-              <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#C8AC70]/30 text-[9.5px] font-mono font-bold text-[#745B2B] dark:text-[#D8BE86] tabular-nums shadow-md">
-                {spreadPips.toFixed(1)}p
-              </span>
             </div>
           )}
         </main>
 
-        {/* Collapsible Right Slide Drawer (Docked lg+, Overlay md, Full-screen sheet phone) */}
+        {/* Collapsible Right Slide Drawer (Docked lg+, Overlay md, Sheet phone) */}
         {drawerOpen && sideView && (
           <aside
             aria-label={SIDE_TITLES[sideView]}
-            className="fixed inset-x-0 top-[46px] bottom-[calc(60px+env(safe-area-inset-bottom,0px))] z-[650] rounded-b-2xl md:rounded-none border-b border-[#E2DDD2] dark:border-white/[0.08] md:border-b-0 md:left-auto md:right-[47px] md:top-[43px] md:bottom-[37px] md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FCFBFA] dark:bg-[#131317] overflow-hidden"
+            className="fixed inset-x-0 top-[calc(44px+env(safe-area-inset-top,0px))] bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-[650] rounded-b-2xl md:rounded-none border-b border-[#E2DDD2] dark:border-white/[0.08] md:border-b-0 md:left-auto md:right-[47px] md:top-[43px] md:bottom-[37px] md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FCFBFA] dark:bg-[#131317] overflow-hidden"
           >
             {/* Desktop Left Drag-Resize Handle */}
             <div
@@ -3264,17 +3288,17 @@ function WebTradingInner() {
         onClearLog={() => setActivityLog([])}
       />
 
-      {/* ===== ROW 4: FLOATING MATTE OBSIDIAN-GOLD CAPSULE PILL (mobile & native apps) ===== */}
-      <div className="md:hidden fixed inset-x-3 bottom-[env(safe-area-inset-bottom,0px)] z-[720] pointer-events-none flex justify-center">
+      {/* ===== ROW 4: SINGLE 5-TAB TRANSPARENT FROSTED GLASS CAPSULE PILL (mobile & native apps) ===== */}
+      <div className="md:hidden fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom,0px))] z-[720] pointer-events-none flex justify-center">
         <nav
           aria-label="Terminal sections"
-          className="pointer-events-auto w-full max-w-[340px] mx-auto mb-2 h-11 rounded-full goltree-capsule-nav px-1.5 py-1 grid grid-cols-4 items-center gap-1"
+          className="pointer-events-auto w-full max-w-[360px] mx-auto h-[52px] rounded-full goltree-capsule-nav px-1.5 py-1.5 grid grid-cols-5 items-center gap-0.5"
         >
           {(
             [
               { id: 'chart' as const, label: 'Chart', icon: CandlestickChart, badge: 0 },
               { id: 'watchlist' as const, label: 'Watchlist', icon: List, badge: 0 },
-              { id: 'order' as const, label: 'Trade', icon: SlidersHorizontal, badge: 0 },
+              { id: 'order' as const, label: 'Trade', icon: Ticket, badge: 0 },
               { id: 'positions' as const, label: 'Positions', icon: Briefcase, badge: liveOpenPositions.length },
             ] as const
           ).map((tab) => {
@@ -3285,282 +3309,405 @@ function WebTradingInner() {
                 key={tab.id}
                 type="button"
                 onClick={() => handlePhoneTab(tab.id)}
-                className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1px] text-[9.5px] leading-none font-semibold transition-all ${
+                className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[2px] text-[9.5px] leading-none font-semibold transition-all ${
                   active
-                    ? 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/[0.14] dark:text-[#D8BE86] ring-1 ring-[#947840]/25 dark:ring-[#C8AC70]/30'
-                    : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
+                    ? 'bg-[#947840]/[0.14] text-[#745B2B] dark:bg-[#C8AC70]/[0.18] dark:text-[#D8BE86] ring-1 ring-[#947840]/25 dark:ring-[#C8AC70]/35'
+                    : 'text-[#5F5B52] dark:text-[#C8C4BA] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
                 }`}
               >
-                <Icon className="w-[15px] h-[15px]" />
-                <span className="tracking-tight">{tab.label}</span>
+                <Icon className="w-[16px] h-[16px]" />
+                <span className="tracking-tight whitespace-nowrap">{tab.label}</span>
                 {tab.badge > 0 && (
-                  <span className="absolute -top-[1px] left-[calc(50%+6px)] min-w-[14px] h-[14px] px-1 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[8.5px] font-mono font-bold grid place-items-center tabular-nums leading-none shadow-sm">
+                  <span className="absolute top-[2px] left-[calc(50%+6px)] min-w-[14px] h-[14px] px-1 rounded-full bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[8.5px] font-mono font-bold grid place-items-center tabular-nums leading-none shadow-sm">
                     {tab.badge}
                   </span>
                 )}
               </button>
             );
           })}
+          <TerminalLink
+            href={dashboardUrl}
+            onClick={() => setPhoneMoreOpen(false)}
+            title="Goltree Dashboard"
+            className="relative h-full rounded-full flex flex-col items-center justify-center gap-[2px] text-[9.5px] leading-none font-semibold text-[#5F5B52] dark:text-[#C8C4BA] hover:text-[#171614] dark:hover:text-[#F4F2EC] transition-all"
+          >
+            <LayoutDashboard className="w-[16px] h-[16px]" />
+            <span className="tracking-tight whitespace-nowrap">Dashboard</span>
+          </TerminalLink>
         </nav>
       </div>
 
-      {/* ===== PHONE "MORE" SLIDE-UP SHEET (Chart Type, Settings, Compare, Reset View, Theme, Accounts, Deposit, Dashboard) ===== */}
+      {/* ===== FLOATING ⋯ DROPDOWN POPOVER (exact MyFundedDesk style anchored right below ⋯) ===== */}
       {phoneMoreOpen && (
         <>
           <div
             onClick={() => setPhoneMoreOpen(false)}
-            className="md:hidden fixed inset-0 z-[730] bg-[#0A0A0C]/55 backdrop-blur-[2px]"
+            aria-hidden="true"
+            className="md:hidden fixed inset-0 z-[730] bg-transparent"
           />
-          <div className="md:hidden fixed inset-x-2 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] z-[740] rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] p-3.5 space-y-3 shadow-[0_20px_52px_rgba(0,0,0,0.55)] max-h-[calc(100dvh-120px)] overflow-y-auto text-[#171614] dark:text-[#F4F2EC]">
-            <div className="flex items-center justify-between pb-2 border-b border-[#E2DDD2] dark:border-[#24242C]">
-              <span className="text-[13.5px] font-display font-bold">Chart Tools &amp; Account</span>
-              <button
-                type="button"
-                onClick={() => setPhoneMoreOpen(false)}
-                className="w-7 h-7 rounded-md grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+          <div
+            role="menu"
+            aria-label="Terminal actions and account"
+            style={{
+              top:
+                phoneMoreRect && typeof window !== 'undefined'
+                  ? Math.min(window.innerHeight - 120, phoneMoreRect.bottom + 6)
+                  : 50,
+              right: 8,
+            }}
+            className="md:hidden fixed z-[740] w-[268px] max-w-[calc(100vw-16px)] max-h-[80vh] overflow-y-auto rounded-2xl bg-[#FCFBFA]/95 dark:bg-[#131317]/95 backdrop-blur-xl border border-[#947840]/25 dark:border-[#C8AC70]/25 shadow-2xl py-1.5 text-[13px] text-[#171614] dark:text-[#F4F2EC]"
+          >
+            {/* Section 1: Chart Controls */}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPhoneMoreOpen(false);
+                getActiveApi()?.openCompare();
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <PlusCircle className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+              <span className="font-medium">Compare symbol</span>
+            </button>
 
-            {/* Account Switcher Strip */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
-                <span>Trading Account</span>
-                {selectedAccount && (
-                  <button
-                    type="button"
-                    onClick={() => setHideBalance((h) => !h)}
-                    className="inline-flex items-center gap-1 text-[#947840] dark:text-[#D8BE86] font-semibold normal-case"
-                  >
-                    {hideBalance ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                    {hideBalance ? 'Show' : 'Hide'}
-                  </button>
-                )}
-              </div>
-              {authRequired ? (
-                <TerminalLink
-                  href={loginHref}
-                  onClick={() => setPhoneMoreOpen(false)}
-                  className="w-full h-[38px] rounded-lg bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[12.5px] font-bold flex items-center justify-center"
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!undoRedoState.enableUndo}
+              onClick={() => {
+                getActiveApi()?.undo();
+                setPhoneMoreOpen(false);
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
+            >
+              <Undo2 className="w-[16px] h-[16px] text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
+              <span className="font-medium">Undo</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!undoRedoState.enableRedo}
+              onClick={() => {
+                getActiveApi()?.redo();
+                setPhoneMoreOpen(false);
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
+            >
+              <Redo2 className="w-[16px] h-[16px] text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
+              <span className="font-medium">Redo</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setScalperOpen((v) => !v);
+                setPhoneMoreOpen(false);
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Zap
+                className={`w-[16px] h-[16px] shrink-0 ${
+                  scalperOpen
+                    ? 'text-[#947840] dark:text-[#C8AC70] fill-current'
+                    : 'text-[#947840] dark:text-[#C8AC70]'
+                }`}
+              />
+              <span className="flex-1 font-medium">Scalper</span>
+              <span className="px-1.5 py-[1px] rounded border border-[#E2DDD2] dark:border-white/[0.14] text-[9.5px] font-mono font-bold text-[#7C776D] dark:text-[#9E9A90]">
+                P
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider leading-none ${
+                  scalperOpen
+                    ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
+                    : 'bg-[#EFECE4] dark:bg-white/[0.08] text-[#7C776D] dark:text-[#9E9A90]'
+                }`}
+              >
+                {scalperOpen ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                getActiveApi()?.resetView();
+                setPhoneMoreOpen(false);
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <RotateCcw className="w-[16px] h-[16px] text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
+              <span className="font-medium">Reset View</span>
+            </button>
+
+            <div className="my-1 border-t border-[#E2DDD2]/80 dark:border-white/[0.08]" />
+
+            {/* Section 2: Pro Trading Tools */}
+            {(
+              [
+                { id: 'dom' as const, label: 'DOM & Tape', icon: Layers, badge: 0 },
+                { id: 'calc' as const, label: 'Risk Calculator', icon: Calculator, badge: 0 },
+                { id: 'signals' as const, label: 'Signals & Calendar', icon: Gauge, badge: 0 },
+                { id: 'alerts' as const, label: 'Price Alerts', icon: Bell, badge: activeAlertsCount },
+              ] as const
+            ).map((tool) => {
+              const Icon = tool.icon;
+              const isOpen = sideView === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setPhoneMoreOpen(false);
+                    setPhoneTab('chart');
+                    setSideView(tool.id);
+                  }}
+                  className={`w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors ${
+                    isOpen ? 'text-[#947840] dark:text-[#D8BE86] font-semibold' : ''
+                  }`}
                 >
-                  Sign in to Trade
-                </TerminalLink>
-              ) : accounts.length === 0 ? (
-                <TerminalLink
-                  href={urls.newAccount}
-                  onClick={() => setPhoneMoreOpen(false)}
-                  className="w-full h-[38px] rounded-lg bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E] text-[12.5px] font-bold flex items-center justify-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4" />
-                  Open New Account
-                </TerminalLink>
+                  <Icon className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+                  <span className="flex-1 font-medium">{tool.label}</span>
+                  {tool.badge > 0 && (
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#947840]/15 dark:bg-[#C8AC70]/20 text-[#745B2B] dark:text-[#D8BE86] text-[10px] font-mono font-bold grid place-items-center tabular-nums">
+                      {tool.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            <div className="my-1 border-t border-[#E2DDD2]/80 dark:border-white/[0.08]" />
+
+            {/* Section 3: Chart Utilities */}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPhoneMoreOpen(false);
+                getActiveApi()?.openSettings();
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Settings className="w-[16px] h-[16px] text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
+              <span className="font-medium">Chart settings</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPhoneMoreOpen(false);
+                void handleTakeScreenshot();
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Camera className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+              <span className="font-medium">Snapshot</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPhoneMoreOpen(false);
+                void toggleFullscreen();
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-[16px] h-[16px] text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
               ) : (
-                <div className="space-y-1 max-h-[140px] overflow-y-auto">
-                  {accounts.map((acc) => {
-                    const active = acc.id === selectedAccountId;
-                    const accEq = active
-                      ? equityCents
-                      : (acc.metrics?.equityCents ?? acc.balanceCents);
-                    return (
-                      <button
-                        key={acc.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedAccountId(acc.id);
-                          setPhoneMoreOpen(false);
-                        }}
-                        className={`w-full px-2.5 py-2 rounded-lg border flex items-center justify-between text-left transition-colors ${
-                          active
-                            ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border-[#947840]/40 dark:border-[#C8AC70]/45'
-                            : 'bg-[#EFECE4] dark:bg-[#0A0A0C] border-[#E2DDD2] dark:border-[#24242C]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`px-1 py-0.5 rounded text-[9px] font-bold uppercase ${
-                                acc.mode === 'REAL'
-                                  ? 'bg-[#089981]/15 text-[#089981]'
-                                  : 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
-                              }`}
-                            >
-                              {acc.mode}
-                            </span>
-                            <span className="font-mono text-[12px] font-bold tabular-nums">
-                              #{acc.number}
-                            </span>
-                          </div>
-                          <div className="text-[10px] font-mono text-[#7C776D] dark:text-[#9E9A90]">
-                            {ACCOUNT_TYPES[acc.type].name} · 1:{acc.leverage}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 font-mono text-[12px] font-bold tabular-nums shrink-0 ml-2">
-                          <span>{formatUsdCents(accEq, { hide: hideBalance })}</span>
-                          {active && <Check className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <Maximize2 className="w-[16px] h-[16px] text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
               )}
-            </div>
+              <span className="font-medium">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+            </button>
 
-            {/* Chart Type Quick Pills */}
-            <div className="space-y-1.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
-                Chart Type
-              </div>
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                {CHART_TYPES.map((ct) => {
-                  const active = activePane.chartType === ct.id;
-                  return (
-                    <button
-                      key={ct.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveChartType(ct.id);
-                        setPhoneMoreOpen(false);
-                      }}
-                      className={`h-[30px] px-2.5 rounded-md text-[11px] font-semibold shrink-0 transition-colors ${
-                        active
-                          ? 'bg-[#947840] dark:bg-[#C8AC70] text-[#FCFBFA] dark:text-[#0B0B0E]'
-                          : 'bg-[#EFECE4] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#9E9A90] border border-[#E2DDD2] dark:border-[#24242C]'
-                      }`}
-                    >
-                      {ct.short}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                toggleTheme();
+                setPhoneMoreOpen(false);
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="w-[16px] h-[16px] text-[#D8BE86] shrink-0" />
+              ) : (
+                <Moon className="w-[16px] h-[16px] text-[#947840] shrink-0" />
+              )}
+              <span className="font-medium">
+                {resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}
+              </span>
+            </button>
 
-            {/* Chart Actions & Pro Tools */}
-            <div className="grid grid-cols-2 gap-1.5 text-[12px]">
-              <button
-                type="button"
-                onClick={() => {
-                  setPhoneMoreOpen(false);
-                  getActiveApi()?.openCompare();
-                }}
-                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
-              >
-                <PlusCircle className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
-                <span>Compare</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPhoneMoreOpen(false);
-                  getActiveApi()?.openSettings();
-                }}
-                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
-              >
-                <Settings className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
-                <span>Settings</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPhoneMoreOpen(false);
-                  getActiveApi()?.resetView();
-                }}
-                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
-              >
-                <RotateCcw className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
-                <span>Reset View</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  toggleTheme();
-                  setPhoneMoreOpen(false);
-                }}
-                className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
-              >
-                {resolvedTheme === 'dark' ? (
-                  <Sun className="w-4 h-4 text-[#D8BE86]" />
-                ) : (
-                  <Moon className="w-4 h-4 text-[#947840]" />
-                )}
-                <span>{resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
-              </button>
-              {(
-                [
-                  { id: 'dom' as const, label: 'DOM & Tape', icon: Layers },
-                  { id: 'calc' as const, label: 'Risk Calc', icon: Calculator },
-                  { id: 'signals' as const, label: 'Signals & News', icon: Gauge },
-                  { id: 'alerts' as const, label: `Alerts (${activeAlertsCount})`, icon: Bell },
-                ] as const
-              ).map((tool) => {
-                const Icon = tool.icon;
-                return (
-                  <button
-                    key={tool.id}
-                    type="button"
-                    onClick={() => {
-                      setPhoneMoreOpen(false);
-                      setPhoneTab('chart');
-                      setSideView(tool.id);
-                    }}
-                    className="h-[38px] px-3 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] flex items-center gap-2 font-semibold"
-                  >
-                    <Icon className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
-                    <span>{tool.label}</span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  setPhoneMoreOpen(false);
-                  void handleTakeScreenshot();
-                }}
-                className="col-span-2 h-[40px] px-3 rounded-lg bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border border-[#947840]/30 dark:border-[#C8AC70]/35 text-[#745B2B] dark:text-[#D8BE86] flex items-center justify-center gap-2 font-bold active:scale-[0.99] transition-transform"
-              >
-                <Camera className="w-4 h-4" />
-                <span>Chart Snapshot (Save PNG)</span>
-              </button>
-            </div>
+            <div className="my-1 border-t border-[#E2DDD2]/80 dark:border-white/[0.08]" />
 
-            {/* Account Navigation Actions (ZERO Admin links) */}
-            <div className="pt-2 border-t border-[#E2DDD2] dark:border-[#24242C] grid grid-cols-2 gap-1.5 text-[12px]">
+            {/* Section 4: Active Account & Navigation (ZERO Admin links) */}
+            {authRequired ? (
               <TerminalLink
-                href={urls.deposit}
+                href={loginHref}
                 onClick={() => setPhoneMoreOpen(false)}
-                className="h-[38px] rounded-lg bg-[#089981] hover:bg-[#067A66] text-white font-bold flex items-center justify-center gap-1.5"
+                className="w-full h-[38px] px-3.5 flex items-center gap-3 text-[#947840] dark:text-[#D8BE86] font-bold hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
               >
-                <Wallet className="w-4 h-4" />
-                Deposit Funds
+                <Briefcase className="w-[16px] h-[16px] shrink-0" />
+                <span>Sign in to Trade</span>
               </TerminalLink>
-              <TerminalLink
-                href={dashboardUrl}
-                onClick={() => setPhoneMoreOpen(false)}
-                className="h-[38px] rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] font-semibold flex items-center justify-center gap-1.5"
-              >
-                <LayoutDashboard className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" />
-                Dashboard
-              </TerminalLink>
+            ) : accounts.length === 0 ? (
               <TerminalLink
                 href={urls.newAccount}
                 onClick={() => setPhoneMoreOpen(false)}
-                className="h-[38px] rounded-lg bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#745B2B] dark:text-[#D8BE86] font-bold flex items-center justify-center gap-1"
+                className="w-full h-[38px] px-3.5 flex items-center gap-3 text-[#947840] dark:text-[#D8BE86] font-bold hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
               >
-                <Plus className="w-4 h-4" />
-                Open New Account
+                <Plus className="w-[16px] h-[16px] shrink-0" />
+                <span>Open New Account</span>
               </TerminalLink>
+            ) : (
+              <div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-expanded={phoneAccountListOpen}
+                  onClick={() => setPhoneAccountListOpen((v) => !v)}
+                  className="w-full min-h-[44px] px-3.5 py-1.5 flex items-center gap-2.5 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+                >
+                  <Briefcase className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[12px] font-mono font-bold truncate tabular-nums">
+                      #{selectedAccount?.number} ·{' '}
+                      <span className="font-sans font-semibold text-[#5F5B52] dark:text-[#9E9A90]">
+                        {selectedAccount ? ACCOUNT_TYPES[selectedAccount.type].name : 'Account'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      {selectedAccount && (
+                        <span
+                          className={`px-1 py-[1px] rounded text-[8.5px] font-bold uppercase leading-none ${
+                            selectedAccount.mode === 'REAL'
+                              ? 'bg-[#089981]/15 text-[#089981]'
+                              : 'bg-[#947840]/[0.14] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
+                          }`}
+                        >
+                          {selectedAccount.mode}
+                        </span>
+                      )}
+                      <span className="text-[11.5px] font-mono font-bold tabular-nums">
+                        {selectedAccount
+                          ? formatUsdCents(equityCents, { hide: hideBalance })
+                          : '$0.00'}
+                      </span>
+                    </div>
+                  </div>
+                  {phoneAccountListOpen ? (
+                    <ChevronUp className="w-4 h-4 text-[#7C776D] dark:text-[#9E9A90] shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-[#7C776D] dark:text-[#9E9A90] shrink-0" />
+                  )}
+                </button>
+
+                {phoneAccountListOpen && (
+                  <div className="mx-2 mb-1.5 p-1.5 rounded-xl bg-[#EFECE4]/70 dark:bg-[#0A0A0C]/70 border border-[#E2DDD2]/80 dark:border-white/[0.06] space-y-1">
+                    <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
+                      <span>Switch Account</span>
+                      <button
+                        type="button"
+                        onClick={() => setHideBalance((h) => !h)}
+                        className="inline-flex items-center gap-1 text-[#947840] dark:text-[#D8BE86] normal-case font-semibold"
+                      >
+                        {hideBalance ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        {hideBalance ? 'Show' : 'Hide'}
+                      </button>
+                    </div>
+                    <div className="max-h-[156px] overflow-y-auto space-y-1">
+                      {accounts.map((acc) => {
+                        const active = acc.id === selectedAccountId;
+                        const accEq = active
+                          ? equityCents
+                          : (acc.metrics?.equityCents ?? acc.balanceCents);
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedAccountId(acc.id);
+                              setPhoneAccountListOpen(false);
+                              setPhoneMoreOpen(false);
+                            }}
+                            className={`w-full px-2 py-1.5 rounded-lg flex items-center justify-between text-left transition-colors ${
+                              active
+                                ? 'bg-[#947840]/12 dark:bg-[#C8AC70]/[0.16] ring-1 ring-[#947840]/30 dark:ring-[#C8AC70]/35'
+                                : 'hover:bg-[#FCFBFA]/70 dark:hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`px-1 py-[1px] rounded text-[8.5px] font-bold uppercase leading-none ${
+                                    acc.mode === 'REAL'
+                                      ? 'bg-[#089981]/15 text-[#089981]'
+                                      : 'bg-[#947840]/[0.14] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
+                                  }`}
+                                >
+                                  {acc.mode}
+                                </span>
+                                <span className="font-mono text-[11.5px] font-bold tabular-nums">
+                                  #{acc.number}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-[#7C776D] dark:text-[#9E9A90] truncate">
+                                {ACCOUNT_TYPES[acc.type].name} · 1:{acc.leverage}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums shrink-0 ml-2">
+                              <span>{formatUsdCents(accEq, { hide: hideBalance })}</span>
+                              {active && (
+                                <Check className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <TerminalLink
+              href={urls.deposit}
+              onClick={() => setPhoneMoreOpen(false)}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-[#089981] font-semibold hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <ArrowDownToLine className="w-[16px] h-[16px] shrink-0" />
+              <span>Deposit funds</span>
+            </TerminalLink>
+
+            <TerminalLink
+              href={dashboardUrl}
+              onClick={() => setPhoneMoreOpen(false)}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Home className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+              <span className="font-medium">Dashboard</span>
+            </TerminalLink>
+
+            {!authRequired && (
               <button
                 type="button"
-                onClick={() => {
-                  setSoundEnabled((s) => !s);
-                  setPhoneMoreOpen(false);
-                }}
-                className="h-[38px] rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#24242C] font-semibold flex items-center justify-center gap-1.5"
+                role="menuitem"
+                disabled={loggingOut}
+                onClick={() => void handleLogout()}
+                className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left text-[#F23645] hover:bg-[#F23645]/10 disabled:opacity-50 transition-colors"
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4 text-[#947840] dark:text-[#D8BE86]" /> : <VolumeX className="w-4 h-4" />}
-                {soundEnabled ? 'Sound On' : 'Muted'}
+                <LogOut className="w-[16px] h-[16px] shrink-0" />
+                <span className="font-medium">{loggingOut ? 'Logging out…' : 'Log out'}</span>
               </button>
-            </div>
+            )}
           </div>
         </>
       )}

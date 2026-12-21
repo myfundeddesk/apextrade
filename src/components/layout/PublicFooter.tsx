@@ -144,12 +144,12 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                   href={urls.landing}
                   className="inline-flex items-center gap-2.5 font-display font-bold text-base tracking-[-0.025em]"
                 >
-                  <span
-                    className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#D8BE86] via-[#C8AC70] to-[#9E8147] text-[#0B0B0E] border border-[#D8BE86]/45 font-display font-extrabold text-[15px] inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(200,172,112,0.45)] shrink-0"
+                  <img
+                    src="/images/goltree-logo.png"
+                    alt=""
                     aria-hidden="true"
-                  >
-                    G
-                  </span>
+                    className="h-8 w-8 rounded-full object-contain shrink-0"
+                  />
                   <span className="text-[#171614] dark:text-[#F4F2EC]">
                     Gol<span className="text-[#947840] dark:text-[#D8BE86]">tree</span>
                   </span>
@@ -163,12 +163,12 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
               {/* Prominent Android & iOS App Download Badges */}
               <div className="space-y-2.5">
                 <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#6F6B61] dark:text-[#9E9A90]">
-                  Mobile Apps · Trade Anywhere
+                  Mobile Apps Â· Trade Anywhere
                 </div>
                 <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 max-w-md">
                   <a
-                    href="/downloads/Goltree-v2.1.0.apk"
-                    download="Goltree-v2.1.0.apk"
+                    href="/downloads/Goltree-v2.2.0.apk"
+                    download="Goltree-v2.2.0.apk"
                     className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#171614] dark:bg-[#1A1A20] text-[#F4F2EC] border border-[#C8AC70]/25 hover:border-[#C8AC70]/60 hover:bg-[#211E18] transition-colors"
                   >
                     <span className="h-8 w-8 rounded-lg bg-[#C8AC70]/15 text-[#D8BE86] flex items-center justify-center shrink-0">
@@ -179,7 +179,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                         Download for Android
                       </span>
                       <span className="block text-[10px] text-[#9E9A90] font-mono truncate">
-                        Direct APK · v2.1.0
+                        Direct APK Â· v2.2.0
                       </span>
                     </span>
                   </a>
@@ -196,7 +196,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                         Download for iOS
                       </span>
                       <span className="block text-[10px] text-[#6F6B61] dark:text-[#9E9A90] font-mono truncate">
-                        iPhone &amp; iPad · v2.1.0
+                        iPhone &amp; iPad Â· v2.2.0
                       </span>
                     </span>
                   </Link>
@@ -238,7 +238,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                     disabled={submitting}
                     className="h-10 px-4 rounded-xl shrink-0 goltree-gold-btn text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                   >
-                    {submitting ? 'Sending…' : 'Subscribe'}
+                    {submitting ? 'Sendingâ€¦' : 'Subscribe'}
                   </button>
                 </div>
                 {feedback && (
@@ -401,7 +401,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#6F6B61] dark:text-[#9E9A90]">
               <span>
-                © 2024–{new Date().getFullYear()} {cms.companyName}. All rights reserved.
+                Â© 2024â€“{new Date().getFullYear()} {cms.companyName}. All rights reserved.
               </span>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {cms.socialTwitter && (

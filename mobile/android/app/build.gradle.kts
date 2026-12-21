@@ -24,8 +24,8 @@ android {
         applicationId = "com.goltree.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
 
         buildConfigField("String", "BASE_URL", "\"https://dash.goltree.com\"")
         buildConfigField("String", "TERMINAL_URL", "\"https://tv.goltree.com\"")

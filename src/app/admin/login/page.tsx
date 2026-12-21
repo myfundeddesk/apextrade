@@ -73,9 +73,12 @@ export default function AdminLoginPage() {
         {/* Brand header with Admin badge */}
         <div className="flex items-center justify-center gap-2.5 mb-8">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#947840] to-[#947840] flex items-center justify-center text-white font-display font-extrabold text-[18px] tracking-tight shadow-[0_4px_12px_-3px_rgba(200,172,112,0.45)]">
-              G
-            </span>
+            <img
+              src="/images/goltree-logo.png"
+              alt=""
+              aria-hidden="true"
+              className="w-10 h-10 rounded-full object-contain shrink-0"
+            />
             <span className="font-display text-[21px] font-bold tracking-tight text-[#171614] dark:text-[#F4F2EC]">
               Gol<span className="text-[#947840] dark:text-[#D8BE86]">tree</span>
             </span>

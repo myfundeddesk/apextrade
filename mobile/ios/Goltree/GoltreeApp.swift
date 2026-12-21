@@ -206,7 +206,7 @@ enum GoltreeConfig {
     static let accountURL = "https://dash.goltree.com/pa/settings/security"
     static let marketingURL = "https://goltree.com"
     static let registerDeviceEndpoint = "https://dash.goltree.com/api/mobile/register-device"
-    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
 
     static func isInternalHost(_ host: String) -> Bool {
         let h = host.lowercased()
@@ -224,8 +224,12 @@ enum GoltreeConfig {
     }
 
     static func shouldHideBottomNav(for url: URL?) -> Bool {
-        guard let path = url?.path.lowercased() else { return false }
-        return path == "/login" || path.hasPrefix("/login/") ||
+        guard let url = url else { return false }
+        let host = (url.host ?? "").lowercased()
+        let path = url.path.lowercased()
+        return host == "tv.goltree.com" || host.hasSuffix(".tv.goltree.com") ||
+            path.contains("/webtrading") ||
+            path == "/login" || path.hasPrefix("/login/") ||
             path == "/register" || path.hasPrefix("/register/") ||
             path.hasPrefix("/auth/login") || path.hasPrefix("/auth/register") ||
             path.hasPrefix("/forgot-password") || path.hasPrefix("/reset-password")

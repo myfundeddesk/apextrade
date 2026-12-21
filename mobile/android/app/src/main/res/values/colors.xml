@@ -23,11 +23,11 @@
     <color name="goltree_light_border">#DBD6CC</color>
     <color name="goltree_light_nav_inactive">#6E6A61</color>
 
-    <!-- Floating Capsule Pill Tokens -->
-    <color name="goltree_capsule_dark_fill">#EE131317</color>
-    <color name="goltree_capsule_dark_stroke">#40C8AC70</color>
-    <color name="goltree_capsule_light_fill">#EEFCFBFA</color>
-    <color name="goltree_capsule_light_stroke">#38947840</color>
+    <!-- Floating Frosted Glass Capsule Pill Tokens -->
+    <color name="goltree_capsule_dark_fill">#99131317</color>
+    <color name="goltree_capsule_dark_stroke">#4DC8AC70</color>
+    <color name="goltree_capsule_light_fill">#B3FCFBFA</color>
+    <color name="goltree_capsule_light_stroke">#42947840</color>
     <color name="goltree_tab_pill_dark">#26C8AC70</color>
     <color name="goltree_tab_pill_light">#1F947840</color>
 </resources>

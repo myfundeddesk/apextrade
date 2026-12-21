@@ -108,12 +108,12 @@ function SmartLink({
 export function GoltreeLogo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 select-none">
-      <span
-        className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#D8BE86] via-[#C8AC70] to-[#9E8147] text-[#0B0B0E] border border-[#D8BE86]/45 font-display font-extrabold text-[15px] inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(200,172,112,0.45)] shrink-0"
+      <img
+        src="/images/goltree-logo.png"
+        alt=""
         aria-hidden="true"
-      >
-        G
-      </span>
+        className="h-8 w-8 rounded-full object-contain shrink-0"
+      />
       {!compact && (
         <span className="font-display text-[19px] font-bold tracking-tight leading-none">
           <span className="text-[#171614] dark:text-[#F4F2EC]">Gol</span>
@@ -1072,7 +1072,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               onClick={() => void handleStopImpersonation()}
               className={`px-3 py-1.5 rounded-lg goltree-gold-btn text-xs font-bold transition-all shrink-0 disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
             >
-              {stoppingImpersonation ? 'Returning…' : 'Return to Admin Console'}
+              {stoppingImpersonation ? 'Returningâ€¦' : 'Return to Admin Console'}
             </button>
           </div>
         )}
@@ -1239,7 +1239,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
           { label: 'Accounts', href: '/pa/trading/accounts', icon: Wallet },
           { label: 'Trade', href: terminalUrl, icon: LineChart },
           { label: 'Markets', href: '/pa/insights/signals', icon: Activity },
-          { label: 'Performance', href: '/pa/trading/performance', icon: BarChart2 },
+          { label: 'Stats', href: '/pa/trading/performance', icon: BarChart2 },
           { label: 'Profile', href: '/pa/settings/verification', icon: User },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -1250,7 +1250,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
               href={tab.href}
               className={`min-h-[46px] flex flex-col items-center justify-center py-1 px-1 text-[10px] font-semibold transition-all duration-150 rounded-full ${FOCUS_RING} ${
                 active
-                  ? 'bg-[#947840]/12 dark:bg-[#C8AC70]/16 text-[#745B2B] dark:text-[#D8BE86]'
+                  ? 'bg-[#947840]/[0.14] dark:bg-[#C8AC70]/[0.18] text-[#745B2B] dark:text-[#D8BE86] ring-1 ring-[#947840]/20 dark:ring-[#C8AC70]/25'
                   : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
               }`}
             >
@@ -1311,7 +1311,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
                     <span className="font-semibold text-sm">Mobile App (iOS &amp; Android)</span>
                   </div>
                   <p className="text-xs text-[#6F6B61] dark:text-[#9E9A90] mt-1.5">
-                    Install Goltree v2.1.0 on iOS or Android — same login, same account.
+                    Install Goltree v2.2.0 on iOS or Android â€” same login, same account.
                   </p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-[#9E9A90] shrink-0" />

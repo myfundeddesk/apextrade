@@ -61,14 +61,14 @@ function SmartLink({
 }
 
 function BrandEmblem({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const dim = size === 'sm' ? 'h-7 w-7 text-[13px] rounded-lg' : 'h-8 w-8 text-[15px] rounded-xl';
+  const dim = size === 'sm' ? 'h-7 w-7' : 'h-8 w-8';
   return (
-    <span
-      className={`${dim} bg-gradient-to-br from-[#D8BE86] via-[#C8AC70] to-[#9E8147] text-[#0B0B0E] border border-[#D8BE86]/45 font-display font-extrabold inline-flex items-center justify-center shadow-[0_2px_8px_-2px_rgba(200,172,112,0.45)] shrink-0 select-none`}
+    <img
+      src="/images/goltree-logo.png"
+      alt=""
       aria-hidden="true"
-    >
-      G
-    </span>
+      className={`${dim} rounded-full object-contain shrink-0 select-none`}
+    />
   );
 }
 
@@ -454,14 +454,14 @@ export function PublicHeader() {
 
               {/* Download APK quick pill */}
               <a
-                href="/downloads/Goltree-v2.1.0.apk"
-                download="Goltree-v2.1.0.apk"
+                href="/downloads/Goltree-v2.2.0.apk"
+                download="Goltree-v2.2.0.apk"
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center justify-between gap-3 p-3 rounded-2xl goltree-gold-card hover:border-[#C8AC70]/55 transition-colors"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#F4F2EC]">Goltree Mobile v2.1.0</div>
-                  <div className="text-[11px] text-[#9E9A90] truncate">Direct Android APK · Signed release</div>
+                  <div className="text-xs font-bold text-[#F4F2EC]">Goltree Mobile v2.2.0</div>
+                  <div className="text-[11px] text-[#9E9A90] truncate">Direct Android APK Â· Signed release</div>
                 </div>
                 <Download className="w-4 h-4 text-[#D8BE86] shrink-0" />
               </a>

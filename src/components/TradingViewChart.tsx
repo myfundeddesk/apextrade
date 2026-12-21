@@ -254,12 +254,14 @@ function formatPnlLabel(profitCents: number): string {
   return `${profitCents >= 0 ? '+' : '-'}$${abs}`;
 }
 
-function getThemeOverrides(theme: 'light' | 'dark'): Record<string, unknown> {
+function getThemeOverrides(theme: 'light' | 'dark', isPhone = false): Record<string, unknown> {
   const isDark = theme === 'dark';
   const gold = isDark ? DARK_GOLD : LIGHT_GOLD;
   return {
     'paneProperties.background': isDark ? DARK_BG : LIGHT_BG,
     'paneProperties.backgroundType': 'solid',
+    'paneProperties.separatorColor': isDark ? '#24242C' : '#E2DDD2',
+    ...(isPhone ? { 'paneProperties.bottomMargin': 18 } : {}),
     'paneProperties.vertGridProperties.color': isDark
       ? 'rgba(255,255,255,0.032)'
       : 'rgba(24,23,21,0.045)',
@@ -959,9 +961,8 @@ function TradingViewChartBase({
 
         const initTheme = themeRef.current;
         const phone =
-          typeof isMobileRef.current === 'boolean'
-            ? isMobileRef.current
-            : typeof window !== 'undefined' && window.innerWidth < 768;
+          Boolean(isMobileRef.current) ||
+          (typeof window !== 'undefined' && window.innerWidth < 768);
 
         const enabledFeatures: string[] = [
           'study_templates',
@@ -972,12 +973,13 @@ function TradingViewChartBase({
           'side_toolbar_in_fullscreen_mode',
           'create_volume_indicator_by_default',
         ];
+        // Collapse drawing tools cleanly on phones & multi-chart panes while keeping the native < / > handle visible
         if (phone || isMultiRef.current) {
           enabledFeatures.push('hide_left_toolbar_by_default');
         }
 
         // Disable only TradingView's duplicate top header so our single toolbar drives everything;
-        // keep full left drawing tools, bottom timeframe bar, context menus, indicators, compare, and settings active!
+        // keep full left drawing tools (NOT in disabledFeatures), bottom timeframe bar, countdown, context menus, indicators, compare, and settings active!
         const disabledFeatures: string[] = [
           'header_widget',
           'use_localstorage_for_settings',
@@ -995,6 +997,7 @@ function TradingViewChartBase({
           autosize: true,
           fullscreen: false,
           theme: initTheme === 'dark' ? 'dark' : 'light',
+          toolbar_bg: initTheme === 'dark' ? DARK_BG : LIGHT_BG,
           loading_screen: {
             backgroundColor: initTheme === 'dark' ? DARK_BG : LIGHT_BG,
             foregroundColor: initTheme === 'dark' ? DARK_GOLD : LIGHT_GOLD,
@@ -1012,7 +1015,7 @@ function TradingViewChartBase({
             { text: '5y', resolution: '1W', description: '5 Years', title: '5Y' },
             { text: '1000y', resolution: '1M', description: 'All', title: 'All' },
           ],
-          overrides: getThemeOverrides(initTheme),
+          overrides: getThemeOverrides(initTheme, phone),
         });
         widgetRef.current = w;
 
@@ -1158,10 +1161,13 @@ function TradingViewChartBase({
             const chart = w.activeChart();
 
             // Re-apply theme overrides explicitly so every surface matches cleanly
+            const readyPhone =
+              Boolean(isMobileRef.current) ||
+              (typeof window !== 'undefined' && window.innerWidth < 768);
             void Promise.resolve(
               w.changeTheme(themeRef.current === 'dark' ? 'dark' : 'light', { disableUndo: true })
             ).catch(() => {});
-            w.applyOverrides?.(getThemeOverrides(themeRef.current));
+            w.applyOverrides?.(getThemeOverrides(themeRef.current, readyPhone));
 
             // Apply initial chartType if non-default
             if (chartTypeRef.current !== 1 && typeof chart.setChartType === 'function') {
@@ -1310,27 +1316,29 @@ function TradingViewChartBase({
     }
   }, [chartType]);
 
-  // Sync Light/Dark theme live without destroying the widget
+  // Sync Light/Dark theme & mobile bottom margin live without destroying the widget
   useEffect(() => {
     const w = widgetRef.current;
     if (!w || !chartReadyRef.current) return;
+    const phone =
+      Boolean(isMobile) || (typeof window !== 'undefined' && window.innerWidth < 768);
     try {
       void Promise.resolve(
         w.changeTheme(theme === 'dark' ? 'dark' : 'light', { disableUndo: true })
       )
         .then(() => {
           if (!unmountedRef.current) {
-            w.applyOverrides?.(getThemeOverrides(theme));
+            w.applyOverrides?.(getThemeOverrides(theme, phone));
           }
         })
         .catch(() => {
-          w.applyOverrides?.(getThemeOverrides(theme));
+          w.applyOverrides?.(getThemeOverrides(theme, phone));
         });
-      w.applyOverrides?.(getThemeOverrides(theme));
+      w.applyOverrides?.(getThemeOverrides(theme, phone));
     } catch {
       /* ignore */
     }
-  }, [theme]);
+  }, [theme, isMobile]);
 
   // Zero-flicker diffed overlay synchronization (Position, SL, TP, Pending Order lines)
   useEffect(() => {

@@ -7,27 +7,27 @@ export const GET = handle(async () => {
     app: 'Goltree',
     bundleId: 'com.goltree.app',
     android: {
-      latestVersion: '2.1.0',
-      versionCode: 3,
+      latestVersion: '2.2.0',
+      versionCode: 4,
       minSupportedVersion: '1.0.0',
       forceUpdate: false,
-      downloadUrl: 'https://goltree.com/downloads/Goltree-v2.1.0.apk',
-      fileSizeBytes: 1607695,
+      downloadUrl: 'https://goltree.com/downloads/Goltree-v2.2.0.apk',
+      fileSizeBytes: 1607915,
       sha256: '1F:04:24:7D:36:D1:E7:C1:0D:77:BF:16:A0:A7:99:67:9D:DA:8E:88:75:BD:03:32:7C:21:BD:15:C1:0B:40:39',
-      fileSha256: '567F012BE0B56A7E82754831ADFE40E9D4CAD17DFACDA70FCD2CC7E7255161DF',
+      fileSha256: '27383484292E87FF9317D1087D8F1B6DE08CC430518CF07D683B3C1D84858B40',
       releaseNotes:
-        'v2.1.0: Floating Capsule Pill bottom navigation, live Dark/Light theme sync across status bar, nav bar, and all *.goltree.com pages (restored Matte Obsidian & Brushed Champagne-Gold default), and deadlock-free GoltreeApp/2.1.0 native session handling that never signs out your desktop browser.',
+        'v2.2.0: True transparent frosted-glass floating capsule pill (zero opaque tray behind the bar so page content scrolls visibly underneath) and single-bar full-screen Trading Terminal mode (native capsule auto-hides on tv.goltree.com & /webtrading so only the terminal capsule shows). Includes live Dark/Light theme sync, Gallery snapshots, biometrics, and GoltreeApp/2.2.0 independent sessions.',
     },
     ios: {
-      latestVersion: '2.1.0',
-      buildNumber: 3,
+      latestVersion: '2.2.0',
+      buildNumber: 4,
       minSupportedVersion: '1.0.0',
       forceUpdate: false,
       downloadPageUrl: 'https://goltree.com/download#ios',
       testflightUrl: '',
       ciArtifactUrl: 'https://github.com/myfundeddesk/apextrade/actions/runs/50733300285',
       releaseNotes:
-        'v2.1.0: Floating Capsule Pill bottom tab bar with translucent glass & Champagne-Gold stroke, live Dark/Light theme sync via gt_theme cookie, GoltreeApp/2.1.0 independent native session marker, keyboard-aware pill auto-hide, direct Photos chart snapshot saving, and full Camera/Mic/Photos/Face ID permissions.',
+        'v2.2.0: True transparent frosted-glass floating Capsule() pill overlaid directly on ZStack with zero opaque tray behind it, single-bar full-screen Trading Terminal mode (auto-hides on tv.goltree.com & /webtrading), live Dark/Light theme sync via gt_theme cookie, GoltreeApp/2.2.0 independent session marker, direct Photos chart snapshots, and full Camera/Mic/Photos/Face ID permissions.',
     },
   });
 });

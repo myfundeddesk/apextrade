@@ -35,53 +35,50 @@ struct ContentView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack(alignment: .bottom) {
             palette.bg.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                ZStack(alignment: .top) {
-                    if let initial = URL(string: GoltreeConfig.dashboardURL) {
-                        GoltreeWebView(
-                            initialURL: initial,
-                            currentTheme: themeStore.theme,
-                            pendingURL: $pendingURL,
-                            currentURL: $currentURL,
-                            reloadTrigger: $reloadTrigger,
-                            progress: $progress,
-                            isLoading: $isLoading,
-                            isOffline: $isOffline,
-                            hasFinishedInitialLoad: $hasFinishedInitialLoad,
-                            onThemeChange: { raw in themeStore.setTheme(raw, syncCookie: true) },
-                            onThemeSyncedFromCookie: { raw in themeStore.setTheme(raw, syncCookie: false) },
-                            onOpenSafari: { url in safariItem = SafariItem(url: url) },
-                            onShare: { items in shareItem = ShareItem(items: items) },
-                            onToast: { msg in showToast(msg) }
-                        )
-                    }
-
-                    // Thin Brushed Champagne-Gold loading indicator
-                    if isLoading && progress > 0 && progress < 1.0 && hasFinishedInitialLoad {
-                        GeometryReader { geo in
-                            Rectangle()
-                                .fill(palette.gold)
-                                .frame(width: max(8, geo.size.width * progress), height: 2)
-                                .animation(.easeOut(duration: 0.16), value: progress)
-                        }
-                        .frame(height: 2)
-                    }
+            // Full-bleed WebView so page content scrolls visibly behind the floating glass capsule pill
+            ZStack(alignment: .top) {
+                if let initial = URL(string: GoltreeConfig.dashboardURL) {
+                    GoltreeWebView(
+                        initialURL: initial,
+                        currentTheme: themeStore.theme,
+                        pendingURL: $pendingURL,
+                        currentURL: $currentURL,
+                        reloadTrigger: $reloadTrigger,
+                        progress: $progress,
+                        isLoading: $isLoading,
+                        isOffline: $isOffline,
+                        hasFinishedInitialLoad: $hasFinishedInitialLoad,
+                        onThemeChange: { raw in themeStore.setTheme(raw, syncCookie: true) },
+                        onThemeSyncedFromCookie: { raw in themeStore.setTheme(raw, syncCookie: false) },
+                        onOpenSafari: { url in safariItem = SafariItem(url: url) },
+                        onShare: { items in shareItem = ShareItem(items: items) },
+                        onToast: { msg in showToast(msg) }
+                    )
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // Floating Capsule Pill Bottom Navigation Bar (in matte tray so WebView is never obscured)
-                if shouldShowBottomNav {
-                    floatingCapsuleNav
-                        .padding(.horizontal, 14)
-                        .padding(.top, 8)
-                        .padding(.bottom, 10)
-                        .frame(maxWidth: .infinity)
-                        .background(palette.bg.ignoresSafeArea(edges: .bottom))
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                // Thin Brushed Champagne-Gold loading indicator
+                if isLoading && progress > 0 && progress < 1.0 && hasFinishedInitialLoad {
+                    GeometryReader { geo in
+                        Rectangle()
+                            .fill(palette.gold)
+                            .frame(width: max(8, geo.size.width * progress), height: 2)
+                            .animation(.easeOut(duration: 0.16), value: progress)
+                    }
+                    .frame(height: 2)
                 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // True Floating Translucent Frosted Glass Capsule Pill (NO opaque tray behind or around it)
+            if shouldShowBottomNav {
+                floatingCapsuleNav
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(20)
             }
 
             // In-app toast banner (e.g., "Chart snapshot saved to Photos")
@@ -151,6 +148,7 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(palette.bg.ignoresSafeArea())
+                .zIndex(30)
             }
 
             // Matte Obsidian & Brushed Champagne-Gold splash screen
@@ -179,6 +177,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(palette.bg.ignoresSafeArea())
                 .transition(.opacity)
+                .zIndex(40)
             }
         }
         .animation(.easeOut(duration: 0.25), value: hasFinishedInitialLoad)
@@ -256,16 +255,17 @@ struct ContentView: View {
         .background(
             Capsule()
                 .fill(.ultraThinMaterial)
+                .opacity(0.92)
                 .overlay(
                     Capsule()
-                        .fill(palette.surface.opacity(isDark ? 0.88 : 0.90))
+                        .fill(palette.surface.opacity(isDark ? 0.52 : 0.58))
                 )
         )
         .overlay(
             Capsule()
-                .stroke(palette.gold.opacity(isDark ? 0.28 : 0.24), lineWidth: 1)
+                .stroke(palette.gold.opacity(isDark ? 0.30 : 0.26), lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(isDark ? 0.55 : 0.14), radius: 18, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(isDark ? 0.45 : 0.12), radius: 18, x: 0, y: 8)
     }
 
     private func showToast(_ message: String) {

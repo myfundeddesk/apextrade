@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.media.MediaScannerConnection
@@ -114,7 +115,7 @@ class MainActivity : AppCompatActivity() {
     private var activeTab: NavTab = NavTab.DASHBOARD
     private var currentTheme: String = THEME_DARK
     private var isImeVisible: Boolean = false
-    private var isAuthScreen: Boolean = false
+    private var isNavHiddenRoute: Boolean = false
     private var lastBackPressMs: Long = 0L
     private var cachedFcmToken: String = ""
     private var deviceId: String = ""
@@ -350,7 +351,7 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.setProgressBackgroundColorSchemeColor(surfaceColor)
         progressBar.progressTintList = ColorStateList.valueOf(goldColor)
 
-        bottomNavContainer.setBackgroundColor(bgColor)
+        bottomNavContainer.setBackgroundColor(Color.TRANSPARENT)
         bottomNavPill.setBackgroundResource(
             if (isLight) R.drawable.bg_capsule_nav_light else R.drawable.bg_capsule_nav_dark
         )
@@ -427,6 +428,7 @@ class MainActivity : AppCompatActivity() {
                 if (!wasOffline && isSameLocation) {
                     webView.evaluateJavascript("window.scrollTo({ top: 0, behavior: 'smooth' });", null)
                 } else {
+                    syncUiForUrl(tab.url)
                     webView.loadUrl(tab.url)
                 }
             }
@@ -502,17 +504,21 @@ class MainActivity : AppCompatActivity() {
         return activeTab
     }
 
-    private fun isAuthPath(url: String?): Boolean {
+    private fun shouldHideBottomNav(url: String?): Boolean {
         if (url.isNullOrBlank()) return false
-        val path = try { Uri.parse(url.lowercase()).path ?: "" } catch (_: Exception) { "" }
-        return path == "/login" || path.startsWith("/login/") ||
+        val uri = try { Uri.parse(url.lowercase()) } catch (_: Exception) { return false }
+        val host = uri.host ?: ""
+        val path = uri.path ?: ""
+        return host == "tv.goltree.com" || host.endsWith(".tv.goltree.com") ||
+            path.contains("/webtrading") ||
+            path == "/login" || path.startsWith("/login/") ||
             path == "/register" || path.startsWith("/register/") ||
             path.startsWith("/auth/login") || path.startsWith("/auth/register") ||
             path.startsWith("/forgot-password") || path.startsWith("/reset-password")
     }
 
     private fun updateBottomNavVisibility() {
-        val shouldHide = isAuthScreen || isImeVisible || customView != null
+        val shouldHide = isNavHiddenRoute || isImeVisible || customView != null
         bottomNavContainer.visibility = if (shouldHide) View.GONE else View.VISIBLE
     }
 
@@ -521,14 +527,15 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.isEnabled = !noSwipe
         if (noSwipe) swipeRefresh.isRefreshing = false
 
-        isAuthScreen = isAuthPath(url)
-        if (!isAuthScreen) {
+        isNavHiddenRoute = shouldHideBottomNav(url)
+        if (!isNavHiddenRoute) {
             setActiveTab(resolveTabForUrl(url))
         }
         updateBottomNavVisibility()
     }
 
     private fun applySafeInsets() {
+        val baseBottomMarginPx = (12f * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
@@ -536,6 +543,11 @@ class MainActivity : AppCompatActivity() {
             updateBottomNavVisibility()
             val bottom = maxOf(bars.bottom, ime.bottom)
             v.setPadding(bars.left, bars.top, bars.right, bottom)
+            val lp = bottomNavContainer.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null && lp.bottomMargin != baseBottomMarginPx) {
+                lp.bottomMargin = baseBottomMarginPx
+                bottomNavContainer.layoutParams = lp
+            }
             insets
         }
     }

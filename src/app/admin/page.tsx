@@ -1161,7 +1161,11 @@ export default function AdminConsolePage() {
     return (
       <>
         <div className="ac-brand">
-          <span className="ac-brand-mark" aria-hidden="true">G</span>
+          <img
+            src="/images/goltree-logo.png"
+            alt="Goltree"
+            className="w-8 h-8 rounded-full object-contain shrink-0"
+          />
           <span className="ac-brand-text min-w-0">
             Goltree
             <small>Admin console</small>

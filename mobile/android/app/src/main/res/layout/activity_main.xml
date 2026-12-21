@@ -3,240 +3,229 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/goltree_bg">
+    android:background="@color/goltree_bg"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <LinearLayout
+    <!-- Full-bleed WebView so page content scrolls visibly behind the floating glass capsule pill -->
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="match_parent">
+
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/goltree_bg"
+            android:overScrollMode="never" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_gravity="top"
+        android:max="100"
+        android:progressBackgroundTint="@android:color/transparent"
+        android:progressTint="@color/goltree_gold"
+        android:visibility="gone" />
+
+    <!-- Transparent Floating Frosted Glass Capsule Pill Overlaid Directly on FrameLayout -->
+    <FrameLayout
+        android:id="@+id/bottomNavContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginBottom="12dp"
+        android:background="@android:color/transparent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:orientation="vertical">
+        android:visibility="visible">
 
-        <FrameLayout
+        <LinearLayout
+            android:id="@+id/bottomNavPill"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="60dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_capsule_nav_dark"
+            android:baselineAligned="false"
+            android:elevation="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:outlineProvider="background"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="5dp">
 
-            <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-                android:id="@+id/swipeRefresh"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <WebView
-                    android:id="@+id/webView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@color/goltree_bg"
-                    android:overScrollMode="never" />
-            </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
-            <ProgressBar
-                android:id="@+id/progressBar"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="2dp"
-                android:layout_gravity="top"
-                android:max="100"
-                android:progressBackgroundTint="@android:color/transparent"
-                android:progressTint="@color/goltree_gold"
-                android:visibility="gone" />
-        </FrameLayout>
-
-        <!-- Matte Obsidian / Warm Alabaster Tray Holding the Floating Capsule Pill -->
-        <FrameLayout
-            android:id="@+id/bottomNavContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/goltree_bg"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="12dp"
-            android:visibility="visible">
-
+            <!-- Tab 1: Dashboard -->
             <LinearLayout
-                android:id="@+id/bottomNavPill"
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:layout_gravity="center_horizontal"
-                android:background="@drawable/bg_capsule_nav_dark"
-                android:baselineAligned="false"
-                android:elevation="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:outlineProvider="background"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="5dp">
+                android:id="@+id/tabDashboard"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_capsule_tab_active_dark"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp">
 
-                <!-- Tab 1: Dashboard -->
-                <LinearLayout
-                    android:id="@+id/tabDashboard"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_capsule_tab_active_dark"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp">
+                <ImageView
+                    android:id="@+id/iconDashboard"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="Dashboard"
+                    android:src="@drawable/ic_nav_dashboard"
+                    android:tint="@color/goltree_nav_active" />
 
-                    <ImageView
-                        android:id="@+id/iconDashboard"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="Dashboard"
-                        android:src="@drawable/ic_nav_dashboard"
-                        android:tint="@color/goltree_nav_active" />
-
-                    <TextView
-                        android:id="@+id/labelDashboard"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Dashboard"
-                        android:textColor="@color/goltree_nav_active"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Tab 2: TV Chart -->
-                <LinearLayout
-                    android:id="@+id/tabChart"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_capsule_tab_inactive_ripple"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp">
-
-                    <ImageView
-                        android:id="@+id/iconChart"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="TV Chart"
-                        android:src="@drawable/ic_nav_chart"
-                        android:tint="@color/goltree_nav_inactive" />
-
-                    <TextView
-                        android:id="@+id/labelChart"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="TV Chart"
-                        android:textColor="@color/goltree_nav_inactive"
-                        android:textSize="9.5sp" />
-                </LinearLayout>
-
-                <!-- Tab 3: Markets -->
-                <LinearLayout
-                    android:id="@+id/tabMarkets"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_capsule_tab_inactive_ripple"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp">
-
-                    <ImageView
-                        android:id="@+id/iconMarkets"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="Markets"
-                        android:src="@drawable/ic_nav_markets"
-                        android:tint="@color/goltree_nav_inactive" />
-
-                    <TextView
-                        android:id="@+id/labelMarkets"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Markets"
-                        android:textColor="@color/goltree_nav_inactive"
-                        android:textSize="9.5sp" />
-                </LinearLayout>
-
-                <!-- Tab 4: Wallet -->
-                <LinearLayout
-                    android:id="@+id/tabWallet"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_capsule_tab_inactive_ripple"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp">
-
-                    <ImageView
-                        android:id="@+id/iconWallet"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="Wallet"
-                        android:src="@drawable/ic_nav_wallet"
-                        android:tint="@color/goltree_nav_inactive" />
-
-                    <TextView
-                        android:id="@+id/labelWallet"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Wallet"
-                        android:textColor="@color/goltree_nav_inactive"
-                        android:textSize="9.5sp" />
-                </LinearLayout>
-
-                <!-- Tab 5: Account -->
-                <LinearLayout
-                    android:id="@+id/tabAccount"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_capsule_tab_inactive_ripple"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="2dp">
-
-                    <ImageView
-                        android:id="@+id/iconAccount"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="Account"
-                        android:src="@drawable/ic_nav_account"
-                        android:tint="@color/goltree_nav_inactive" />
-
-                    <TextView
-                        android:id="@+id/labelAccount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Account"
-                        android:textColor="@color/goltree_nav_inactive"
-                        android:textSize="9.5sp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/labelDashboard"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Dashboard"
+                    android:textColor="@color/goltree_nav_active"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-        </FrameLayout>
-    </LinearLayout>
+
+            <!-- Tab 2: TV Chart -->
+            <LinearLayout
+                android:id="@+id/tabChart"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_capsule_tab_inactive_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp">
+
+                <ImageView
+                    android:id="@+id/iconChart"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="TV Chart"
+                    android:src="@drawable/ic_nav_chart"
+                    android:tint="@color/goltree_nav_inactive" />
+
+                <TextView
+                    android:id="@+id/labelChart"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="TV Chart"
+                    android:textColor="@color/goltree_nav_inactive"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <!-- Tab 3: Markets -->
+            <LinearLayout
+                android:id="@+id/tabMarkets"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_capsule_tab_inactive_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp">
+
+                <ImageView
+                    android:id="@+id/iconMarkets"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="Markets"
+                    android:src="@drawable/ic_nav_markets"
+                    android:tint="@color/goltree_nav_inactive" />
+
+                <TextView
+                    android:id="@+id/labelMarkets"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Markets"
+                    android:textColor="@color/goltree_nav_inactive"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <!-- Tab 4: Wallet -->
+            <LinearLayout
+                android:id="@+id/tabWallet"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_capsule_tab_inactive_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp">
+
+                <ImageView
+                    android:id="@+id/iconWallet"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="Wallet"
+                    android:src="@drawable/ic_nav_wallet"
+                    android:tint="@color/goltree_nav_inactive" />
+
+                <TextView
+                    android:id="@+id/labelWallet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Wallet"
+                    android:textColor="@color/goltree_nav_inactive"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <!-- Tab 5: Account -->
+            <LinearLayout
+                android:id="@+id/tabAccount"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_capsule_tab_inactive_ripple"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp">
+
+                <ImageView
+                    android:id="@+id/iconAccount"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="Account"
+                    android:src="@drawable/ic_nav_account"
+                    android:tint="@color/goltree_nav_inactive" />
+
+                <TextView
+                    android:id="@+id/labelAccount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Account"
+                    android:textColor="@color/goltree_nav_inactive"
+                    android:textSize="9.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Matte Obsidian & Brushed Champagne-Gold Splash Overlay -->
     <LinearLayout

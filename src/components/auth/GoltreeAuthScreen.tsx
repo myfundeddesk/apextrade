@@ -138,12 +138,12 @@ export function GoltreeAuthScreen({ initialTab = 'signin' }: { initialTab?: 'sig
           {/* Goltree Logo */}
           <div className="flex flex-col items-center text-center mb-6">
             <div className="flex items-center justify-center gap-2.5 mb-3">
-              <span
-                className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#D8BE86] via-[#C8AC70] to-[#9E8147] text-[#0B0B0E] border border-[#D8BE86]/45 font-display font-extrabold text-[18px] inline-flex items-center justify-center shadow-[0_4px_12px_-3px_rgba(200,172,112,0.45)] select-none"
+              <img
+                src="/images/goltree-logo.png"
+                alt=""
                 aria-hidden="true"
-              >
-                G
-              </span>
+                className="h-10 w-10 rounded-full object-contain shrink-0 select-none"
+              />
               <span className="font-display text-[24px] font-bold tracking-tight leading-none">
                 <span className="text-[#171614] dark:text-[#F4F2EC]">Gol</span>
                 <span className="text-[#947840] dark:text-[#D8BE86]">tree</span>

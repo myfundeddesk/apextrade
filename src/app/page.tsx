@@ -94,10 +94,10 @@ interface CandlePoint {
 
 const DEFAULT_CMS: LandingCmsClient = {
   announceEnabled: true,
-  announceText: 'Raw 0.0-pip spreads, instant UPI / QR & USDT funding, and Goltree Mobile v2.1.0 now live.',
+  announceText: 'Raw 0.0-pip spreads, instant UPI / QR & USDT funding, and Goltree Mobile v2.2.0 now live.',
   announceCtaText: 'Open Account',
   announceCtaHref: '/register',
-  heroBadge: 'Institutional Multi-Asset Execution · 0.0 Pip Raw Spreads',
+  heroBadge: 'Institutional Multi-Asset Execution Â· 0.0 Pip Raw Spreads',
   heroTitle: 'Trade Global Markets with',
   heroHighlight: 'Institutional Precision.',
   heroSubtitle:
@@ -209,28 +209,28 @@ const ACCOUNT_TIERS = [
 const FUNDING_RAILS = [
   {
     title: 'UPI & Instant QR',
-    speed: 'Instant · 0% Fee',
+    speed: 'Instant Â· 0% Fee',
     desc: 'Scan verified UPI QR codes at checkout with instant automated wallet settlement and INR-to-USD conversion.',
     icon: QrCode,
     tone: 'blue' as const,
   },
   {
     title: 'Crypto & Stablecoins',
-    speed: '24/7 · Automated',
+    speed: '24/7 Â· Automated',
     desc: 'Deposit and withdraw USDT (TRC20 / ERC20) and Bitcoin around the clock with on-chain tracking.',
     icon: Coins,
     tone: 'indigo' as const,
   },
   {
     title: 'Bank Transfer & Cards',
-    speed: 'Global · Segregated',
+    speed: 'Global Â· Segregated',
     desc: 'Direct local bank rails, international SWIFT/SEPA wire, and instant Visa/Mastercard deposits.',
     icon: Building2,
     tone: 'emerald' as const,
   },
   {
     title: 'Instant Internal Transfers',
-    speed: '< 1 sec · $0 Fee',
+    speed: '< 1 sec Â· $0 Fee',
     desc: 'Move funds between your Funding Wallet and any live Standard, Raw Spread, Zero, or Pro trading account immediately.',
     icon: ArrowLeftRight,
     tone: 'cyan' as const,
@@ -251,7 +251,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     num: '03',
     title: 'Trade & withdraw 24/7',
-    desc: 'Execute across 32 live markets from the TradingView web terminal or v2.1.0 mobile app, and withdraw anytime.',
+    desc: 'Execute across 32 live markets from the TradingView web terminal or v2.2.0 mobile app, and withdraw anytime.',
   },
 ];
 
@@ -309,7 +309,7 @@ const LANDING_FAQS = [
   },
   {
     q: 'Can I trade from Android and iPhone?',
-    a: 'Yes. Download the signed Android APK v2.1.0 directly from goltree.com/download (SHA-256 verified), follow the iOS v2.1.0 guide for iPhone & iPad, or launch the responsive web terminal from any browser.',
+    a: 'Yes. Download the signed Android APK v2.2.0 directly from goltree.com/download (SHA-256 verified), follow the iOS v2.2.0 guide for iPhone & iPad, or launch the responsive web terminal from any browser.',
   },
   {
     q: 'Where can I inspect full leverage caps and contract specifications?',
@@ -337,7 +337,7 @@ function AppleSvg({ className = 'w-5 h-5' }: { className?: string }) {
 }
 
 function formatPrice(value: number | null | undefined, digits: number): string {
-  if (value == null || !Number.isFinite(value) || value <= 0) return '—';
+  if (value == null || !Number.isFinite(value) || value <= 0) return 'â€”';
   const d = Math.max(0, Math.min(digits, 5));
   if (Math.abs(value) >= 1000) {
     return value.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -346,7 +346,7 @@ function formatPrice(value: number | null | undefined, digits: number): string {
 }
 
 function formatSpread(spread: number, digits: number): string {
-  if (!Number.isFinite(spread)) return '—';
+  if (!Number.isFinite(spread)) return 'â€”';
   if (digits >= 4) return `${(spread * 10000).toFixed(1)} pips`;
   if (digits === 3) return `${(spread * 100).toFixed(1)} pips`;
   return spread.toFixed(Math.min(digits, 2));
@@ -676,7 +676,7 @@ export default function HomePage() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-[#5F5B52] dark:text-[#CFC8B8] hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors"
                   >
                     <Smartphone className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
-                    <span>App v2.1.0</span>
+                    <span>App v2.2.0</span>
                     <ArrowUpRight className="w-3 h-3 opacity-70" />
                   </Link>
                 </div>
@@ -774,7 +774,7 @@ export default function HomePage() {
                     />
                     <div className="min-w-0">
                       <div className="text-[11px] font-semibold text-[#6F6B61] dark:text-[#9E9A90] truncate">
-                        {spotlightQuote?.name || spotlightMeta.short} · {spotlightMeta.category}
+                        {spotlightQuote?.name || spotlightMeta.short} Â· {spotlightMeta.category}
                       </div>
                       <div className="text-2xl sm:text-[28px] font-bold font-mono tabular-nums tracking-tight leading-tight text-[#171614] dark:text-[#F4F2EC]">
                         {formatPrice(spotlightStats.currentPx, spotlightQuote?.digits ?? spotlightMeta.digits)}
@@ -840,11 +840,11 @@ export default function HomePage() {
                   ) : (
                     <div className="h-full w-full flex flex-col items-center justify-center gap-1.5 text-xs text-[#6F6B61] dark:text-[#9E9A90]">
                       <Activity className="w-4 h-4 text-[#947840] animate-pulse" />
-                      <span>{candleLoading ? `Loading ${spotlightSymbol} candles…` : 'Awaiting live candles…'}</span>
+                      <span>{candleLoading ? `Loading ${spotlightSymbol} candlesâ€¦` : 'Awaiting live candlesâ€¦'}</span>
                     </div>
                   )}
                   <span className="absolute top-2.5 left-3 px-2 py-0.5 rounded-md bg-[#FCFBFA]/85 dark:bg-[#131317]/85 border border-[#E2DDD2] dark:border-white/[0.075] text-[10px] font-mono font-semibold text-[#5F5B52] dark:text-[#9E9A90]">
-                    15m · Live Feed
+                    15m Â· Live Feed
                   </span>
                 </div>
 
@@ -971,7 +971,7 @@ export default function HomePage() {
                   <span className="text-[#947840] dark:text-[#D8BE86]">One seamless portal.</span>
                 </h2>
                 <p className="text-sm sm:text-base text-[#5F5B52] dark:text-[#9E9A90]">
-                  Select raw spreads, zero-commission execution, or professional pricing — switch or open additional accounts in seconds.
+                  Select raw spreads, zero-commission execution, or professional pricing â€” switch or open additional accounts in seconds.
                 </p>
               </div>
               <div className="flex items-center gap-1 p-1 rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] self-start md:self-auto">
@@ -1118,9 +1118,9 @@ export default function HomePage() {
                 </table>
               </div>
               <div className="px-5 py-3 border-t border-[#E2DDD2] dark:border-white/[0.075] bg-[#F7F5F0] dark:bg-[#0F0F12] text-xs text-[#6F6B61] dark:text-[#9E9A90] flex flex-wrap items-center justify-between gap-2">
-                <span>Margin call 60% · Automated stop-out 20% · Negative balance protection enabled.</span>
+                <span>Margin call 60% Â· Automated stop-out 20% Â· Negative balance protection enabled.</span>
                 <Link href="/rules" className="font-semibold text-[#745B2B] dark:text-[#D8BE86] hover:underline">
-                  Full Trading Rules →
+                  Full Trading Rules â†’
                 </Link>
               </div>
             </details>
@@ -1247,7 +1247,7 @@ export default function HomePage() {
                                       </div>
                                     </div>
                                   ) : (
-                                    <span className="block text-center text-xs text-[#9E9A90]">—</span>
+                                    <span className="block text-center text-xs text-[#9E9A90]">â€”</span>
                                   )}
                                 </td>
                                 <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold tabular-nums">
@@ -1346,7 +1346,7 @@ export default function HomePage() {
                   <p className="text-xs text-[#5F5B52] dark:text-[#9E9A90] leading-relaxed">
                     Across {quotes.length || 32} global Forex, Gold, Crypto, Index, Energy, and US Equity feeds. Average 24h move{' '}
                     <strong className="font-mono text-[#171614] dark:text-[#F4F2EC] tabular-nums">
-                      {quotes.length > 0 ? `${breadth.avgMove >= 0 ? '+' : ''}${breadth.avgMove.toFixed(2)}%` : '—'}
+                      {quotes.length > 0 ? `${breadth.avgMove >= 0 ? '+' : ''}${breadth.avgMove.toFixed(2)}%` : 'â€”'}
                     </strong>
                     .
                   </p>
@@ -1355,7 +1355,7 @@ export default function HomePage() {
                     <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075]">
                       <div className="text-[10.5px] text-[#6F6B61] dark:text-[#9E9A90]">Open now</div>
                       <div className="text-lg font-bold font-mono tabular-nums text-[#171614] dark:text-[#F4F2EC] mt-0.5">
-                        {quotes.length > 0 ? breadth.openCount : '—'}
+                        {quotes.length > 0 ? breadth.openCount : 'â€”'}
                       </div>
                     </div>
                     <div className="p-3 rounded-xl bg-[#F3F1EC] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075]">
@@ -1372,7 +1372,7 @@ export default function HomePage() {
                       System status
                     </Link>
                     <Link href="/markets" className="font-semibold text-[#745B2B] dark:text-[#D8BE86] hover:underline">
-                      All markets →
+                      All markets â†’
                     </Link>
                   </div>
                 </Card>
@@ -1541,7 +1541,7 @@ export default function HomePage() {
                     <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   </div>
                   <div className="px-3 py-1 rounded-full bg-[#0A0A0C] border border-white/[0.08] text-[11px] font-mono text-[#9E9A90] truncate max-w-[65%]">
-                    tv.goltree.com · Live Execution Terminal
+                    tv.goltree.com Â· Live Execution Terminal
                   </div>
                   <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#34D399]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
@@ -1587,13 +1587,13 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* 12. Native Android v2.1.0 & iOS Mobile App Band */}
+        {/* 12. Native Android v2.2.0 & iOS Mobile App Band */}
         <section id="mobile-app" className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
           <div className="rounded-3xl goltree-gold-card p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center">
             <div className="space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C8AC70]/14 border border-[#C8AC70]/30 text-[11px] font-semibold text-[#D8BE86]">
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>Goltree Mobile · v2.1.0 Native Release</span>
+                <span>Goltree Mobile Â· v2.2.0 Native Release</span>
               </div>
 
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-[#F4F2EC]">
@@ -1629,13 +1629,13 @@ export default function HomePage() {
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
-                  href="/downloads/Goltree-v2.1.0.apk"
-                  download="Goltree-v2.1.0.apk"
+                  href="/downloads/Goltree-v2.2.0.apk"
+                  download="Goltree-v2.2.0.apk"
                   className="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-gradient-to-br from-[#C8AC70] to-[#A5884D] hover:from-[#D8BE86] hover:to-[#B59758] text-[#0B0B0E] font-semibold text-sm transition-all shadow-[0_6px_18px_-6px_rgba(200,172,112,0.45)]"
                 >
                   <AndroidSvg className="w-5 h-5" />
                   <span className="text-left leading-tight">
-                    <span className="block text-[10px] uppercase tracking-wider text-[#0B0B0E]/75 font-semibold">Direct APK · v2.1.0</span>
+                    <span className="block text-[10px] uppercase tracking-wider text-[#0B0B0E]/75 font-semibold">Direct APK Â· v2.2.0</span>
                     <span className="block text-sm font-bold">Download Android</span>
                   </span>
                 </a>
@@ -1658,7 +1658,7 @@ export default function HomePage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-bold text-[#F4F2EC]">Verified Distribution</div>
-                  <div className="text-[11px] text-[#9E9A90] font-mono">com.goltree.app · signed</div>
+                  <div className="text-[11px] text-[#9E9A90] font-mono">com.goltree.app Â· signed</div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[10.5px] font-semibold text-[#34D399]">
                   SHA-256 OK
@@ -1668,15 +1668,15 @@ export default function HomePage() {
               <div className="space-y-2.5 text-xs border-y border-white/[0.08] py-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">Android package</span>
-                  <span className="font-mono text-[#D8BE86]">Goltree-v2.1.0.apk</span>
+                  <span className="font-mono text-[#D8BE86]">Goltree-v2.2.0.apk</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">Release build</span>
-                  <span className="font-mono text-[#EAE6DC]">v2.1.0 (Signed)</span>
+                  <span className="font-mono text-[#EAE6DC]">v2.2.0 (Signed)</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">iOS support</span>
-                  <span className="font-mono text-[#EAE6DC]">v2.1.0 (.ipa / PWA)</span>
+                  <span className="font-mono text-[#EAE6DC]">v2.2.0 (.ipa / PWA)</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">Theme sync</span>

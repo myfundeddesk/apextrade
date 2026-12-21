@@ -228,15 +228,15 @@ function computeMarketSessions(now: Date) {
   let overlapLabel = 'Standard Session Liquidity';
   let isPeak = false;
   if (isForexWeekend) {
-    overlapLabel = 'FX Markets Closed · 24/7 Crypto Liquidity Live';
+    overlapLabel = 'FX Markets Closed Â· 24/7 Crypto Liquidity Live';
   } else if (londonOpen && nyOpen) {
-    overlapLabel = 'London–New York Peak Liquidity Overlap';
+    overlapLabel = 'Londonâ€“New York Peak Liquidity Overlap';
     isPeak = true;
   } else if (tokyoOpen && londonOpen) {
-    overlapLabel = 'Tokyo–London Session Overlap';
+    overlapLabel = 'Tokyoâ€“London Session Overlap';
     isPeak = true;
   } else if (sydneyOpen && tokyoOpen) {
-    overlapLabel = 'Sydney–Tokyo Asia-Pacific Overlap';
+    overlapLabel = 'Sydneyâ€“Tokyo Asia-Pacific Overlap';
   } else if (nyOpen) {
     overlapLabel = 'New York Session Active';
   } else if (londonOpen) {
@@ -247,10 +247,10 @@ function computeMarketSessions(now: Date) {
 
   return {
     sessions: [
-      { id: 'sydney', name: 'Sydney', hours: '22:00–07:00', open: sydneyOpen },
-      { id: 'tokyo', name: 'Tokyo', hours: '00:00–09:00', open: tokyoOpen },
-      { id: 'london', name: 'London', hours: '08:00–17:00', open: londonOpen },
-      { id: 'newyork', name: 'New York', hours: '13:00–22:00', open: nyOpen },
+      { id: 'sydney', name: 'Sydney', hours: '22:00â€“07:00', open: sydneyOpen },
+      { id: 'tokyo', name: 'Tokyo', hours: '00:00â€“09:00', open: tokyoOpen },
+      { id: 'london', name: 'London', hours: '08:00â€“17:00', open: londonOpen },
+      { id: 'newyork', name: 'New York', hours: '13:00â€“22:00', open: nyOpen },
     ],
     overlapLabel,
     isPeak,
@@ -289,7 +289,7 @@ function fallbackSentiment(q: QuoteRow): { longPct: number; shortPct: number } {
 
 function formatCalendarTime(iso: string): { day: string; time: string } {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { day: '—', time: '—' };
+  if (Number.isNaN(d.getTime())) return { day: 'â€”', time: 'â€”' };
   return {
     day: new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(d),
     time: new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }).format(d),
@@ -761,7 +761,7 @@ export default function AccountsDashboardPage() {
                   <Clock className="w-3 h-3 text-[#947840] dark:text-[#D8BE86]" />
                   <span>{utcClock} UTC</span>
                   <span className="hidden sm:inline text-[#6F6B61]">
-                    · {utcDateStr}
+                    Â· {utcDateStr}
                   </span>
                 </span>
                 {kycStatus === 'APPROVED' && (
@@ -1031,7 +1031,7 @@ export default function AccountsDashboardPage() {
 
           <div className="mt-2.5 text-2xl sm:text-[26px] font-bold font-mono tracking-tight tabular-nums text-[#171614] dark:text-[#F4F2EC] truncate">
             {loading && accounts.length === 0
-              ? '—'
+              ? 'â€”'
               : formatUsdCents(liveEquityCents, { hide: hideBalance })}
           </div>
 
@@ -1135,7 +1135,7 @@ export default function AccountsDashboardPage() {
                 Win Rate <strong className="text-[#171614] dark:text-[#F4F2EC]">{kpis.winRate.toFixed(1)}%</strong>
               </span>
               <span className="text-[#6F6B61] dark:text-[#9E9A90] font-mono tabular-nums">
-                PF <strong className="text-[#745B2B] dark:text-[#D8BE86]">{kpis.profitFactor.toFixed(2)}</strong> · Eq{' '}
+                PF <strong className="text-[#745B2B] dark:text-[#D8BE86]">{kpis.profitFactor.toFixed(2)}</strong> Â· Eq{' '}
                 <strong className="text-[#171614] dark:text-[#F4F2EC]">{equityBalanceRatio.toFixed(0)}%</strong>
               </span>
             </div>
@@ -1159,7 +1159,7 @@ export default function AccountsDashboardPage() {
               Open Positions
             </span>
             <span className={`text-[10.5px] font-mono font-bold tabular-nums ${marginHealthTone}`}>
-              ML {accountSummary.aggregateMarginLevel !== null ? `${accountSummary.aggregateMarginLevel.toFixed(0)}%` : '∞ Safe'}
+              ML {accountSummary.aggregateMarginLevel !== null ? `${accountSummary.aggregateMarginLevel.toFixed(0)}%` : 'âˆž Safe'}
             </span>
           </div>
 
@@ -1168,7 +1168,7 @@ export default function AccountsDashboardPage() {
               {livePositions.length}
             </div>
             <span className="text-[11px] font-mono font-semibold text-[#6F6B61] dark:text-[#9E9A90] tabular-nums">
-              {kpis.totalOpenVolumeLots.toFixed(2)} lots · DD {kpis.maxDrawdownPct.toFixed(1)}%
+              {kpis.totalOpenVolumeLots.toFixed(2)} lots Â· DD {kpis.maxDrawdownPct.toFixed(1)}%
             </span>
           </div>
 
@@ -1252,7 +1252,7 @@ export default function AccountsDashboardPage() {
                 type="text"
                 value={accountSearch}
                 onChange={(e) => setAccountSearch(e.target.value)}
-                placeholder="Search #number or tier…"
+                placeholder="Search #number or tierâ€¦"
                 className={`w-full h-9 pl-8 pr-3 rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-white/[0.075] text-xs text-[#171614] dark:text-[#F4F2EC] placeholder:text-[#9E9A90] ${FOCUS_RING}`}
               />
             </div>
@@ -1381,9 +1381,9 @@ export default function AccountsDashboardPage() {
                             {acc.nickname}
                           </span>
                         )}
-                        {acc.nickname && <span>·</span>}
+                        {acc.nickname && <span>Â·</span>}
                         <span className="font-mono text-[10.5px]">{serverLabel}</span>
-                        <span>·</span>
+                        <span>Â·</span>
                         <span className="font-mono text-[10.5px] tabular-nums">
                           {openPosCount} {openPosCount === 1 ? 'open position' : 'open positions'}
                         </span>
@@ -1459,7 +1459,7 @@ export default function AccountsDashboardPage() {
                           Margin Level / Util
                         </span>
                         <span className="font-mono font-bold tabular-nums text-[#171614] dark:text-[#CFC8B8]">
-                          {marginLvl !== null ? `${marginLvl.toFixed(0)}%` : '∞'} · {marginUtilPct.toFixed(1)}%
+                          {marginLvl !== null ? `${marginLvl.toFixed(0)}%` : 'âˆž'} Â· {marginUtilPct.toFixed(1)}%
                         </span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-[#EFECE4] dark:bg-[#1A1A20] overflow-hidden">
@@ -1546,7 +1546,7 @@ export default function AccountsDashboardPage() {
                         className={`min-h-[34px] px-2.5 rounded-xl bg-[#EFECE4] hover:bg-[#E6E1D5] dark:bg-[#1A1A20] dark:hover:bg-[#23232B] text-[#5F5B52] dark:text-[#C8C3B7] border border-[#D6D0C4] dark:border-white/[0.12] inline-flex items-center gap-1 text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>{resettingDemoId === acc.id ? 'Adding…' : 'Reset Demo (+$10k)'}</span>
+                        <span>{resettingDemoId === acc.id ? 'Addingâ€¦' : 'Reset Demo (+$10k)'}</span>
                       </button>
                     )}
 
@@ -1757,8 +1757,8 @@ export default function AccountsDashboardPage() {
               <option value="ALL">All Accounts ({accounts.length})</option>
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
-                  #{acc.number} · {acc.mode}
-                  {acc.nickname ? ` · ${acc.nickname}` : ` · ${acc.type.replace(/_/g, ' ')}`}
+                  #{acc.number} Â· {acc.mode}
+                  {acc.nickname ? ` Â· ${acc.nickname}` : ` Â· ${acc.type.replace(/_/g, ' ')}`}
                 </option>
               ))}
             </select>
@@ -1839,7 +1839,7 @@ export default function AccountsDashboardPage() {
                     <tr className="bg-[#F7F5F0] dark:bg-[#1A1A20]/70 border-b border-[#E2DDD2] dark:border-white/[0.075] text-[#6F6B61] dark:text-[#9E9A90] text-left">
                       <th className="px-4 py-3 font-semibold">Instrument</th>
                       <th className="px-4 py-3 font-semibold">Side / Lots</th>
-                      <th className="px-4 py-3 font-semibold">Entry → Live</th>
+                      <th className="px-4 py-3 font-semibold">Entry â†’ Live</th>
                       <th className="px-4 py-3 font-semibold">SL / TP</th>
                       <th className="px-4 py-3 font-semibold">Floating P&amp;L</th>
                       <th className="px-4 py-3 text-right font-semibold">Direct Actions</th>
@@ -1862,7 +1862,7 @@ export default function AccountsDashboardPage() {
                                   {pos.symbol}
                                 </div>
                                 <div className="text-[10.5px] text-[#6F6B61] dark:text-[#9E9A90] font-mono">
-                                  #{pos.accountNumber} · {pos.accountMode}
+                                  #{pos.accountNumber} Â· {pos.accountMode}
                                 </div>
                               </div>
                             </div>
@@ -1887,7 +1887,7 @@ export default function AccountsDashboardPage() {
                             <span className="text-[#6F6B61] dark:text-[#9E9A90]">
                               {formatPrice(pos.openPrice, digits)}
                             </span>
-                            <span className="mx-1.5 text-[#9E9A90]">→</span>
+                            <span className="mx-1.5 text-[#9E9A90]">â†’</span>
                             <span className="font-bold text-[#171614] dark:text-[#F4F2EC]">
                               {formatPrice(pos.currentPrice, digits)}
                             </span>
@@ -1901,7 +1901,7 @@ export default function AccountsDashboardPage() {
                                     : 'bg-[#F3F1EC] dark:bg-[#1A1A20] text-[#9E9A90] border-transparent'
                                 }`}
                               >
-                                SL {pos.stopLoss ? formatPrice(pos.stopLoss, digits) : '—'}
+                                SL {pos.stopLoss ? formatPrice(pos.stopLoss, digits) : 'â€”'}
                               </span>
                               <span
                                 className={`px-1.5 py-0.5 rounded border ${
@@ -1910,7 +1910,7 @@ export default function AccountsDashboardPage() {
                                     : 'bg-[#F3F1EC] dark:bg-[#1A1A20] text-[#9E9A90] border-transparent'
                                 }`}
                               >
-                                TP {pos.takeProfit ? formatPrice(pos.takeProfit, digits) : '—'}
+                                TP {pos.takeProfit ? formatPrice(pos.takeProfit, digits) : 'â€”'}
                               </span>
                             </div>
                           </td>
@@ -1948,7 +1948,7 @@ export default function AccountsDashboardPage() {
                                 onClick={() => void handleClosePosition(pos.id, pos.symbol)}
                                 className={`px-2.5 py-1.5 rounded-lg bg-[#E11D48]/10 hover:bg-[#E11D48]/20 text-[#BE123C] dark:text-[#FB7185] border border-[#E11D48]/25 font-bold transition-colors disabled:opacity-50 cursor-pointer ${FOCUS_RING}`}
                               >
-                                {closingPosId === pos.id ? 'Closing…' : 'Close'}
+                                {closingPosId === pos.id ? 'Closingâ€¦' : 'Close'}
                               </button>
                             </div>
                           </td>
@@ -1985,7 +1985,7 @@ export default function AccountsDashboardPage() {
                               </span>
                             </div>
                             <div className="text-[10px] text-[#6F6B61] dark:text-[#9E9A90] font-mono">
-                              #{pos.accountNumber} · {formatPrice(pos.openPrice, digits)} →{' '}
+                              #{pos.accountNumber} Â· {formatPrice(pos.openPrice, digits)} â†’{' '}
                               <span className="text-[#171614] dark:text-[#F4F2EC] font-bold">
                                 {formatPrice(pos.currentPrice, digits)}
                               </span>
@@ -2006,10 +2006,10 @@ export default function AccountsDashboardPage() {
 
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono tabular-nums">
                         <span className="px-1.5 py-0.5 rounded bg-[#F3F1EC] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#CFC8B8]">
-                          SL: {pos.stopLoss ? formatPrice(pos.stopLoss, digits) : '—'}
+                          SL: {pos.stopLoss ? formatPrice(pos.stopLoss, digits) : 'â€”'}
                         </span>
                         <span className="px-1.5 py-0.5 rounded bg-[#F3F1EC] dark:bg-[#1A1A20] text-[#5F5B52] dark:text-[#CFC8B8]">
-                          TP: {pos.takeProfit ? formatPrice(pos.takeProfit, digits) : '—'}
+                          TP: {pos.takeProfit ? formatPrice(pos.takeProfit, digits) : 'â€”'}
                         </span>
                       </div>
 
@@ -2256,13 +2256,13 @@ export default function AccountsDashboardPage() {
                           <span className="text-[#6F6B61] dark:text-[#9E9A90]">
                             Fcst:{' '}
                             <strong className="text-[#171614] dark:text-[#F4F2EC]">
-                              {ev.forecast || '—'}
+                              {ev.forecast || 'â€”'}
                             </strong>
                           </span>
                           <span className="text-[#6F6B61] dark:text-[#9E9A90]">
                             Prev:{' '}
                             <strong className="text-[#5F5B52] dark:text-[#CFC8B8]">
-                              {ev.previous || '—'}
+                              {ev.previous || 'â€”'}
                             </strong>
                           </span>
                         </div>
@@ -2277,7 +2277,7 @@ export default function AccountsDashboardPage() {
             <div>
               {marketRows.length === 0 ? (
                 <div className="py-12 px-4 text-center text-xs text-[#6F6B61] dark:text-[#9E9A90]">
-                  Loading live market quotes…
+                  Loading live market quotesâ€¦
                 </div>
               ) : (
                 <>
@@ -2406,7 +2406,7 @@ export default function AccountsDashboardPage() {
 
                           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
                             <span className="text-[#171614] dark:text-[#CFC8B8]">
-                              Bid <strong>{formatQuotePrice(q.bid, q.digits)}</strong> · Ask{' '}
+                              Bid <strong>{formatQuotePrice(q.bid, q.digits)}</strong> Â· Ask{' '}
                               <strong>{formatQuotePrice(q.ask, q.digits)}</strong>
                             </span>
                             <span className="text-[#6F6B61] dark:text-[#9E9A90]">
@@ -2450,7 +2450,7 @@ export default function AccountsDashboardPage() {
       <footer className={`${SURFACE} px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs`}>
         <div className="flex flex-wrap items-center gap-2 text-[#5F5B52] dark:text-[#9E9A90]">
           <span className="font-display font-bold text-[#171614] dark:text-[#F4F2EC]">Goltree Ecosystem</span>
-          <span className="hidden sm:inline text-[#CFC8B8] dark:text-white/[0.15]">·</span>
+          <span className="hidden sm:inline text-[#CFC8B8] dark:text-white/[0.15]">Â·</span>
           <span>Same account, synced theme &amp; real-time execution across web and mobile.</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -2459,7 +2459,7 @@ export default function AccountsDashboardPage() {
             className={`px-3 py-1.5 rounded-xl bg-[#947840]/10 hover:bg-[#947840]/18 border border-[#947840]/25 text-[#745B2B] dark:text-[#D8BE86] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
           >
             <Smartphone className="w-3.5 h-3.5" />
-            <span>Get Goltree App v2.1.0</span>
+            <span>Get Goltree App v2.2.0</span>
           </TerminalLink>
           <TerminalLink
             href={statusUrl}
