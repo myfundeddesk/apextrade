@@ -4,6 +4,7 @@ import { ApiError, handle, ok, parseJson } from '@/lib/api';
 import { getRequestMeta, requireAdmin } from '@/lib/auth/session';
 import { audit } from '@/lib/ledger';
 import { sendEmail } from '@/lib/mail';
+import { sendPushToUsers } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,6 +95,15 @@ export const POST = handle(async (req: Request) => {
       link: data.link?.trim() || null,
     })),
   });
+
+  void sendPushToUsers(
+    recipients.map((r) => r.id),
+    {
+      title: data.title!,
+      body: data.body!,
+      link: data.link?.trim() || undefined,
+    }
+  ).catch(() => undefined);
 
   let emailsSent = 0;
   if (data.alsoSendEmail) {

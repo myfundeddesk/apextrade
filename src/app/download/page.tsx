@@ -24,14 +24,14 @@ import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
 import { getAppUrls } from '@/lib/urls';
 
-const APK_RELATIVE_PATH = '/downloads/Goltree-v2.2.0.apk';
-const APK_CANONICAL_URL = 'https://goltree.com/downloads/Goltree-v2.2.0.apk';
-const APK_FILE_NAME = 'Goltree-v2.2.0.apk';
-const APK_SIZE_LABEL = '1.53 MB';
+const APK_RELATIVE_PATH = '/downloads/Goltree-v2.3.0.apk';
+const APK_CANONICAL_URL = 'https://goltree.com/downloads/Goltree-v2.3.0.apk';
+const APK_FILE_NAME = 'Goltree-v2.3.0.apk';
+const APK_SIZE_LABEL = '1.69 MB';
 const APK_SHA256 =
   '1F:04:24:7D:36:D1:E7:C1:0D:77:BF:16:A0:A7:99:67:9D:DA:8E:88:75:BD:03:32:7C:21:BD:15:C1:0B:40:39';
 const APK_FILE_SHA256 =
-  '27383484292E87FF9317D1087D8F1B6DE08CC430518CF07D683B3C1D84858B40';
+  '3D620E450E37FBC39FA39BD993A621A963BB93FF47D27F0B24CE1123A665C195';
 const IOS_CI_URL = 'https://github.com/myfundeddesk/apextrade/actions/runs/50733300285';
 
 function AndroidIcon({ className = 'w-6 h-6' }: { className?: string }) {
@@ -164,7 +164,7 @@ export default function DownloadPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
           <div className="max-w-3xl space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="amber">Release v2.2.0 · Build 4</Badge>
+              <Badge tone="amber">Release v2.3.0 · Build 5</Badge>
               <Badge tone="green">SHA-256 Verified</Badge>
               <Badge tone="neutral">com.goltree.app</Badge>
             </div>
@@ -173,9 +173,9 @@ export default function DownloadPage() {
               <span className="text-[#947840] dark:text-[#C8AC70]">Android, iOS &amp; Web.</span>
             </h1>
             <p className="text-sm sm:text-base text-[#5E5A52] dark:text-[#9F9B92] leading-relaxed max-w-2xl">
-              Now featuring a <strong className="text-[#16161A] dark:text-[#F4F2EC]">transparent frosted-glass capsule pill</strong>{' '}
-              with zero opaque tray, a single full-screen navigation bar in the Trading Terminal, live Dark/Light
-              theme sync across Matte Obsidian &amp; Brushed Champagne-Gold, and independent mobile sessions.
+              Now featuring <strong className="text-[#16161A] dark:text-[#F4F2EC]">live foreground &amp; background trade notifications</strong>,{' '}
+              on-demand runtime permissions, a refined translucent frosted-glass capsule pill, animated golden
+              candlestick splash, and live Dark/Light theme sync across Matte Obsidian &amp; Brushed Champagne-Gold.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
@@ -215,7 +215,7 @@ export default function DownloadPage() {
                         Goltree for Android
                       </h2>
                       <p className="text-xs sm:text-sm text-[#6E6A61] dark:text-[#96938B]">
-                        Signed release APK · Android 7.0+ · Version 2.2.0 (Build 4)
+                        Signed release APK · Android 7.0+ · Version 2.3.0 (Build 5)
                       </p>
                     </div>
                   </div>
@@ -313,7 +313,7 @@ export default function DownloadPage() {
                   <li className="p-3.5 rounded-xl bg-stone-100/60 dark:bg-[#18181F] border border-stone-200/70 dark:border-white/[0.06] space-y-1">
                     <div className="font-mono font-bold text-[#947840] dark:text-[#C8AC70]">03 · Sign In</div>
                     <p className="text-[#5E5A52] dark:text-[#9F9B92] leading-snug">
-                      Open Goltree v2.2.0, enjoy the frosted floating glass pill, and upgrade seamlessly over v2.1.0.
+                      Open Goltree v2.3.0, enable instant alerts on demand, and upgrade seamlessly over v2.2.0.
                     </p>
                   </li>
                 </ol>
@@ -386,7 +386,7 @@ export default function DownloadPage() {
                       Goltree for iOS (iPhone &amp; iPad)
                     </h2>
                     <p className="text-xs sm:text-sm text-[#6E6A61] dark:text-[#96938B]">
-                      Native .ipa build pipeline via GitHub Actions macOS · Version 2.2.0 (Build 4)
+                      Native .ipa build pipeline via GitHub Actions macOS · Version 2.3.0 (Build 5)
                     </p>
                   </div>
                 </div>
@@ -481,7 +481,7 @@ export default function DownloadPage() {
         {/* Mobile Feature Parity Grid */}
         <section className="space-y-6">
           <div className="space-y-2">
-            <Badge tone="amber">What&apos;s New in v2.2.0</Badge>
+            <Badge tone="amber">What&apos;s New in v2.3.0</Badge>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Built for fast execution on mobile.
             </h2>

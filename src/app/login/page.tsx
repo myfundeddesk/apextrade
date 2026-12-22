@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { GoltreeAuthScreen } from '@/components/auth/GoltreeAuthScreen';
+import { GoltreeLoader } from '@/components/ui/GoltreeLoader';
 import { getAppUrls } from '@/lib/urls';
 
 function sanitizeNextTarget(raw: string | null): string | null {
@@ -66,11 +67,8 @@ function LoginPageContent() {
 
   if (!checked) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F3F1EC] dark:bg-[#0A0A0C]">
-        <span className="w-6 h-6 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
-        <span className="text-xs font-medium text-[#5F5B52] dark:text-[#9E9A90]">
-          Checking session…
-        </span>
+      <div className="min-h-screen flex items-center justify-center bg-[#F3F1EC] dark:bg-[#0A0A0C]">
+        <GoltreeLoader size="lg" showCrest label="Checking session…" />
       </div>
     );
   }
@@ -92,7 +90,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-[#F3F1EC] dark:bg-[#0A0A0C]">
-          <span className="w-6 h-6 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
+          <GoltreeLoader size="lg" showCrest label="Preparing Goltree…" />
         </div>
       }
     >

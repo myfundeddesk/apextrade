@@ -1,6 +1,7 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { db, type Tx } from '@/lib/db';
+import { sendPushToUsers } from '@/lib/push';
 
 export function genReference(prefix = 'TX') {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -23,7 +24,9 @@ export async function notify(
   link?: string,
   tx: Tx = db
 ) {
-  await tx.notification.create({ data: { userId, title, body, link } });
+  const row = await tx.notification.create({ data: { userId, title, body, link } });
+  void sendPushToUsers([userId], { title, body, link }).catch(() => undefined);
+  return row;
 }
 
 export async function audit(

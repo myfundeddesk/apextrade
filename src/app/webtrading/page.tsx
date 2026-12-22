@@ -58,6 +58,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { getAppUrls } from '@/lib/urls';
 import { Button, Modal } from '@/components/ui/AppleUI';
+import { GoltreeLoader } from '@/components/ui/GoltreeLoader';
 import { InstrumentIcon } from '@/components/InstrumentIcon';
 import { TradingViewChart, type TradingViewChartApi } from '@/components/TradingViewChart';
 import {
@@ -359,6 +360,12 @@ function playTradeChime(kind: 'ok' | 'err' | 'close' | 'alert') {
     }, 400);
   } catch {
     /* ignore audio restriction */
+  }
+}
+
+function triggerLiveNotificationsSync() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('goltree:notify-now'));
   }
 }
 
@@ -1378,6 +1385,7 @@ function WebTradingInner() {
           'ok',
           'ORDER'
         );
+        triggerLiveNotificationsSync();
         await loadAccountAndOrders(selectedAccount.id);
         return true;
       } catch (err) {
@@ -1413,6 +1421,7 @@ function WebTradingInner() {
       try {
         await apiFetch(`/api/trading/positions/${id}`, { method: 'DELETE' });
         notifyUser('ok', 'Position closed.', 'close', 'CLOSE');
+        triggerLiveNotificationsSync();
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
         notifyUser(
@@ -1471,6 +1480,7 @@ function WebTradingInner() {
           }),
         });
         notifyUser('ok', `50% partial close on ${pos.symbol}: ${keepVol.toFixed(2)} kept.`, 'close', 'CLOSE');
+        triggerLiveNotificationsSync();
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
         notifyUser('err', err instanceof Error ? err.message : 'Partial close failed.', 'err', 'CLOSE');
@@ -1503,6 +1513,7 @@ function WebTradingInner() {
           'ok',
           'ORDER'
         );
+        triggerLiveNotificationsSync();
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
         notifyUser('err', err instanceof Error ? err.message : 'Reverse failed.', 'err', 'ORDER');
@@ -1534,6 +1545,7 @@ function WebTradingInner() {
       )
     );
     notifyUser('ok', `Flattened ${activeSymbolPositions.length} ${activeSymbol} position(s).`, 'close', 'CLOSE');
+    triggerLiveNotificationsSync();
     await loadAccountAndOrders(selectedAccountId);
   }, [activeSymbolPositions, activeSymbol, notifyUser, loadAccountAndOrders, selectedAccountId]);
 
@@ -1575,6 +1587,7 @@ function WebTradingInner() {
           targets.map((p) => apiFetch(`/api/trading/positions/${p.id}`, { method: 'DELETE' }))
         );
         notifyUser('ok', `Closed ${targets.length} position(s).`, 'close', 'CLOSE');
+        triggerLiveNotificationsSync();
         await loadAccountAndOrders(selectedAccountId);
       } finally {
         setClosingBulk(null);
@@ -1609,6 +1622,7 @@ function WebTradingInner() {
       try {
         await apiFetch(`/api/trading/pending/${id}`, { method: 'DELETE' });
         notifyUser('ok', 'Pending order cancelled.', 'close', 'CLOSE');
+        triggerLiveNotificationsSync();
         await loadAccountAndOrders(selectedAccountId);
       } catch (err) {
         notifyUser('err', err instanceof Error ? err.message : 'Cancel failed.', 'err', 'CLOSE');
@@ -1665,6 +1679,7 @@ function WebTradingInner() {
       });
       setEditingPending(null);
       notifyUser('ok', `Updated pending #${editingPending.ticket} @ ${nextPrice}.`, 'ok', 'MODIFY');
+      triggerLiveNotificationsSync();
       await loadAccountAndOrders(selectedAccountId);
     } catch (err) {
       notifyUser('err', err instanceof Error ? err.message : 'Update failed.', 'err', 'MODIFY');
@@ -1676,6 +1691,14 @@ function WebTradingInner() {
   const stepVolume = (delta: number) => {
     const raw = Number(((Number(volume) || 0.01) + delta).toFixed(2));
     setVolume(Math.min(maxAllowedLots, Math.max(0.01, raw)).toFixed(2));
+  };
+
+  const cycleLotPreset = () => {
+    const allowed = LOT_PRESETS.filter((p) => Number(p) <= maxAllowedLots);
+    const list = allowed.length > 0 ? allowed : ['0.01'];
+    const curVal = Number(volume) || 0.01;
+    const next = list.find((p) => Number(p) > curVal + 0.0001) ?? list[0];
+    setVolume(next);
   };
 
   const stepPriceField = (
@@ -1825,14 +1848,14 @@ function WebTradingInner() {
 
   return (
     <div
-      className="fixed inset-0 h-[100dvh] w-full max-w-full grid grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)] md:grid-rows-[42px_minmax(0,1fr)_auto] gap-0 md:gap-[1px] bg-[#FCFBFA] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] text-[#171614] dark:text-[#F4F2EC] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
+      className="fixed inset-0 h-[100dvh] w-full max-w-full flex flex-col md:grid md:grid-cols-[minmax(0,1fr)] md:grid-rows-[42px_minmax(0,1fr)_auto] gap-0 md:gap-[1px] bg-[#F3F1EC] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] text-[#171614] dark:text-[#F4F2EC] overflow-hidden select-none pt-[env(safe-area-inset-top,0px)]"
       style={{ '--gt-side-w': `${sideWidth}px` } as React.CSSProperties}
     >
       {/* ===== ROW 1: SINGLE SLEEK 44px MOBILE / 42px DESKTOP TOP TOOLBAR ===== */}
       <header
         role="toolbar"
         aria-label="Chart toolbar"
-        className="flex items-center bg-[#FCFBFA] dark:bg-[#131317] px-1.5 md:px-2 gap-1 md:gap-[2px] min-w-0 overflow-hidden border-b border-[#E2DDD2] dark:border-[#24242C] md:border-b-0 z-30"
+        className="h-[44px] md:h-[42px] shrink-0 flex items-center bg-[#FCFBFA] dark:bg-[#131317] px-1.5 md:px-2 gap-1 md:gap-[2px] min-w-0 overflow-hidden border-b border-[#E2DDD2] dark:border-[#24242C] md:border-b-0 z-30"
       >
         {/* Brand Mark */}
         <TerminalLink
@@ -2221,19 +2244,21 @@ function WebTradingInner() {
         </button>
       </header>
 
-      {/* ===== ROW 2: MAIN GRID (Charts + Collapsible Right Drawer + 46px Right Icon Strip) ===== */}
-      <div
-        className={`relative min-h-0 min-w-0 grid gap-0 md:gap-[1px] ${
-          drawerOpen
-            ? 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_46px] lg:grid-cols-[minmax(0,1fr)_var(--gt-side-w)_46px]'
-            : 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_46px]'
-        }`}
-      >
-        {/* Charts Container */}
-        <main
-          aria-label="Charts"
-          className="relative min-w-0 min-h-0 bg-[#F3F1EC] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] overflow-hidden"
+      {/* ===== MIDDLE WORKSPACE (Mobile flex-1 stack; Desktop md:contents promotes Row 2 & Row 3 to root grid) ===== */}
+      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden md:contents">
+        {/* ===== ROW 2: MAIN GRID (Charts + Collapsible Right Drawer + 46px Right Icon Strip) ===== */}
+        <div
+          className={`relative flex-1 min-h-0 min-w-0 grid grid-rows-[minmax(0,1fr)] gap-0 md:gap-[1px] ${
+            drawerOpen
+              ? 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_46px] lg:grid-cols-[minmax(0,1fr)_var(--gt-side-w)_46px]'
+              : 'grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_46px]'
+          }`}
         >
+          {/* Charts Container */}
+          <main
+            aria-label="Charts"
+            className="relative min-w-0 min-h-0 h-full w-full bg-[#F3F1EC] dark:bg-[#0A0A0C] md:bg-[#E2DDD2] dark:md:bg-[#24242C] overflow-hidden"
+          >
           {/* Admin Trading Pause Banner */}
           {!terminalControls.ordersEnabled && (
             <div
@@ -2247,7 +2272,7 @@ function WebTradingInner() {
             </div>
           )}
 
-          {/* Full-Height Chart Grid extending seamlessly behind transparent mobile floating pills */}
+          {/* Full-Height Chart Grid filling the unobstructed workspace */}
           <div
             className={`absolute inset-x-0 bottom-0 grid gap-[1px] ${
               !terminalControls.ordersEnabled ? 'top-[26px]' : 'top-0'
@@ -2386,52 +2411,13 @@ function WebTradingInner() {
               );
             })}
           </div>
-
-          {/* Phone floating ultra-compact SELL | spread | BUY quick-trade pill (chart tab only) */}
-          {activeQuote && phoneTab === 'chart' && !drawerOpen && (
-            <div className="md:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(68px+env(safe-area-inset-bottom,0px))] w-[calc(100%-24px)] max-w-[360px] h-[38px] z-[715] rounded-full overflow-hidden grid grid-cols-[1fr_auto_1fr] items-stretch shadow-[0_10px_28px_-4px_rgba(0,0,0,0.45)] border border-white/20 dark:border-[#C8AC70]/28">
-              <button
-                type="button"
-                disabled={submitting || isSideDisabled('SELL')}
-                onClick={() => handleQuickPillTrade('SELL')}
-                className={`h-full px-3 bg-[#F23645]/95 backdrop-blur-md active:brightness-90 text-white font-semibold flex flex-col items-center justify-center leading-[1.05] disabled:opacity-45 transition-all ${
-                  tickFlashes[activeSymbol] === 'down' ? 'brightness-110' : ''
-                }`}
-              >
-                <small className="text-[8.5px] font-display font-bold uppercase tracking-wider opacity-90">
-                  Sell {oneClick ? parsedVol.toFixed(2) : ''}
-                </small>
-                <span className="text-[12.5px] font-mono font-bold tabular-nums">
-                  {activeQuote.bid.toFixed(activeQuote.digits)}
-                </span>
-              </button>
-              <span className="px-2.5 bg-[#FCFBFA]/90 dark:bg-[#131317]/90 backdrop-blur-md border-x border-[#E2DDD2]/70 dark:border-white/[0.10] text-[9.5px] font-mono font-bold text-[#745B2B] dark:text-[#D8BE86] tabular-nums flex items-center justify-center">
-                {spreadPips.toFixed(1)}p
-              </span>
-              <button
-                type="button"
-                disabled={submitting || isSideDisabled('BUY')}
-                onClick={() => handleQuickPillTrade('BUY')}
-                className={`h-full px-3 bg-[#089981]/95 backdrop-blur-md active:brightness-90 text-white font-semibold flex flex-col items-center justify-center leading-[1.05] disabled:opacity-45 transition-all ${
-                  tickFlashes[activeSymbol] === 'up' ? 'brightness-110' : ''
-                }`}
-              >
-                <small className="text-[8.5px] font-display font-bold uppercase tracking-wider opacity-90">
-                  Buy {oneClick ? parsedVol.toFixed(2) : ''}
-                </small>
-                <span className="text-[12.5px] font-mono font-bold tabular-nums">
-                  {activeQuote.ask.toFixed(activeQuote.digits)}
-                </span>
-              </button>
-            </div>
-          )}
         </main>
 
-        {/* Collapsible Right Slide Drawer (Docked lg+, Overlay md, Sheet phone) */}
+        {/* Collapsible Right Slide Drawer (Docked lg+, Overlay md, In-flow middle panel phone) */}
         {drawerOpen && sideView && (
           <aside
             aria-label={SIDE_TITLES[sideView]}
-            className="fixed inset-x-0 top-[calc(44px+env(safe-area-inset-top,0px))] bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-[650] rounded-b-2xl md:rounded-none border-b border-[#E2DDD2] dark:border-white/[0.08] md:border-b-0 md:left-auto md:right-[47px] md:top-[43px] md:bottom-[37px] md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FCFBFA] dark:bg-[#131317] overflow-hidden"
+            className="absolute inset-0 z-[650] md:left-auto md:right-[47px] md:top-0 md:bottom-0 md:w-[min(340px,calc(100vw-60px))] md:shadow-2xl lg:relative lg:inset-auto lg:z-auto lg:w-[var(--gt-side-w)] lg:shadow-none flex flex-col min-h-0 bg-[#FCFBFA] dark:bg-[#131317] overflow-hidden"
           >
             {/* Desktop Left Drag-Resize Handle */}
             <div
@@ -3287,12 +3273,89 @@ function WebTradingInner() {
         onBulkBreakEven={handleBulkBreakEven}
         onClearLog={() => setActivityLog([])}
       />
+      </div>
 
-      {/* ===== ROW 4: SINGLE 5-TAB TRANSPARENT FROSTED GLASS CAPSULE PILL (mobile & native apps) ===== */}
-      <div className="md:hidden fixed inset-x-3 bottom-[calc(8px+env(safe-area-inset-bottom,0px))] z-[720] pointer-events-none flex justify-center">
+      {/* ===== DOCKED MOBILE QUICK BUY / SELL SCALPER STRIP (chart tab only, zero chart overlap) ===== */}
+      {activeQuote && phoneTab === 'chart' && !drawerOpen && (
+        <div className="md:hidden shrink-0 px-2.5 pt-1.5 pb-1 bg-[#F3F1EC] dark:bg-[#0A0A0C] border-t border-[#E2DDD2]/80 dark:border-[#24242C]/80">
+          <div className="mx-auto w-full max-w-[420px] h-[36px] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-1.5">
+            <button
+              type="button"
+              disabled={submitting || isSideDisabled('SELL')}
+              onClick={() => handleQuickPillTrade('SELL')}
+              className={`h-full rounded-xl px-2.5 bg-gradient-to-b from-[#E11D48] to-[#BE123C] dark:from-[#F23645] dark:to-[#C81E32] active:scale-[0.98] text-white flex flex-col items-center justify-center leading-[1.05] shadow-[0_2px_8px_-2px_rgba(225,29,72,0.4)] border border-white/15 disabled:opacity-45 transition-all ${
+                tickFlashes[activeSymbol] === 'down' ? 'brightness-110' : ''
+              }`}
+              title={oneClick ? `1-Click Sell ${parsedVol.toFixed(2)} ${activeSymbol}` : `Sell ${activeSymbol}`}
+            >
+              <span className="text-[8.5px] font-display font-bold uppercase tracking-[0.08em] opacity-90 flex items-center gap-0.5">
+                <span>SELL</span>
+                {oneClick && <Zap className="w-2.5 h-2.5 fill-current" />}
+              </span>
+              <span className="text-[12px] font-mono font-bold tabular-nums tracking-tight">
+                {activeQuote.bid.toFixed(activeQuote.digits)}
+              </span>
+            </button>
+
+            <div className="h-full rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] px-0.5 flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => stepVolume(-0.01)}
+                aria-label="Decrease lot size"
+                className="w-[24px] h-[28px] rounded-lg grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-colors"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={cycleLotPreset}
+                title="Tap to cycle quick lot presets"
+                aria-label={`Lot size ${parsedVol.toFixed(2)}, spread ${spreadPips.toFixed(1)} pips. Tap to cycle lot preset`}
+                className="min-w-[52px] h-[30px] px-1 rounded-lg flex flex-col items-center justify-center leading-none gap-[2px] hover:bg-[#EFECE4]/80 dark:hover:bg-[#1A1A20] active:scale-95 transition-colors"
+              >
+                <span className="text-[11px] font-mono font-bold tabular-nums text-[#171614] dark:text-[#F4F2EC]">
+                  {parsedVol.toFixed(2)}
+                </span>
+                <span className="text-[8.5px] font-mono font-semibold tabular-nums text-[#947840] dark:text-[#C8AC70]">
+                  {spreadPips.toFixed(1)}p
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => stepVolume(0.01)}
+                aria-label="Increase lot size"
+                className="w-[24px] h-[28px] rounded-lg grid place-items-center text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-colors"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={submitting || isSideDisabled('BUY')}
+              onClick={() => handleQuickPillTrade('BUY')}
+              className={`h-full rounded-xl px-2.5 bg-gradient-to-b from-[#089981] to-[#067A66] dark:from-[#0EA58C] dark:to-[#08806B] active:scale-[0.98] text-white flex flex-col items-center justify-center leading-[1.05] shadow-[0_2px_8px_-2px_rgba(8,153,129,0.4)] border border-white/15 disabled:opacity-45 transition-all ${
+                tickFlashes[activeSymbol] === 'up' ? 'brightness-110' : ''
+              }`}
+              title={oneClick ? `1-Click Buy ${parsedVol.toFixed(2)} ${activeSymbol}` : `Buy ${activeSymbol}`}
+            >
+              <span className="text-[8.5px] font-display font-bold uppercase tracking-[0.08em] opacity-90 flex items-center gap-0.5">
+                <span>BUY</span>
+                {oneClick && <Zap className="w-2.5 h-2.5 fill-current" />}
+              </span>
+              <span className="text-[12px] font-mono font-bold tabular-nums tracking-tight">
+                {activeQuote.ask.toFixed(activeQuote.digits)}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ===== DOCKED FLOATING TRANSLUCENT CAPSULE PILL NAV (mobile & native apps, zero chart overlap) ===== */}
+      <div className="md:hidden shrink-0 px-2.5 pt-1 pb-[max(8px,env(safe-area-inset-bottom))] bg-[#F3F1EC] dark:bg-[#0A0A0C]">
         <nav
           aria-label="Terminal sections"
-          className="pointer-events-auto w-full max-w-[360px] mx-auto h-[52px] rounded-full goltree-capsule-nav px-1.5 py-1.5 grid grid-cols-5 items-center gap-0.5"
+          className="w-full max-w-[400px] mx-auto h-[50px] rounded-full goltree-capsule-nav px-1.5 py-1 grid grid-cols-5 items-center gap-0.5"
         >
           {(
             [
@@ -3351,11 +3414,11 @@ function WebTradingInner() {
             style={{
               top:
                 phoneMoreRect && typeof window !== 'undefined'
-                  ? Math.min(window.innerHeight - 120, phoneMoreRect.bottom + 6)
+                  ? Math.min(window.innerHeight - 160, Math.max(48, phoneMoreRect.bottom + 6))
                   : 50,
               right: 8,
             }}
-            className="md:hidden fixed z-[740] w-[268px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-186px-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-[#FCFBFA]/92 dark:bg-[#131317]/92 backdrop-blur-xl border border-[#947840]/28 dark:border-[#C8AC70]/28 shadow-2xl py-1 text-[12.5px] text-[#171614] dark:text-[#F4F2EC]"
+            className="md:hidden fixed z-[740] w-[268px] max-w-[calc(100vw-16px)] max-h-[75dvh] overflow-y-auto rounded-2xl bg-[#FCFBFA]/92 dark:bg-[#131317]/92 backdrop-blur-xl border border-[#947840]/28 dark:border-[#C8AC70]/28 shadow-2xl py-1 text-[12.5px] text-[#171614] dark:text-[#F4F2EC]"
           >
             {/* Section 1: Chart Controls */}
             <button
@@ -3427,6 +3490,34 @@ function WebTradingInner() {
                 }`}
               >
                 {scalperOpen ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOneClick((v) => !v);
+                setPhoneMoreOpen(false);
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Zap
+                className={`w-[16px] h-[16px] shrink-0 ${
+                  oneClick
+                    ? 'text-[#089981] fill-current'
+                    : 'text-[#5F5B52] dark:text-[#9E9A90]'
+                }`}
+              />
+              <span className="flex-1 font-medium">1-Click Execution</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider leading-none ${
+                  oneClick
+                    ? 'bg-[#089981] text-white'
+                    : 'bg-[#EFECE4] dark:bg-white/[0.08] text-[#7C776D] dark:text-[#9E9A90]'
+                }`}
+              >
+                {oneClick ? 'ON' : 'OFF'}
               </span>
             </button>
 
@@ -4086,7 +4177,7 @@ function WebTradingInner() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed top-[48px] left-2 right-2 md:left-auto md:right-[56px] z-[2000] md:max-w-[340px] rounded-lg bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] border-l-[3px] shadow-xl px-3 py-2.5 flex items-center gap-2 text-[12.5px] font-medium ${
+          className={`fixed top-[calc(48px+env(safe-area-inset-top,0px))] left-2 right-2 md:left-auto md:right-[56px] z-[2000] md:max-w-[340px] rounded-lg bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] border-l-[3px] shadow-xl px-3 py-2.5 flex items-center gap-2 text-[12.5px] font-medium ${
             toast.kind === 'ok' ? 'border-l-[#089981]' : 'border-l-[#F23645]'
           }`}
         >
@@ -4296,11 +4387,8 @@ export default function WebTradingPage() {
   return (
     <Suspense
       fallback={
-        <div className="fixed inset-0 h-[100dvh] w-full bg-[#FCFBFA] dark:bg-[#0A0A0C] flex items-center justify-center">
-          <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#5F5B52] dark:text-[#9E9A90]">
-            <span className="w-5 h-5 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
-            Loading Goltree Terminal…
-          </div>
+        <div className="fixed inset-0 h-[100dvh] w-full bg-[#F3F1EC] dark:bg-[#0A0A0C] flex items-center justify-center">
+          <GoltreeLoader size="lg" showCrest label="Loading Goltree Terminal…" />
         </div>
       }
     >

@@ -2459,7 +2459,7 @@ export default function AccountsDashboardPage() {
             className={`px-3 py-1.5 rounded-xl bg-[#947840]/10 hover:bg-[#947840]/18 border border-[#947840]/25 text-[#745B2B] dark:text-[#D8BE86] font-semibold inline-flex items-center gap-1.5 transition-colors ${FOCUS_RING}`}
           >
             <Smartphone className="w-3.5 h-3.5" />
-            <span>Get Goltree App v2.2.0</span>
+            <span>Get Goltree App v2.3.0</span>
           </TerminalLink>
           <TerminalLink
             href={statusUrl}

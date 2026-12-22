@@ -135,6 +135,16 @@ const DEFAULT_PAYMENT_METHODS: DefaultPaymentMethod[] = [
   },
 ];
 
+function sanitizeLegacyBrand(key: string, value: string): string {
+  if (!/apextrade/i.test(value)) return value;
+  if (key === 'upiId') return 'goltree@okaxis';
+  if (key === 'payeeName' || key === 'upiName' || key === 'beneficiaryName') {
+    return 'Goltree Capital Markets';
+  }
+  if (key === 'accountName') return 'Goltree Markets Client Segregated';
+  return value.replace(/apextrade/gi, 'goltree');
+}
+
 function parseReceiveDetails(raw: string): Record<string, string> {
   try {
     const parsed = JSON.parse(raw);
@@ -142,7 +152,7 @@ function parseReceiveDetails(raw: string): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
       if (v !== null && v !== undefined) {
-        out[k] = String(v);
+        out[k] = sanitizeLegacyBrand(k, String(v));
       }
     }
     return out;
@@ -198,6 +208,10 @@ const VALID_QR_DATA_URL_PREFIXES = [
 // 1.5 MB binary encoded in base64 is ~2,097,152 characters + header
 const MAX_QR_IMAGE_CHARS = 2_150_000;
 
+const ReceiveDetailValue = z
+  .union([z.string(), z.number(), z.boolean(), z.null()])
+  .transform((v) => (v === null ? '' : String(v)));
+
 const UpdateSchema = z.object({
   id: z.string().trim().min(1).max(60),
   name: z.string().trim().min(1).max(120).optional(),
@@ -210,7 +224,7 @@ const UpdateSchema = z.object({
   processingTime: z.string().trim().max(80).optional(),
   instructions: z.string().trim().max(1500).optional(),
   sortOrder: z.number().int().min(0).max(1000).optional(),
-  receiveDetails: z.record(z.string(), z.string()).optional(),
+  receiveDetails: z.record(z.string(), ReceiveDetailValue).optional(),
 });
 
 export const GET = handle(async () => {
@@ -244,8 +258,8 @@ export const POST = handle(async (req: Request) => {
   // Validate receiveDetails fields, including custom QR image upload up to 1.5MB
   if (data.receiveDetails) {
     for (const [key, rawVal] of Object.entries(data.receiveDetails)) {
-      const val = rawVal.trim();
-      if (key === 'qrImageUrl') {
+      const val = String(rawVal ?? '').trim();
+      if (key === 'qrImageUrl' || key === 'qrImage' || key === 'upiQrImage') {
         if (val.length > MAX_QR_IMAGE_CHARS) {
           throw new ApiError(
             400,
@@ -277,7 +291,33 @@ export const POST = handle(async (req: Request) => {
 
   if (data.receiveDetails) {
     for (const [key, rawVal] of Object.entries(data.receiveDetails)) {
-      mergedReceiveDetails[key] = rawVal.trim();
+      mergedReceiveDetails[key] = String(rawVal ?? '').trim();
+    }
+    // Keep UPI alias keys in sync so deposit checkout and admin settings always agree
+    if (data.id === 'UPI' || data.kind === 'UPI') {
+      const rateStr =
+        mergedReceiveDetails.usdInrRate ||
+        mergedReceiveDetails.usdToInrRate ||
+        mergedReceiveDetails.inrRate;
+      if (rateStr) {
+        mergedReceiveDetails.usdInrRate = rateStr;
+        mergedReceiveDetails.usdToInrRate = rateStr;
+        mergedReceiveDetails.inrRate = rateStr;
+      }
+      const beneficiary =
+        mergedReceiveDetails.upiName ||
+        mergedReceiveDetails.payeeName ||
+        mergedReceiveDetails.beneficiaryName;
+      if (beneficiary) {
+        mergedReceiveDetails.upiName = beneficiary;
+        mergedReceiveDetails.payeeName = beneficiary;
+        mergedReceiveDetails.beneficiaryName = beneficiary;
+      }
+      if ('qrImageUrl' in data.receiveDetails) {
+        const qr = String(data.receiveDetails.qrImageUrl ?? '').trim();
+        mergedReceiveDetails.qrImageUrl = qr;
+        mergedReceiveDetails.qrImage = qr;
+      }
     }
   }
 

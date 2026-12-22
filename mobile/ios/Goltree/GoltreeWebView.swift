@@ -3,7 +3,90 @@ import WebKit
 import SafariServices
 import UserNotifications
 import Photos
+import AVFoundation
 import FirebaseCore
+
+private final class GoltreeNotificationStore {
+    static let shared = GoltreeNotificationStore()
+
+    private let lock = NSLock()
+    private let seenKey = "goltree_seen_notif_ids_v1"
+    private let seededKey = "goltree_notif_seeded_v1"
+    private let postLoginPromptKey = "goltree_notif_post_login_prompted_v1"
+    private let maxSeenIds = 200
+    static let firstSyncGraceSeconds: TimeInterval = 30.0
+
+    private let isoFormatterWithFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private let isoFormatterPlain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    func markSeenIfNew(_ id: String) -> Bool {
+        let clean = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return false }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        var list = UserDefaults.standard.stringArray(forKey: seenKey) ?? []
+        if list.contains(clean) {
+            return false
+        }
+        list.append(clean)
+        if list.count > maxSeenIds {
+            list = Array(list.suffix(maxSeenIds))
+        }
+        UserDefaults.standard.set(list, forKey: seenKey)
+        return true
+    }
+
+    var isSeeded: Bool {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return UserDefaults.standard.bool(forKey: seededKey)
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            UserDefaults.standard.set(newValue, forKey: seededKey)
+        }
+    }
+
+    var hasPromptedPostLogin: Bool {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return UserDefaults.standard.bool(forKey: postLoginPromptKey)
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            UserDefaults.standard.set(newValue, forKey: postLoginPromptKey)
+        }
+    }
+
+    func parseIsoDate(_ raw: String?) -> Date? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return isoFormatterWithFraction.date(from: trimmed) ?? isoFormatterPlain.date(from: trimmed)
+    }
+
+    func resolveTargetURLString(_ raw: String?) -> String {
+        if let resolved = GoltreeConfig.resolveURL(from: raw) {
+            return resolved.absoluteString
+        }
+        return GoltreeConfig.dashboardURL
+    }
+}
 
 struct GoltreeWebView: UIViewRepresentable {
     let initialURL: URL
@@ -90,6 +173,7 @@ struct GoltreeWebView: UIViewRepresentable {
 
           if (window.GoltreeNative) return;
           window.GoltreeNative = {
+            isNativeApp: () => true,
             getAppVersion: () => '\(GoltreeConfig.appVersion)',
             getPlatform: () => 'ios',
             isFcmEnabled: () => \(FirebaseApp.app() != nil ? "true" : "false"),
@@ -100,11 +184,21 @@ struct GoltreeWebView: UIViewRepresentable {
               window.__goltreeTheme = t;
               post('setTheme', { theme: t });
             },
+            showNotification: (id, title, body, url) => {
+              post('showNotification', {
+                id: String(id || ''),
+                title: String(title || 'Goltree'),
+                body: String(body || ''),
+                url: String(url || '')
+              });
+              return true;
+            },
             saveSnapshot: (dataUrl, fileName) => {
               post('saveSnapshot', { dataUrl: dataUrl || '', fileName: fileName || 'goltree-chart.png' });
               return true;
             },
-            requestNotificationPermission: () => { post('requestNotificationPermission'); return true; },
+            isNotificationEnabled: () => window.__goltreeNotifEnabled === true,
+            requestNotificationPermission: () => { post('requestNotificationPermission'); return window.__goltreeNotifEnabled === true; },
             openNotificationSettings: () => post('openNotificationSettings'),
             openTerminal: (symbol) => post('openTerminal', { symbol: symbol || '' }),
             openDashboard: () => post('openDashboard'),
@@ -158,6 +252,8 @@ struct GoltreeWebView: UIViewRepresentable {
         }
 
         context.coordinator.lastReloadTrigger = reloadTrigger
+        context.coordinator.startNotificationPoller()
+        context.coordinator.refreshNotificationPermissionFlag()
         // Seed .goltree.com gt_theme cookie before the very first request so dark/light renders with zero flash
         GoltreeThemeStore.syncThemeCookie(theme: safeInitialTheme) {
             webView.load(URLRequest(url: initialURL))
@@ -194,14 +290,219 @@ struct GoltreeWebView: UIViewRepresentable {
         var urlObserver: NSKeyValueObservation?
         var lastReloadTrigger: Int = 0
         private var lastSyncAt: Date = .distantPast
+        private var notifTimer: Timer?
+        private var isPollingNotifications: Bool = false
+        private var activeObserver: NSObjectProtocol?
+        private var resignObserver: NSObjectProtocol?
 
         init(_ parent: GoltreeWebView) {
             self.parent = parent
+            super.init()
+            activeObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.didBecomeActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.refreshNotificationPermissionFlag()
+                self?.startNotificationPoller()
+                self?.pollUnreadNotifications()
+            }
+            resignObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.willResignActiveNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.stopNotificationPoller()
+            }
         }
 
         deinit {
+            stopNotificationPoller()
+            if let obs = activeObserver { NotificationCenter.default.removeObserver(obs) }
+            if let obs = resignObserver { NotificationCenter.default.removeObserver(obs) }
             progressObserver?.invalidate()
             urlObserver?.invalidate()
+        }
+
+        func startNotificationPoller() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.notifTimer?.invalidate()
+                self.notifTimer = Timer.scheduledTimer(withTimeInterval: 6.0, repeats: true) { [weak self] _ in
+                    self?.pollUnreadNotifications()
+                }
+            }
+        }
+
+        func stopNotificationPoller() {
+            notifTimer?.invalidate()
+            notifTimer = nil
+        }
+
+        func refreshNotificationPermissionFlag() {
+            UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+                let enabled = settings.authorizationStatus == .authorized ||
+                    settings.authorizationStatus == .provisional ||
+                    settings.authorizationStatus == .ephemeral
+                DispatchQueue.main.async {
+                    self?.webView?.evaluateJavaScript(
+                        "window.__goltreeNotifEnabled = \(enabled ? "true" : "false");",
+                        completionHandler: nil
+                    )
+                }
+            }
+        }
+
+        private func scheduleLocalBanner(id: String, title: String, body: String, url: String) {
+            let cleanId = id.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanBody = body.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleanBody.isEmpty else { return }
+
+            let finalId = cleanId.isEmpty ? "ios-\(Int(Date().timeIntervalSince1970 * 1000))" : cleanId
+            guard GoltreeNotificationStore.shared.markSeenIfNew(finalId) else { return }
+
+            let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let targetURL = GoltreeNotificationStore.shared.resolveTargetURLString(url)
+
+            let postRequest = {
+                let content = UNMutableNotificationContent()
+                content.title = cleanTitle.isEmpty ? "Goltree" : cleanTitle
+                content.body = cleanBody
+                content.sound = .default
+                content.userInfo = ["url": targetURL]
+
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.2, repeats: false)
+                let request = UNNotificationRequest(
+                    identifier: "goltree-\(finalId)",
+                    content: content,
+                    trigger: trigger
+                )
+                UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+            }
+
+            UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+                switch settings.authorizationStatus {
+                case .authorized, .provisional, .ephemeral:
+                    postRequest()
+                case .notDetermined:
+                    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                        if granted {
+                            DispatchQueue.main.async {
+                                UIApplication.shared.registerForRemoteNotifications()
+                            }
+                            self?.refreshNotificationPermissionFlag()
+                            postRequest()
+                        }
+                    }
+                default:
+                    break
+                }
+            }
+        }
+
+        private func pollUnreadNotifications() {
+            if isPollingNotifications { return }
+            isPollingNotifications = true
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                let cookieStore = WKWebsiteDataStore.default().httpCookieStore
+                cookieStore.getAllCookies { [weak self] cookies in
+                    guard let self = self else { return }
+                    let matching = cookies.filter { c in
+                        let d = c.domain.lowercased()
+                        return d == ".goltree.com" || d == "goltree.com" || d == "dash.goltree.com" || d == ".dash.goltree.com"
+                    }
+                    let hasSession = matching.contains { c in
+                        c.name == "apx_session" && !c.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    }
+                    guard hasSession else {
+                        self.isPollingNotifications = false
+                        return
+                    }
+
+                    if !GoltreeNotificationStore.shared.hasPromptedPostLogin {
+                        GoltreeNotificationStore.shared.hasPromptedPostLogin = true
+                        self.promptNotificationPermissionIfNotDetermined()
+                    }
+
+                    let cookieHeader = matching.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+                    guard let endpoint = URL(string: "\(GoltreeConfig.baseURL)/api/notifications?unreadOnly=1&limit=15") else {
+                        self.isPollingNotifications = false
+                        return
+                    }
+
+                    var req = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+                    req.httpMethod = "GET"
+                    req.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
+                    req.setValue("application/json", forHTTPHeaderField: "Accept")
+                    req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+                    req.setValue(
+                        "GoltreeiOS/\(GoltreeConfig.appVersion) GoltreeApp/\(GoltreeConfig.appVersion)",
+                        forHTTPHeaderField: "User-Agent"
+                    )
+
+                    URLSession.shared.dataTask(with: req) { [weak self] data, response, _ in
+                        defer { self?.isPollingNotifications = false }
+                        guard let self = self,
+                              let http = response as? HTTPURLResponse,
+                              (200...299).contains(http.statusCode),
+                              let data = data,
+                              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                              let items = json["notifications"] as? [[String: Any]] else {
+                            return
+                        }
+
+                        let wasSeeded = GoltreeNotificationStore.shared.isSeeded
+                        let now = Date()
+                        var fresh: [(id: String, title: String, body: String, url: String)] = []
+
+                        for item in items.reversed() {
+                            guard let id = item["id"] as? String, !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                                continue
+                            }
+                            let title = (item["title"] as? String) ?? "Goltree"
+                            let body = (item["body"] as? String) ?? ""
+                            guard !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+                            let link = item["link"] as? String
+                            let createdAt = item["createdAt"] as? String
+
+                            if !wasSeeded {
+                                if let createdDate = GoltreeNotificationStore.shared.parseIsoDate(createdAt),
+                                   now.timeIntervalSince(createdDate) > GoltreeNotificationStore.firstSyncGraceSeconds {
+                                    _ = GoltreeNotificationStore.shared.markSeenIfNew(id)
+                                    continue
+                                }
+                            }
+
+                            let targetUrl = GoltreeNotificationStore.shared.resolveTargetURLString(link)
+                            fresh.append((id: id, title: title, body: body, url: targetUrl))
+                        }
+
+                        if !wasSeeded {
+                            GoltreeNotificationStore.shared.isSeeded = true
+                        }
+
+                        for item in fresh.suffix(4) {
+                            self.scheduleLocalBanner(id: item.id, title: item.title, body: item.body, url: item.url)
+                        }
+                    }.resume()
+                }
+            }
+        }
+
+        private func promptNotificationPermissionIfNotDetermined() {
+            UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+                guard settings.authorizationStatus == .notDetermined else { return }
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                    if granted {
+                        DispatchQueue.main.async {
+                            UIApplication.shared.registerForRemoteNotifications()
+                        }
+                    }
+                    self?.refreshNotificationPermissionFlag()
+                }
+            }
         }
 
         @objc func handleRefresh(_ sender: UIRefreshControl) {
@@ -290,10 +591,43 @@ struct GoltreeWebView: UIViewRepresentable {
             type: WKMediaCaptureType,
             decisionHandler: @escaping (WKPermissionDecision) -> Void
         ) {
-            if GoltreeConfig.isInternalHost(origin.host) {
-                decisionHandler(.grant)
-            } else {
+            guard GoltreeConfig.isInternalHost(origin.host) else {
                 decisionHandler(.deny)
+                return
+            }
+
+            let mediaTypes: [AVMediaType]
+            switch type {
+            case .camera:
+                mediaTypes = [.video]
+            case .microphone:
+                mediaTypes = [.audio]
+            case .cameraAndMicrophone:
+                mediaTypes = [.video, .audio]
+            @unknown default:
+                mediaTypes = [.video]
+            }
+
+            let group = DispatchGroup()
+            var anyGranted = false
+
+            for mediaType in mediaTypes {
+                switch AVCaptureDevice.authorizationStatus(for: mediaType) {
+                case .authorized:
+                    anyGranted = true
+                case .notDetermined:
+                    group.enter()
+                    AVCaptureDevice.requestAccess(for: mediaType) { granted in
+                        if granted { anyGranted = true }
+                        group.leave()
+                    }
+                default:
+                    break
+                }
+            }
+
+            group.notify(queue: .main) {
+                decisionHandler(anyGranted ? .grant : .deny)
             }
         }
 
@@ -308,6 +642,7 @@ struct GoltreeWebView: UIViewRepresentable {
             parent.hasFinishedInitialLoad = true
             refreshControl?.endRefreshing()
             handleURLUpdated(webView.url)
+            refreshNotificationPermissionFlag()
             webView.evaluateJavaScript(
                 "document.documentElement && document.documentElement.classList.add('goltree-native-app'); window.__GOLTREE_NATIVE_APP__ = true;",
                 completionHandler: nil
@@ -324,6 +659,7 @@ struct GoltreeWebView: UIViewRepresentable {
                 }
             }
             syncDeviceWithBackend(webView: webView)
+            pollUnreadNotifications()
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -446,6 +782,12 @@ struct GoltreeWebView: UIViewRepresentable {
                 DispatchQueue.main.async {
                     self.parent.onThemeChange(normalized)
                 }
+            case "showNotification":
+                let id = (body["id"] as? String) ?? ""
+                let title = (body["title"] as? String) ?? "Goltree"
+                let msgBody = (body["body"] as? String) ?? ""
+                let url = (body["url"] as? String) ?? ""
+                scheduleLocalBanner(id: id, title: title, body: msgBody, url: url)
             case "saveSnapshot":
                 if let dataUrl = body["dataUrl"] as? String, !dataUrl.isEmpty {
                     saveSnapshotToPhotos(dataUrl: dataUrl)
@@ -487,11 +829,28 @@ struct GoltreeWebView: UIViewRepresentable {
                 if let raw = body["url"] as? String, let u = URL(string: raw) { items.append(u) }
                 if !items.isEmpty { parent.onShare(items) }
             case "requestNotificationPermission":
-                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
-                    if granted {
+                UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+                    switch settings.authorizationStatus {
+                    case .denied:
+                        DispatchQueue.main.async {
+                            if let u = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(u, options: [:], completionHandler: nil)
+                            }
+                        }
+                    case .notDetermined:
+                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                            if granted {
+                                DispatchQueue.main.async {
+                                    UIApplication.shared.registerForRemoteNotifications()
+                                }
+                            }
+                            self?.refreshNotificationPermissionFlag()
+                        }
+                    default:
                         DispatchQueue.main.async {
                             UIApplication.shared.registerForRemoteNotifications()
                         }
+                        self?.refreshNotificationPermissionFlag()
                     }
                 }
             case "openNotificationSettings":

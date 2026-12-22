@@ -384,8 +384,10 @@ export function PaymentSettingsWorkspace({
         instructions: 'Scan the QR code or pay to the UPI ID below and submit your 12-digit UTR reference.',
         receiveDetails: {
           upiId: 'goltree@okaxis',
+          upiName: 'Goltree Capital Markets',
           payeeName: 'Goltree Capital Markets',
-          usdToInrRate: 84.5,
+          usdInrRate: '84.50',
+          usdToInrRate: '84.50',
         },
       },
     [liveMethods]
@@ -408,10 +410,11 @@ export function PaymentSettingsWorkspace({
   useEffect(() => {
     const rd = parseRecord(upiMethod.receiveDetails);
     setUpiId(String(rd.upiId || rd.vpa || 'goltree@okaxis'));
-    setUpiBeneficiary(
-      String(rd.payeeName || rd.beneficiaryName || rd.accountName || 'Goltree Capital Markets')
+    const rawBen = String(
+      rd.upiName || rd.payeeName || rd.beneficiaryName || rd.accountName || 'Goltree Capital Markets'
     );
-    const rateVal = rd.usdToInrRate ?? rd.inrRate ?? rd.conversionRate ?? 84.5;
+    setUpiBeneficiary(/apextrade/i.test(rawBen) ? 'Goltree Capital Markets' : rawBen);
+    const rateVal = rd.usdInrRate ?? rd.usdToInrRate ?? rd.inrRate ?? rd.conversionRate ?? '84.50';
     setUpiRate(String(rateVal));
     setUpiQrImage(String(rd.qrImageUrl || rd.qrImage || rd.upiQrImage || ''));
     setUpiDepositEnabled(Boolean(upiMethod.depositEnabled));
@@ -488,17 +491,19 @@ export function PaymentSettingsWorkspace({
     try {
       const rateNum = Number(upiRate);
       const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : 84.5;
-      const receiveDetails: Record<string, unknown> = {
+      const rateStr = String(safeRate);
+      const cleanName = upiBeneficiary.trim() || 'Goltree Capital Markets';
+      const receiveDetails: Record<string, string> = {
         upiId: upiId.trim(),
-        payeeName: upiBeneficiary.trim() || 'Goltree Capital Markets',
-        beneficiaryName: upiBeneficiary.trim() || 'Goltree Capital Markets',
-        usdToInrRate: safeRate,
-        inrRate: safeRate,
+        upiName: cleanName,
+        payeeName: cleanName,
+        beneficiaryName: cleanName,
+        usdInrRate: rateStr,
+        usdToInrRate: rateStr,
+        inrRate: rateStr,
+        qrImageUrl: upiQrImage.trim(),
+        qrImage: upiQrImage.trim(),
       };
-      if (upiQrImage.trim()) {
-        receiveDetails.qrImageUrl = upiQrImage.trim();
-        receiveDetails.qrImage = upiQrImage.trim();
-      }
 
       await savePaymentMethodLive({
         id: upiMethod.id,

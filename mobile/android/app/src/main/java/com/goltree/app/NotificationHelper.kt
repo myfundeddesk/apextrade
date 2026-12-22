@@ -1,19 +1,36 @@
 package com.goltree.app
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 object NotificationHelper {
+
+    const val EXTRA_URL = "extra_url"
+    const val LEGACY_PUSH_URL = "push_url"
+
+    fun hasPostPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
 
     fun ensureChannel(context: Context): String {
         val channelId = context.getString(R.string.default_notification_channel_id)
@@ -46,18 +63,31 @@ object NotificationHelper {
         return channelId
     }
 
-    fun show(context: Context, title: String, body: String, targetUrl: String = "/pa/trading/accounts") {
+    fun show(
+        context: Context,
+        title: String,
+        body: String,
+        targetUrl: String = "/pa/trading/accounts",
+        notifId: String = ""
+    ): Boolean {
         val channelId = ensureChannel(context)
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!hasPostPermission(context)) {
+            return false
+        }
+
+        val resolvedUrl = GoltreeNotificationStore.resolveNotificationUrl(targetUrl)
+        val stableKey = notifId.trim().ifEmpty { "$title|$body|$resolvedUrl" }
+        val notificationId = (stableKey.hashCode() and 0x7fffffff).coerceAtLeast(1001)
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("push_url", targetUrl.ifBlank { "/pa/trading/accounts" })
+            putExtra(EXTRA_URL, resolvedUrl)
+            putExtra(LEGACY_PUSH_URL, resolvedUrl)
         }
-        val reqCode = (System.currentTimeMillis() and 0x7fffffff).toInt()
+
         val pendingIntent = PendingIntent.getActivity(
             context,
-            reqCode,
+            notificationId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -85,10 +115,11 @@ object NotificationHelper {
             builder.setLargeIcon(largeIcon)
         }
 
-        try {
-            nm.notify(reqCode, builder.build())
+        return try {
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            true
         } catch (_: SecurityException) {
-            // Permission revoked on Android 13+
+            false
         }
     }
 }

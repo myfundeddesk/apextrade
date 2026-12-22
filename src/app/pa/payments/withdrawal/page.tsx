@@ -348,6 +348,9 @@ export default function WithdrawalPage() {
       setUpiIdInput('');
       setUpiHolderName('');
       setGenericDestination('');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('goltree:notify-now'));
+      }
       await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Withdrawal submission failed.');

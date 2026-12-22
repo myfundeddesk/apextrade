@@ -206,7 +206,7 @@ enum GoltreeConfig {
     static let accountURL = "https://dash.goltree.com/pa/settings/security"
     static let marketingURL = "https://goltree.com"
     static let registerDeviceEndpoint = "https://dash.goltree.com/api/mobile/register-device"
-    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
+    static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3.0"
 
     static func isInternalHost(_ host: String) -> Bool {
         let h = host.lowercased()
@@ -252,6 +252,10 @@ enum GoltreeConfig {
             return u
         }
         if trimmed.hasPrefix("/") {
+            let lower = trimmed.lowercased()
+            if lower == "/webtrading" || lower.hasPrefix("/webtrading?") || lower.hasPrefix("/webtrading/") {
+                return URL(string: "https://tv.goltree.com" + trimmed)
+            }
             return URL(string: baseURL + trimmed)
         }
         if let u = URL(string: trimmed), u.scheme?.lowercased() == "goltree" {

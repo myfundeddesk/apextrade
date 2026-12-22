@@ -53,6 +53,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { GoltreeLoader } from '@/components/ui/GoltreeLoader';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { formatDateTime } from '@/lib/money';
 import { getAppUrls } from '@/lib/urls';
@@ -1116,9 +1117,8 @@ export default function AdminConsolePage() {
 
   if (loading) {
     return (
-      <div className="ac-root flex flex-col items-center justify-center gap-3 min-h-screen">
-        <div className="h-8 w-8 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
-        <span className="ac-small ac-muted">Loading Goltree Admin Console…</span>
+      <div className="ac-root flex items-center justify-center min-h-screen">
+        <GoltreeLoader size="lg" showCrest label="Loading Goltree Admin Console…" />
       </div>
     );
   }

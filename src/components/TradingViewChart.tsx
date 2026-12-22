@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { INSTRUMENTS } from '@/lib/market/instruments';
+import { GoltreeLoader } from '@/components/ui/GoltreeLoader';
 
 export interface ChartPosition {
   id: string;
@@ -213,17 +214,6 @@ declare global {
     TradingView?: {
       widget: new (options: Record<string, unknown>) => TVWidgetInstance;
     };
-    GoltreeNative?: {
-      saveSnapshot?: (dataUrl: string, fileName: string) => boolean | void;
-      openExternal?: (url: string) => void;
-    };
-    webkit?: {
-      messageHandlers?: {
-        goltreeNative?: {
-          postMessage: (payload: Record<string, unknown>) => void;
-        };
-      };
-    };
   }
 }
 
@@ -261,7 +251,6 @@ function getThemeOverrides(theme: 'light' | 'dark', isPhone = false): Record<str
     'paneProperties.background': isDark ? DARK_BG : LIGHT_BG,
     'paneProperties.backgroundType': 'solid',
     'paneProperties.separatorColor': isDark ? '#24242C' : '#E2DDD2',
-    ...(isPhone ? { 'paneProperties.bottomMargin': 18 } : {}),
     'paneProperties.vertGridProperties.color': isDark
       ? 'rgba(255,255,255,0.032)'
       : 'rgba(24,23,21,0.045)',
@@ -997,7 +986,6 @@ function TradingViewChartBase({
           autosize: true,
           fullscreen: false,
           theme: initTheme === 'dark' ? 'dark' : 'light',
-          toolbar_bg: initTheme === 'dark' ? DARK_BG : LIGHT_BG,
           loading_screen: {
             backgroundColor: initTheme === 'dark' ? DARK_BG : LIGHT_BG,
             foregroundColor: initTheme === 'dark' ? DARK_GOLD : LIGHT_GOLD,
@@ -1316,29 +1304,36 @@ function TradingViewChartBase({
     }
   }, [chartType]);
 
-  // Sync Light/Dark theme & mobile bottom margin live without destroying the widget
+  // Sync Light/Dark theme live without destroying the widget (drawing toolbar, canvas, scales all update immediately)
   useEffect(() => {
     const w = widgetRef.current;
     if (!w || !chartReadyRef.current) return;
-    const phone =
-      Boolean(isMobile) || (typeof window !== 'undefined' && window.innerWidth < 768);
+    const targetTheme = theme === 'dark' ? 'dark' : 'light';
+    const overrides = getThemeOverrides(theme, false);
+    let cancelled = false;
     try {
-      void Promise.resolve(
-        w.changeTheme(theme === 'dark' ? 'dark' : 'light', { disableUndo: true })
-      )
+      void Promise.resolve(w.changeTheme(targetTheme, { disableUndo: true }))
         .then(() => {
-          if (!unmountedRef.current) {
-            w.applyOverrides?.(getThemeOverrides(theme, phone));
+          if (!cancelled && !unmountedRef.current) {
+            w.applyOverrides?.(overrides);
           }
         })
         .catch(() => {
-          w.applyOverrides?.(getThemeOverrides(theme, phone));
+          if (!cancelled && !unmountedRef.current) {
+            w.applyOverrides?.(overrides);
+          }
         });
-      w.applyOverrides?.(getThemeOverrides(theme, phone));
     } catch {
-      /* ignore */
+      try {
+        w.applyOverrides?.(overrides);
+      } catch {
+        /* ignore */
+      }
     }
-  }, [theme, isMobile]);
+    return () => {
+      cancelled = true;
+    };
+  }, [theme]);
 
   // Zero-flicker diffed overlay synchronization (Position, SL, TP, Pending Order lines)
   useEffect(() => {
@@ -1502,10 +1497,9 @@ function TradingViewChartBase({
       {isLoading && (
         <div
           aria-live="polite"
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#FCFBFA] dark:bg-[#0A0A0C] text-[#5F5B52] dark:text-[#9E9A90] pointer-events-none"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#FCFBFA] dark:bg-[#0A0A0C] pointer-events-none"
         >
-          <span className="w-6 h-6 rounded-full border-2 border-[#E2DDD2] dark:border-[#24242C] border-t-[#947840] dark:border-t-[#C8AC70] animate-spin" />
-          <span className="text-[11px] font-medium tracking-wide">Loading {symbol}…</span>
+          <GoltreeLoader size="md" showCrest label={`Loading ${symbol}…`} />
         </div>
       )}
     </div>

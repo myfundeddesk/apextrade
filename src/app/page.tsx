@@ -94,7 +94,7 @@ interface CandlePoint {
 
 const DEFAULT_CMS: LandingCmsClient = {
   announceEnabled: true,
-  announceText: 'Raw 0.0-pip spreads, instant UPI / QR & USDT funding, and Goltree Mobile v2.2.0 now live.',
+  announceText: 'Raw 0.0-pip spreads, instant UPI / QR & USDT funding, and Goltree Mobile v2.3.0 now live.',
   announceCtaText: 'Open Account',
   announceCtaHref: '/register',
   heroBadge: 'Institutional Multi-Asset Execution · 0.0 Pip Raw Spreads',
@@ -251,7 +251,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     num: '03',
     title: 'Trade & withdraw 24/7',
-    desc: 'Execute across 32 live markets from the TradingView web terminal or v2.2.0 mobile app, and withdraw anytime.',
+    desc: 'Execute across 32 live markets from the TradingView web terminal or v2.3.0 mobile app, and withdraw anytime.',
   },
 ];
 
@@ -309,7 +309,7 @@ const LANDING_FAQS = [
   },
   {
     q: 'Can I trade from Android and iPhone?',
-    a: 'Yes. Download the signed Android APK v2.2.0 directly from goltree.com/download (SHA-256 verified), follow the iOS v2.2.0 guide for iPhone & iPad, or launch the responsive web terminal from any browser.',
+    a: 'Yes. Download the signed Android APK v2.3.0 directly from goltree.com/download (SHA-256 verified), follow the iOS v2.3.0 guide for iPhone & iPad, or launch the responsive web terminal from any browser.',
   },
   {
     q: 'Where can I inspect full leverage caps and contract specifications?',
@@ -676,7 +676,7 @@ export default function HomePage() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-[#5F5B52] dark:text-[#CFC8B8] hover:text-[#806633] dark:hover:text-[#D8BE86] transition-colors"
                   >
                     <Smartphone className="w-3.5 h-3.5 text-[#947840] dark:text-[#D8BE86]" />
-                    <span>App v2.2.0</span>
+                    <span>App v2.3.0</span>
                     <ArrowUpRight className="w-3 h-3 opacity-70" />
                   </Link>
                 </div>
@@ -1587,13 +1587,13 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* 12. Native Android v2.2.0 & iOS Mobile App Band */}
+        {/* 12. Native Android v2.3.0 & iOS Mobile App Band */}
         <section id="mobile-app" className="mx-auto max-w-6xl px-4 sm:px-6 py-14 sm:py-20">
           <div className="rounded-3xl goltree-gold-card p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center">
             <div className="space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C8AC70]/14 border border-[#C8AC70]/30 text-[11px] font-semibold text-[#D8BE86]">
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>Goltree Mobile · v2.2.0 Native Release</span>
+                <span>Goltree Mobile · v2.3.0 Native Release</span>
               </div>
 
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight leading-tight text-[#F4F2EC]">
@@ -1629,13 +1629,13 @@ export default function HomePage() {
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
-                  href="/downloads/Goltree-v2.2.0.apk"
-                  download="Goltree-v2.2.0.apk"
+                  href="/downloads/Goltree-v2.3.0.apk"
+                  download="Goltree-v2.3.0.apk"
                   className="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-gradient-to-br from-[#C8AC70] to-[#A5884D] hover:from-[#D8BE86] hover:to-[#B59758] text-[#0B0B0E] font-semibold text-sm transition-all shadow-[0_6px_18px_-6px_rgba(200,172,112,0.45)]"
                 >
                   <AndroidSvg className="w-5 h-5" />
                   <span className="text-left leading-tight">
-                    <span className="block text-[10px] uppercase tracking-wider text-[#0B0B0E]/75 font-semibold">Direct APK · v2.2.0</span>
+                    <span className="block text-[10px] uppercase tracking-wider text-[#0B0B0E]/75 font-semibold">Direct APK · v2.3.0</span>
                     <span className="block text-sm font-bold">Download Android</span>
                   </span>
                 </a>
@@ -1668,15 +1668,15 @@ export default function HomePage() {
               <div className="space-y-2.5 text-xs border-y border-white/[0.08] py-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">Android package</span>
-                  <span className="font-mono text-[#D8BE86]">Goltree-v2.2.0.apk</span>
+                  <span className="font-mono text-[#D8BE86]">Goltree-v2.3.0.apk</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">Release build</span>
-                  <span className="font-mono text-[#EAE6DC]">v2.2.0 (Signed)</span>
+                  <span className="font-mono text-[#EAE6DC]">v2.3.0 (Signed)</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">iOS support</span>
-                  <span className="font-mono text-[#EAE6DC]">v2.2.0 (.ipa / PWA)</span>
+                  <span className="font-mono text-[#EAE6DC]">v2.3.0 (.ipa / PWA)</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#9E9A90]">Theme sync</span>

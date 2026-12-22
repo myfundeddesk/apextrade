@@ -1,6 +1,9 @@
 package com.goltree.app
 
 import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DownloadManager
@@ -29,6 +32,7 @@ import android.provider.Settings
 import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -51,6 +55,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -65,6 +70,9 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
@@ -74,6 +82,11 @@ class MainActivity : AppCompatActivity() {
         const val THEME_DARK = "dark"
         const val THEME_LIGHT = "light"
         const val COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 365
+
+        const val REQ_NOTIFICATIONS = 1001
+        const val REQ_STORAGE_SNAPSHOT = 1002
+        const val REQ_WEB_MEDIA = 1003
+        const val REQ_FILE_CHOOSER = 1004
     }
 
     private enum class NavTab(val url: String) {
@@ -90,6 +103,13 @@ class MainActivity : AppCompatActivity() {
         val label: TextView
     )
 
+    private data class PendingNotification(
+        val id: String,
+        val title: String,
+        val body: String,
+        val url: String
+    )
+
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
@@ -97,7 +117,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var splashOverlay: View
     private lateinit var splashTitle: TextView
     private lateinit var splashTagline: TextView
-    private lateinit var splashSpinner: ProgressBar
+    private lateinit var candleCols: List<View>
+    private lateinit var goldCandleBodies: List<View>
+    private lateinit var goldCandleWicks: List<View>
     private lateinit var offlineOverlay: View
     private lateinit var offlineTitle: TextView
     private lateinit var offlineBody: TextView
@@ -106,11 +128,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomNavPill: LinearLayout
     private lateinit var tabViewsMap: Map<NavTab, TabViews>
 
+    private val splashAnimators = mutableListOf<ObjectAnimator>()
+
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
-    private var pendingWebPermission: PermissionRequest? = null
+    private var pendingWebPermissionRequest: PermissionRequest? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingFileChooserIntent: Intent? = null
     private var pendingSnapshot: Pair<String, String>? = null
+    private var pendingNotification: PendingNotification? = null
 
     private var activeTab: NavTab = NavTab.DASHBOARD
     private var currentTheme: String = THEME_DARK
@@ -121,6 +147,9 @@ class MainActivity : AppCompatActivity() {
     private var deviceId: String = ""
     private var lastSyncMs: Long = 0L
     private var effectiveUserAgent: String = ""
+
+    private val notifExecutor = Executors.newSingleThreadScheduledExecutor()
+    private var notifPollFuture: ScheduledFuture<*>? = null
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -139,66 +168,6 @@ class MainActivity : AppCompatActivity() {
         filePathCallback = null
     }
 
-    private val notifPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) initFcmIfConfigured()
-    }
-
-    private val startupPermissionsLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            grants[Manifest.permission.POST_NOTIFICATIONS] == true
-        ) {
-            initFcmIfConfigured()
-        }
-    }
-
-    private val legacyStoragePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val pending = pendingSnapshot
-        pendingSnapshot = null
-        if (granted && pending != null) {
-            saveSnapshotToGallery(pending.first, pending.second)
-        } else if (!granted && pending != null) {
-            Toast.makeText(this, "Storage permission is needed to save snapshots", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private val webPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val req = pendingWebPermission
-        pendingWebPermission = null
-        if (req != null) {
-            val allowed = mutableListOf<String>()
-            for (res in req.resources) {
-                when (res) {
-                    PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
-                        if (grants[Manifest.permission.CAMERA] == true ||
-                            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            allowed.add(res)
-                        }
-                    }
-                    PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
-                        if (grants[Manifest.permission.RECORD_AUDIO] == true ||
-                            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            allowed.add(res)
-                        }
-                    }
-                    PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> {
-                        allowed.add(res)
-                    }
-                }
-            }
-            if (allowed.isNotEmpty()) req.grant(allowed.toTypedArray()) else req.deny()
-        }
-    }
-
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -211,7 +180,20 @@ class MainActivity : AppCompatActivity() {
         splashOverlay = findViewById(R.id.splashOverlay)
         splashTitle = findViewById(R.id.splashTitle)
         splashTagline = findViewById(R.id.splashTagline)
-        splashSpinner = findViewById(R.id.splashSpinner)
+        candleCols = listOf(
+            findViewById(R.id.candleCol1),
+            findViewById(R.id.candleCol2),
+            findViewById(R.id.candleCol3),
+            findViewById(R.id.candleCol4)
+        )
+        goldCandleBodies = listOf(
+            findViewById(R.id.candleBody1),
+            findViewById(R.id.candleBody3)
+        )
+        goldCandleWicks = listOf(
+            findViewById(R.id.candleWick1),
+            findViewById(R.id.candleWick3)
+        )
         offlineOverlay = findViewById(R.id.offlineOverlay)
         offlineTitle = findViewById(R.id.offlineTitle)
         offlineBody = findViewById(R.id.offlineBody)
@@ -224,9 +206,11 @@ class MainActivity : AppCompatActivity() {
         setupBottomNav()
         applySafeInsets()
         applyThemeChrome(currentTheme)
+        startSplashAnimation()
         syncThemeCookie(currentTheme)
         NotificationHelper.ensureChannel(this)
-        requestInitialPermissionsOnce()
+        GoltreeNotificationWorker.schedule(this)
+        requestInitialNotificationPermissionOnce()
         initFcmIfConfigured()
 
         retryButton.setOnClickListener {
@@ -243,6 +227,48 @@ class MainActivity : AppCompatActivity() {
         val startUrl = extractStartUrl(intent) ?: NavTab.DASHBOARD.url
         syncUiForUrl(startUrl)
         webView.loadUrl(startUrl)
+    }
+
+    private fun startSplashAnimation() {
+        stopSplashAnimation()
+        val interpolator = AccelerateDecelerateInterpolator()
+        candleCols.forEachIndexed { index, view ->
+            view.post {
+                view.pivotX = view.width * 0.5f
+                view.pivotY = view.height.toFloat()
+            }
+            val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.42f, 1.0f)
+            val alpha = PropertyValuesHolder.ofFloat(View.ALPHA, 0.52f, 1.0f)
+            val anim = ObjectAnimator.ofPropertyValuesHolder(view, scaleY, alpha).apply {
+                duration = 620L
+                startDelay = index * 130L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                this.interpolator = interpolator
+            }
+            anim.start()
+            splashAnimators.add(anim)
+        }
+    }
+
+    private fun stopSplashAnimation() {
+        for (anim in splashAnimators) {
+            anim.cancel()
+        }
+        splashAnimators.clear()
+    }
+
+    private fun hideSplashOverlay(animate: Boolean) {
+        if (splashOverlay.visibility != View.VISIBLE) return
+        if (animate) {
+            splashOverlay.animate().alpha(0f).setDuration(220).withEndAction {
+                stopSplashAnimation()
+                splashOverlay.visibility = View.GONE
+            }.start()
+        } else {
+            stopSplashAnimation()
+            splashOverlay.visibility = View.GONE
+        }
     }
 
     private fun normalizeTheme(raw: String?): String {
@@ -291,7 +317,6 @@ class MainActivity : AppCompatActivity() {
                 BuildConfig.TERMINAL_URL
             )
             for (origin in origins) {
-                // Clear legacy v2 cookie and any stale host-only gt_theme so Domain=.goltree.com is authoritative
                 cm.setCookie(origin, "gt_theme_v2=; Path=/; Max-Age=0")
                 cm.setCookie(origin, "gt_theme_v2=; Path=/; Domain=.goltree.com; Max-Age=0")
                 cm.setCookie(origin, "gt_theme=; Path=/; Max-Age=0")
@@ -347,7 +372,11 @@ class MainActivity : AppCompatActivity() {
         if (::webView.isInitialized) {
             webView.setBackgroundColor(bgColor)
         }
-        swipeRefresh.setColorSchemeColors(goldColor)
+        if (isLight) {
+            swipeRefresh.setColorSchemeResources(R.color.goltree_light_gold, R.color.goltree_up)
+        } else {
+            swipeRefresh.setColorSchemeResources(R.color.goltree_gold, R.color.goltree_up)
+        }
         swipeRefresh.setProgressBackgroundColorSchemeColor(surfaceColor)
         progressBar.progressTintList = ColorStateList.valueOf(goldColor)
 
@@ -359,7 +388,10 @@ class MainActivity : AppCompatActivity() {
         splashOverlay.setBackgroundColor(bgColor)
         splashTitle.setTextColor(textColor)
         splashTagline.setTextColor(goldColor)
-        splashSpinner.indeterminateTintList = ColorStateList.valueOf(goldColor)
+        val goldBodyRes = if (isLight) R.drawable.bg_candle_gold_light else R.drawable.bg_candle_gold
+        val goldWickRes = if (isLight) R.drawable.bg_candle_wick_gold_light else R.drawable.bg_candle_wick_gold
+        goldCandleBodies.forEach { it.setBackgroundResource(goldBodyRes) }
+        goldCandleWicks.forEach { it.setBackgroundResource(goldWickRes) }
 
         offlineOverlay.setBackgroundColor(bgColor)
         offlineTitle.setTextColor(textColor)
@@ -562,13 +594,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun extractStartUrl(intent: Intent?): String? {
-        val pushUrl = intent?.getStringExtra("push_url")?.trim()
-        if (!pushUrl.isNullOrEmpty()) {
-            return when {
-                pushUrl.startsWith("https://") -> pushUrl
-                pushUrl.startsWith("/") -> "${BuildConfig.BASE_URL}$pushUrl"
-                else -> "${BuildConfig.BASE_URL}/$pushUrl"
-            }
+        val notifUrl = intent?.getStringExtra(NotificationHelper.EXTRA_URL)?.trim()
+            ?: intent?.getStringExtra(NotificationHelper.LEGACY_PUSH_URL)?.trim()
+        if (!notifUrl.isNullOrEmpty()) {
+            return GoltreeNotificationStore.resolveNotificationUrl(notifUrl)
         }
         val uri = intent?.data ?: return null
         if (uri.scheme == "goltree") {
@@ -617,6 +646,68 @@ class MainActivity : AppCompatActivity() {
         if (url.isNullOrBlank()) return false
         val u = url.lowercase()
         return u.contains("tv.goltree.com") || u.contains("/webtrading")
+    }
+
+    private fun snapshotSessionCookie(urlHint: String? = null) {
+        try {
+            val cookie = CookieManager.getInstance().getCookie(BuildConfig.BASE_URL)
+            if (GoltreeNotificationStore.hasActiveSession(cookie)) {
+                GoltreeNotificationStore.saveSessionCookie(applicationContext, cookie)
+                val uri = urlHint?.let { try { Uri.parse(it.lowercase()) } catch (_: Exception) { null } }
+                val host = uri?.host ?: ""
+                if (host == "dash.goltree.com" || host == "tv.goltree.com") {
+                    maybePromptPostLoginNotifications()
+                }
+            } else if (urlHint != null) {
+                val lower = urlHint.lowercase()
+                if (lower.contains("/login") || lower.contains("/register") || lower.contains("/auth/")) {
+                    GoltreeNotificationStore.clearSessionCookie(applicationContext)
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun startForegroundNotificationPoller() {
+        stopForegroundNotificationPoller()
+        try {
+            notifPollFuture = notifExecutor.scheduleWithFixedDelay(
+                { pollNotificationsNow() },
+                2L,
+                6L,
+                TimeUnit.SECONDS
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun stopForegroundNotificationPoller() {
+        try {
+            notifPollFuture?.cancel(false)
+            notifPollFuture = null
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun pollNotificationsNow() {
+        try {
+            val liveCookie = CookieManager.getInstance().getCookie(BuildConfig.BASE_URL)
+            if (GoltreeNotificationStore.hasActiveSession(liveCookie)) {
+                GoltreeNotificationStore.saveSessionCookie(applicationContext, liveCookie)
+                GoltreeNotificationWorker.syncUnreadNotifications(
+                    context = applicationContext,
+                    cookieOverride = liveCookie,
+                    userAgent = effectiveUserAgent,
+                    onMissingPermission = { id, title, body, url ->
+                        pendingNotification = PendingNotification(id, title, body, url)
+                        requestNotificationPermissionInteractive(openSettingsIfDenied = false)
+                    }
+                )
+            } else {
+                GoltreeNotificationStore.clearSessionCookie(applicationContext)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun injectNativeAppFlag(targetWebView: WebView?) {
@@ -801,13 +892,10 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (splashOverlay.visibility == View.VISIBLE) {
-                    splashOverlay.animate().alpha(0f).setDuration(220).withEndAction {
-                        splashOverlay.visibility = View.GONE
-                    }.start()
-                }
+                hideSplashOverlay(animate = true)
                 CookieManager.getInstance().flush()
                 if (url != null && isTrustedGoltreeUrl(url)) {
+                    snapshotSessionCookie(url)
                     syncDeviceWithBackend(force = false)
                 }
             }
@@ -816,7 +904,7 @@ class MainActivity : AppCompatActivity() {
                 if (request.isForMainFrame) {
                     swipeRefresh.isRefreshing = false
                     progressBar.visibility = View.GONE
-                    splashOverlay.visibility = View.GONE
+                    hideSplashOverlay(animate = false)
                     offlineOverlay.visibility = View.VISIBLE
                 }
             }
@@ -911,8 +999,14 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (neededAndroidPerms.isNotEmpty()) {
-                    pendingWebPermission = request
-                    webPermissionLauncher.launch(neededAndroidPerms.toTypedArray())
+                    pendingWebPermissionRequest = request
+                    runOnUiThread {
+                        ActivityCompat.requestPermissions(
+                            this@MainActivity,
+                            neededAndroidPerms.distinct().toTypedArray(),
+                            REQ_WEB_MEDIA
+                        )
+                    }
                 } else if (alreadyAllowed.isNotEmpty()) {
                     runOnUiThread { request.grant(alreadyAllowed.toTypedArray()) }
                 } else {
@@ -927,17 +1021,132 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
-                return try {
-                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                val intent = try {
+                    fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
                     }
-                    fileChooserLauncher.launch(intent)
-                    true
                 } catch (_: Exception) {
-                    this@MainActivity.filePathCallback = null
-                    Toast.makeText(this@MainActivity, "Unable to open file picker", Toast.LENGTH_SHORT).show()
-                    false
+                    Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                }
+
+                val missingPerms = mutableListOf<String>()
+                val mediaPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Manifest.permission.READ_MEDIA_IMAGES
+                } else {
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+                }
+                if (ContextCompat.checkSelfPermission(this@MainActivity, mediaPerm) != PackageManager.PERMISSION_GRANTED) {
+                    missingPerms.add(mediaPerm)
+                }
+                if (fileChooserParams?.isCaptureEnabled == true &&
+                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    missingPerms.add(Manifest.permission.CAMERA)
+                }
+
+                if (missingPerms.isNotEmpty()) {
+                    pendingFileChooserIntent = intent
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        missingPerms.toTypedArray(),
+                        REQ_FILE_CHOOSER
+                    )
+                    return true
+                }
+
+                return launchFileChooserSafe(intent)
+            }
+        }
+    }
+
+    private fun launchFileChooserSafe(intent: Intent): Boolean {
+        return try {
+            fileChooserLauncher.launch(intent)
+            true
+        } catch (_: Exception) {
+            filePathCallback?.onReceiveValue(null)
+            filePathCallback = null
+            Toast.makeText(this, "Unable to open file picker", Toast.LENGTH_SHORT).show()
+            false
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        when (requestCode) {
+            REQ_NOTIFICATIONS -> {
+                val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED ||
+                    NotificationHelper.hasPostPermission(this)
+                val queued = pendingNotification
+                pendingNotification = null
+                if (granted) {
+                    initFcmIfConfigured()
+                    if (queued != null) {
+                        NotificationHelper.show(
+                            context = this,
+                            title = queued.title,
+                            body = queued.body,
+                            targetUrl = queued.url,
+                            notifId = queued.id
+                        )
+                    }
+                }
+            }
+            REQ_STORAGE_SNAPSHOT -> {
+                val pending = pendingSnapshot
+                pendingSnapshot = null
+                val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+                if (granted && pending != null) {
+                    saveSnapshotToGallery(pending.first, pending.second)
+                } else if (!granted && pending != null) {
+                    Toast.makeText(this, "Storage permission is needed to save snapshots", Toast.LENGTH_SHORT).show()
+                }
+            }
+            REQ_WEB_MEDIA -> {
+                val req = pendingWebPermissionRequest
+                pendingWebPermissionRequest = null
+                if (req != null) {
+                    val allowed = mutableListOf<String>()
+                    for (res in req.resources) {
+                        when (res) {
+                            PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
+                                if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    allowed.add(res)
+                                }
+                            }
+                            PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
+                                if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                    allowed.add(res)
+                                }
+                            }
+                            PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> {
+                                allowed.add(res)
+                            }
+                        }
+                    }
+                    if (allowed.isNotEmpty()) {
+                        req.grant(allowed.toTypedArray())
+                    } else {
+                        req.deny()
+                    }
+                }
+            }
+            REQ_FILE_CHOOSER -> {
+                val intent = pendingFileChooserIntent
+                pendingFileChooserIntent = null
+                if (intent != null) {
+                    launchFileChooserSafe(intent)
+                } else {
+                    filePathCallback?.onReceiveValue(null)
+                    filePathCallback = null
                 }
             }
         }
@@ -1007,7 +1216,11 @@ class MainActivity : AppCompatActivity() {
         ) {
             pendingSnapshot = Pair(dataUrl, safeName)
             runOnUiThread {
-                legacyStoragePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                    REQ_STORAGE_SNAPSHOT
+                )
             }
             return true
         }
@@ -1183,31 +1396,66 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun requestInitialPermissionsOnce() {
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (prefs.getBoolean("initial_permissions_v2_prompted", false)) return
+    private fun requestInitialNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (NotificationHelper.hasPostPermission(this)) return
+        if (GoltreeNotificationStore.hasPromptedNotifications(this)) return
 
-        val toRequest = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                toRequest.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                toRequest.add(Manifest.permission.READ_MEDIA_IMAGES)
-            }
-        } else if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                toRequest.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            }
-        } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                toRequest.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+        GoltreeNotificationStore.setPromptedNotifications(this, true)
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            REQ_NOTIFICATIONS
+        )
+    }
+
+    private fun maybePromptPostLoginNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (NotificationHelper.hasPostPermission(this)) return
+        if (GoltreeNotificationStore.hasPromptedPostLoginNotifications(this)) return
+
+        GoltreeNotificationStore.setPromptedPostLoginNotifications(this, true)
+        runOnUiThread {
+            if (!NotificationHelper.hasPostPermission(this)) {
+                val canAskDialog = !GoltreeNotificationStore.hasPromptedNotifications(this) ||
+                    ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)
+                if (canAskDialog) {
+                    GoltreeNotificationStore.setPromptedNotifications(this, true)
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        REQ_NOTIFICATIONS
+                    )
+                }
             }
         }
+    }
 
-        prefs.edit().putBoolean("initial_permissions_v2_prompted", true).apply()
-        if (toRequest.isNotEmpty()) {
-            startupPermissionsLauncher.launch(toRequest.toTypedArray())
+    private fun requestNotificationPermissionInteractive(openSettingsIfDenied: Boolean) {
+        runOnUiThread {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (NotificationHelper.hasPostPermission(this)) {
+                    initFcmIfConfigured()
+                    return@runOnUiThread
+                }
+                val alreadyPrompted = GoltreeNotificationStore.hasPromptedNotifications(this)
+                val showRationale = ActivityCompat.shouldShowRequestPermissionRationale(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+                if (!alreadyPrompted || showRationale) {
+                    GoltreeNotificationStore.setPromptedNotifications(this, true)
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        REQ_NOTIFICATIONS
+                    )
+                } else if (openSettingsIfDenied) {
+                    openAppNotificationSettings()
+                }
+            } else if (openSettingsIfDenied && !NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                openAppNotificationSettings()
+            }
         }
     }
 
@@ -1307,22 +1555,38 @@ class MainActivity : AppCompatActivity() {
         webView.evaluateJavascript(js, null)
     }
 
+    override fun onResume() {
+        super.onResume()
+        snapshotSessionCookie(webView.url)
+        startForegroundNotificationPoller()
+    }
+
     override fun onPause() {
-        super.onPause()
+        stopForegroundNotificationPoller()
+        snapshotSessionCookie(webView.url)
         CookieManager.getInstance().flush()
+        super.onPause()
     }
 
     override fun onStop() {
-        super.onStop()
+        snapshotSessionCookie(webView.url)
         CookieManager.getInstance().flush()
+        super.onStop()
     }
 
     override fun onDestroy() {
+        stopSplashAnimation()
+        stopForegroundNotificationPoller()
+        try {
+            notifExecutor.shutdownNow()
+        } catch (_: Exception) {
+        }
         CookieManager.getInstance().flush()
         super.onDestroy()
     }
 
     inner class GoltreeJsBridge {
+        @JavascriptInterface fun isNativeApp(): Boolean = true
         @JavascriptInterface fun getAppVersion(): String = BuildConfig.VERSION_NAME
         @JavascriptInterface fun getPlatform(): String = "android"
         @JavascriptInterface fun isFcmEnabled(): Boolean = BuildConfig.FCM_ENABLED
@@ -1332,6 +1596,32 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setTheme(theme: String) {
             applyThemeFromWeb(theme, updateCookies = true)
+        }
+
+        @JavascriptInterface
+        fun showNotification(id: String, title: String, body: String, url: String): Boolean {
+            val cleanId = id.trim().ifEmpty { "js-${System.currentTimeMillis()}-${title.hashCode()}" }
+            if (!GoltreeNotificationStore.markSeenIfNew(this@MainActivity, cleanId)) {
+                return false
+            }
+            val resolvedUrl = GoltreeNotificationStore.resolveNotificationUrl(url)
+            if (NotificationHelper.hasPostPermission(this@MainActivity)) {
+                return NotificationHelper.show(
+                    context = this@MainActivity,
+                    title = title,
+                    body = body,
+                    targetUrl = resolvedUrl,
+                    notifId = cleanId
+                )
+            }
+            pendingNotification = PendingNotification(
+                id = cleanId,
+                title = title,
+                body = body,
+                url = resolvedUrl
+            )
+            requestNotificationPermissionInteractive(openSettingsIfDenied = false)
+            return false
         }
 
         @JavascriptInterface
@@ -1348,6 +1638,7 @@ class MainActivity : AppCompatActivity() {
         fun onRouteChange(url: String) {
             runOnUiThread {
                 syncUiForUrl(url)
+                snapshotSessionCookie(url)
                 CookieManager.getInstance().flush()
             }
         }
@@ -1356,18 +1647,16 @@ class MainActivity : AppCompatActivity() {
         fun isNotificationEnabled(): Boolean {
             val sysOn = NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                sysOn && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            } else sysOn
+                sysOn && NotificationHelper.hasPostPermission(this@MainActivity)
+            } else {
+                sysOn
+            }
         }
 
         @JavascriptInterface
         fun requestNotificationPermission(): Boolean {
             if (isNotificationEnabled()) return true
-            runOnUiThread {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else openAppNotificationSettings()
-            }
+            requestNotificationPermissionInteractive(openSettingsIfDenied = true)
             return false
         }
 

@@ -10,6 +10,7 @@ import {
 } from '@/lib/trading/engine';
 import { getAppUrl, sendEmailSafe } from '@/lib/mail';
 import { tradeConfirmationEmail } from '@/lib/email/templates';
+import { notify } from '@/lib/ledger';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,6 +114,12 @@ export const POST = handle(async (req: Request) => {
       stopLoss: data.stopLoss ?? null,
       takeProfit: data.takeProfit ?? null,
     });
+    void notify(
+      user.id,
+      `${position.side} ${position.symbol} Filled`,
+      `Ticket #${position.ticket} · ${position.volume} lot${position.volume === 1 ? '' : 's'} opened at ${position.openPrice}.`,
+      '/webtrading'
+    ).catch(() => undefined);
     void (async () => {
       try {
         const acc = await db.tradingAccount.findUnique({
@@ -155,5 +162,11 @@ export const POST = handle(async (req: Request) => {
     stopLoss: data.stopLoss ?? null,
     takeProfit: data.takeProfit ?? null,
   });
+  void notify(
+    user.id,
+    `${order.side} ${order.orderType} Placed · ${order.symbol}`,
+    `Order #${order.ticket} for ${order.volume} lots placed at ${order.price}.`,
+    '/webtrading'
+  ).catch(() => undefined);
   return ok({ kind: 'PENDING', order }, { status: 201 });
 });

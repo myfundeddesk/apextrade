@@ -169,9 +169,7 @@ struct ContentView: View {
                         .tracking(1.2)
                         .foregroundColor(palette.gold)
 
-                    ProgressView()
-                        .tint(palette.gold)
-                        .scaleEffect(1.05)
+                    GoltreeCandlestickLoader(goldColor: palette.gold)
                         .padding(.top, 18)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -255,15 +253,14 @@ struct ContentView: View {
         .background(
             Capsule()
                 .fill(.ultraThinMaterial)
-                .opacity(0.92)
                 .overlay(
                     Capsule()
-                        .fill(palette.surface.opacity(isDark ? 0.52 : 0.58))
+                        .fill(palette.surface.opacity(isDark ? 0.74 : 0.82))
                 )
         )
         .overlay(
             Capsule()
-                .stroke(palette.gold.opacity(isDark ? 0.30 : 0.26), lineWidth: 1)
+                .stroke(palette.gold.opacity(isDark ? 0.30 : 0.24), lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(isDark ? 0.45 : 0.12), radius: 18, x: 0, y: 8)
     }
@@ -276,5 +273,56 @@ struct ContentView: View {
         }
         toastDismissTask = task
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.8, execute: task)
+    }
+}
+
+private struct GoltreeCandlestickLoader: View {
+    let goldColor: Color
+    private let emeraldColor = Color(red: 16/255, green: 185/255, blue: 129/255)
+    @State private var pulsing: Bool = false
+
+    private struct CandleSpec {
+        let totalHeight: CGFloat
+        let bodyHeight: CGFloat
+        let isEmerald: Bool
+        let delay: Double
+    }
+
+    private let specs: [CandleSpec] = [
+        CandleSpec(totalHeight: 30, bodyHeight: 18, isEmerald: false, delay: 0.00),
+        CandleSpec(totalHeight: 40, bodyHeight: 24, isEmerald: true,  delay: 0.13),
+        CandleSpec(totalHeight: 34, bodyHeight: 20, isEmerald: false, delay: 0.26),
+        CandleSpec(totalHeight: 44, bodyHeight: 28, isEmerald: true,  delay: 0.39),
+    ]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(0..<specs.count, id: \.self) { index in
+                let spec = specs[index]
+                let fill = spec.isEmerald ? emeraldColor : goldColor
+                ZStack {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(fill.opacity(0.50))
+                        .frame(width: 2, height: spec.totalHeight)
+
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(fill)
+                        .frame(width: 8, height: spec.bodyHeight)
+                }
+                .frame(width: 10, height: spec.totalHeight)
+                .scaleEffect(y: pulsing ? 1.0 : 0.44, anchor: .bottom)
+                .opacity(pulsing ? 1.0 : 0.52)
+                .animation(
+                    .easeInOut(duration: 0.62)
+                        .repeatForever(autoreverses: true)
+                        .delay(spec.delay),
+                    value: pulsing
+                )
+            }
+        }
+        .frame(height: 46, alignment: .bottom)
+        .onAppear {
+            pulsing = true
+        }
     }
 }

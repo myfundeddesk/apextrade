@@ -167,8 +167,8 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                 </div>
                 <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 max-w-md">
                   <a
-                    href="/downloads/Goltree-v2.2.0.apk"
-                    download="Goltree-v2.2.0.apk"
+                    href="/downloads/Goltree-v2.3.0.apk"
+                    download="Goltree-v2.3.0.apk"
                     className="group flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#171614] dark:bg-[#1A1A20] text-[#F4F2EC] border border-[#C8AC70]/25 hover:border-[#C8AC70]/60 hover:bg-[#211E18] transition-colors"
                   >
                     <span className="h-8 w-8 rounded-lg bg-[#C8AC70]/15 text-[#D8BE86] flex items-center justify-center shrink-0">
@@ -179,7 +179,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                         Download for Android
                       </span>
                       <span className="block text-[10px] text-[#9E9A90] font-mono truncate">
-                        Direct APK · v2.2.0
+                        Direct APK · v2.3.0
                       </span>
                     </span>
                   </a>
@@ -196,7 +196,7 @@ export function PublicFooter({ cms: cmsProp }: { cms?: PublicFooterCms }) {
                         Download for iOS
                       </span>
                       <span className="block text-[10px] text-[#6F6B61] dark:text-[#9E9A90] font-mono truncate">
-                        iPhone &amp; iPad · v2.2.0
+                        iPhone &amp; iPad · v2.3.0
                       </span>
                     </span>
                   </Link>

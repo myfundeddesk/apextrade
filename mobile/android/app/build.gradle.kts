@@ -24,8 +24,8 @@ android {
         applicationId = "com.goltree.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2.0"
+        versionCode = 5
+        versionName = "2.3.0"
 
         buildConfigField("String", "BASE_URL", "\"https://dash.goltree.com\"")
         buildConfigField("String", "TERMINAL_URL", "\"https://tv.goltree.com\"")
@@ -84,6 +84,7 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     // Firebase Cloud Messaging (activates automatically from app/google-services.json)
     implementation(platform("com.google.firebase:firebase-bom:33.5.1"))

@@ -4,6 +4,7 @@ import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AccessibilityWidget } from '@/components/AccessibilityWidget';
 import { SitePopupBanner } from '@/components/SitePopupBanner';
+import { LiveNotificationBridge } from '@/components/LiveNotificationBridge';
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans antialiased selection:bg-[#C8AC70]/30 selection:text-[#F4F2EC]">
         <ThemeProvider>
           {children}
+          <LiveNotificationBridge />
           <SitePopupBanner />
           <AccessibilityWidget />
         </ThemeProvider>

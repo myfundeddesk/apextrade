@@ -27,7 +27,12 @@ class GoltreeMessagingService : FirebaseMessagingService() {
         val title = message.notification?.title ?: data["title"] ?: "Goltree"
         val body = message.notification?.body ?: data["body"] ?: return
         val targetUrl = data["url"] ?: data["link"] ?: "/pa/trading/accounts"
-        NotificationHelper.show(this, title, body, targetUrl)
+        val notifId = (data["id"] ?: data["notificationId"] ?: message.messageId ?: "").trim()
+
+        if (notifId.isNotEmpty() && !GoltreeNotificationStore.markSeenIfNew(this, notifId)) {
+            return
+        }
+        NotificationHelper.show(this, title, body, targetUrl, notifId)
     }
 
     private fun pushTokenDirect(deviceId: String, token: String) {

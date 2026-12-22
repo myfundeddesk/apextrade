@@ -294,7 +294,7 @@ export const BottomAccountManager = React.memo(function BottomAccountManager({
       aria-label="Account manager"
       className={`${
         visibleOnMobile
-          ? 'flex fixed left-0 right-0 top-[calc(44px+env(safe-area-inset-top,0px))] bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-[710] rounded-b-2xl md:rounded-none border-b border-[#E2DDD2] dark:border-white/[0.08] md:border-b-0'
+          ? 'flex absolute inset-0 z-[660]'
           : 'hidden'
       } md:relative md:inset-auto md:z-auto md:flex md:flex-none md:h-[var(--gt-am-h)] flex-col min-h-0 bg-[#FCFBFA] dark:bg-[#131317] text-[#171614] dark:text-[#F4F2EC] overflow-hidden ${
         resizing ? '' : 'transition-[height] duration-150'

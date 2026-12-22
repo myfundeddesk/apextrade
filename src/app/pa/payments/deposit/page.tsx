@@ -539,6 +539,9 @@ export default function DepositPage() {
       setNotes('');
       setConsent(false);
       clearScreenshot();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('goltree:notify-now'));
+      }
       await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Deposit submission failed.');

@@ -49,6 +49,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { apiFetch, formatUsdCents } from '@/lib/client-api';
 import { getAppUrls } from '@/lib/urls';
 import { Switch } from '@/components/ui/AppleUI';
+import { GoltreeLoader } from '@/components/ui/GoltreeLoader';
 import type { PublicUser } from '@/lib/types';
 
 interface NotificationItem {
@@ -144,6 +145,17 @@ export function PAShell({ children }: { children: React.ReactNode }) {
   const [accountsEquityCents, setAccountsEquityCents] = useState(0);
   const [hideBalance, setHideBalance] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [liveUnreadCount, setLiveUnreadCount] = useState<number | null>(null);
+  const [shellLoaded, setShellLoaded] = useState(false);
+  const [pushPermission, setPushPermission] = useState<
+    'default' | 'granted' | 'denied' | 'unsupported'
+  >('default');
+  const [isNativeContainer, setIsNativeContainer] = useState(false);
+  const [nativePushEnabled, setNativePushEnabled] = useState(false);
+  const [testingAlert, setTestingAlert] = useState(false);
+  const [alertFeedback, setAlertFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null
+  );
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [platformModalOpen, setPlatformModalOpen] = useState(false);
@@ -189,8 +201,12 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         .filter((a) => a.mode === 'REAL' && a.status === 'ACTIVE')
         .reduce((s, a) => s + (a.metrics?.equityCents ?? 0), 0);
       setAccountsEquityCents(realEq);
-      setNotifications(notifRes.notifications || []);
+      const list = notifRes.notifications || [];
+      setNotifications(list);
+      setLiveUnreadCount(list.filter((n) => !n.readAt).length);
+      setShellLoaded(true);
     } catch {
+      setShellLoaded(true);
       /* ignore transient poll error */
     }
 
@@ -216,6 +232,59 @@ export function PAShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener('focus', onFocus);
     };
   }, [pathname]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const nativeDetected = Boolean(
+      window.GoltreeNative?.isNativeApp?.() ||
+        window.GoltreeNative?.requestNotificationPermission ||
+        window.webkit?.messageHandlers?.goltreeNative
+    );
+    setIsNativeContainer(nativeDetected);
+    if (nativeDetected) {
+      setPushPermission('default');
+    } else if (typeof Notification !== 'undefined') {
+      setPushPermission(Notification.permission);
+    } else {
+      setPushPermission('unsupported');
+    }
+  }, []);
+
+  useEffect(() => {
+    const onNotificationsUpdated = (evt: Event) => {
+      const detail = (
+        evt as CustomEvent<{
+          notifications?: NotificationItem[];
+          unreadCount?: number;
+        }>
+      ).detail;
+      if (!detail) return;
+      if (typeof detail.unreadCount === 'number') {
+        setLiveUnreadCount(detail.unreadCount);
+      }
+      if (Array.isArray(detail.notifications) && detail.notifications.length > 0) {
+        setNotifications((prev) => {
+          const byId = new Map<string, NotificationItem>();
+          for (const item of detail.notifications!) {
+            byId.set(item.id, item);
+          }
+          for (const item of prev) {
+            if (!byId.has(item.id)) {
+              byId.set(item.id, item);
+            }
+          }
+          return Array.from(byId.values()).sort(
+            (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+          );
+        });
+        setShellLoaded(true);
+      }
+    };
+    window.addEventListener('goltree:notifications-updated', onNotificationsUpdated);
+    return () => {
+      window.removeEventListener('goltree:notifications-updated', onNotificationsUpdated);
+    };
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -254,7 +323,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.readAt).length;
+  const unreadCount = liveUnreadCount ?? notifications.filter((n) => !n.readAt).length;
   const totalBalanceCents = walletCents + accountsEquityCents;
   const landingBase = urls.isMultiSubdomain ? 'https://goltree.com' : '';
   const terminalUrl = urls.isMultiSubdomain ? 'https://tv.goltree.com/' : '/webtrading';
@@ -283,10 +352,83 @@ export function PAShell({ children }: { children: React.ReactNode }) {
     try {
       await apiFetch('/api/notifications', { method: 'PATCH' });
       setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
+      setLiveUnreadCount(0);
     } catch {
       /* ignore */
     }
   };
+
+  const requestPushPermission = async (): Promise<boolean> => {
+    if (typeof window === 'undefined') return false;
+    try {
+      if (typeof window.GoltreeNative?.requestNotificationPermission === 'function') {
+        window.GoltreeNative.requestNotificationPermission();
+        setNativePushEnabled(true);
+        setPushPermission('granted');
+        return true;
+      }
+      if (window.webkit?.messageHandlers?.goltreeNative) {
+        window.webkit.messageHandlers.goltreeNative.postMessage({
+          action: 'requestNotificationPermission',
+        });
+        setNativePushEnabled(true);
+        setPushPermission('granted');
+        return true;
+      }
+      if (typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function') {
+        const perm = await Notification.requestPermission();
+        setPushPermission(perm);
+        return perm === 'granted';
+      }
+    } catch {
+      /* ignore permission request errors */
+    }
+    return false;
+  };
+
+  const handleEnablePush = async () => {
+    setAlertFeedback(null);
+    const granted = await requestPushPermission();
+    if (granted) {
+      setAlertFeedback({ kind: 'ok', text: 'Push alerts enabled on this device.' });
+    } else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+      setAlertFeedback({ kind: 'err', text: 'Notifications are blocked in browser settings.' });
+    }
+  };
+
+  const handleTestLiveAlert = async () => {
+    if (testingAlert) return;
+    setTestingAlert(true);
+    setAlertFeedback(null);
+    try {
+      await requestPushPermission();
+      const res = await fetch('/api/notifications/test', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        throw new Error('Could not send live test alert.');
+      }
+      const json = (await res.json().catch(() => null)) as {
+        notification?: NotificationItem;
+      } | null;
+      if (json?.notification?.id) {
+        const created = json.notification;
+        setNotifications((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+        setLiveUnreadCount((prev) => (prev !== null ? prev + 1 : null));
+      }
+      window.dispatchEvent(new CustomEvent('goltree:notify-now'));
+      setAlertFeedback({ kind: 'ok', text: 'Live test alert dispatched.' });
+    } catch {
+      setAlertFeedback({ kind: 'err', text: 'Could not dispatch test alert.' });
+    } finally {
+      setTestingAlert(false);
+    }
+  };
+
+  const showEnablePush = isNativeContainer
+    ? !nativePushEnabled
+    : pushPermission !== 'granted' && pushPermission !== 'unsupported';
 
   const handleStopImpersonation = async () => {
     setStoppingImpersonation(true);
@@ -428,8 +570,49 @@ export function PAShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
+      {/* Live Alert Controls */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        {showEnablePush && (
+          <button
+            type="button"
+            onClick={() => void handleEnablePush()}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#947840]/10 dark:bg-[#C8AC70]/15 hover:bg-[#947840]/18 dark:hover:bg-[#C8AC70]/22 border border-[#947840]/25 dark:border-[#C8AC70]/30 text-[11px] font-semibold text-[#745B2B] dark:text-[#D8BE86] transition-colors cursor-pointer ${FOCUS_RING}`}
+          >
+            <Bell className="w-3 h-3 shrink-0" />
+            <span>Enable Push</span>
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={testingAlert}
+          onClick={() => void handleTestLiveAlert()}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#EFECE4] dark:bg-[#1A1A20] hover:border-[#947840]/50 dark:hover:border-[#C8AC70]/50 border border-[#E2DDD2] dark:border-white/[0.08] text-[11px] font-semibold text-[#171614] dark:text-[#F4F2EC] transition-colors disabled:opacity-55 cursor-pointer ${FOCUS_RING}`}
+        >
+          <Radio
+            className={`w-3 h-3 shrink-0 text-[#089981] ${testingAlert ? 'animate-pulse' : ''}`}
+          />
+          <span>{testingAlert ? 'Sending…' : 'Test Live Alert'}</span>
+        </button>
+      </div>
+
+      {alertFeedback && (
+        <div
+          className={`mb-2.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border ${
+            alertFeedback.kind === 'ok'
+              ? 'bg-[#089981]/10 border-[#089981]/25 text-[#089981]'
+              : 'bg-[#E11D48]/10 border-[#E11D48]/25 text-[#E11D48] dark:text-[#FB7185]'
+          }`}
+        >
+          {alertFeedback.text}
+        </div>
+      )}
+
       <div className="space-y-2 max-h-[52dvh] sm:max-h-72 overflow-y-auto pr-0.5">
-        {notifications.length === 0 ? (
+        {!shellLoaded && notifications.length === 0 ? (
+          <div className="py-8 px-4 flex flex-col items-center justify-center">
+            <GoltreeLoader size="sm" label="Syncing alerts…" />
+          </div>
+        ) : notifications.length === 0 ? (
           <div className="py-8 px-4 flex flex-col items-center justify-center text-center">
             <span className="h-11 w-11 rounded-2xl bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-white/[0.075] flex items-center justify-center text-[#6F6B61] dark:text-[#9E9A90] mb-3">
               <Bell className="w-5 h-5" />
@@ -1232,8 +1415,7 @@ export function PAShell({ children }: { children: React.ReactNode }) {
       {/* Floating Capsule Pill Mobile Bottom Nav (pa-mobile-nav preserved for native app containers) */}
       <nav
         aria-label="Mobile navigation"
-        className="pa-mobile-nav lg:hidden fixed bottom-3 left-3 right-3 mx-auto max-w-[420px] z-40 rounded-full px-1.5 py-1.5 goltree-capsule-nav grid grid-cols-5 items-center gap-0.5"
-        style={{ bottom: 'max(12px, env(safe-area-inset-bottom))' }}
+        className="pa-mobile-nav lg:hidden fixed bottom-[max(10px,env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[400px] z-40 h-[54px] rounded-full px-1.5 py-1 goltree-capsule-nav grid grid-cols-5 items-center gap-0.5"
       >
         {[
           { label: 'Accounts', href: '/pa/trading/accounts', icon: Wallet },
@@ -1248,14 +1430,14 @@ export function PAShell({ children }: { children: React.ReactNode }) {
             <SmartLink
               key={tab.label}
               href={tab.href}
-              className={`min-h-[46px] flex flex-col items-center justify-center py-1 px-1 text-[10px] font-semibold transition-all duration-150 rounded-full ${FOCUS_RING} ${
+              className={`h-full flex flex-col items-center justify-center gap-[2px] px-1 text-[9.5px] leading-none font-semibold transition-all duration-150 rounded-full ${FOCUS_RING} ${
                 active
-                  ? 'bg-[#947840]/[0.14] dark:bg-[#C8AC70]/[0.18] text-[#745B2B] dark:text-[#D8BE86] ring-1 ring-[#947840]/20 dark:ring-[#C8AC70]/25'
-                  : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
+                  ? 'bg-[#947840]/[0.14] dark:bg-[#C8AC70]/[0.18] text-[#745B2B] dark:text-[#D8BE86] ring-1 ring-[#947840]/25 dark:ring-[#C8AC70]/35'
+                  : 'text-[#5F5B52] dark:text-[#C8C4BA] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
               }`}
             >
-              <Icon className="w-[18px] h-[18px] mb-0.5" />
-              <span className="truncate max-w-full px-0.5">{tab.label}</span>
+              <Icon className="w-[17px] h-[17px]" />
+              <span className="truncate max-w-full tracking-tight">{tab.label}</span>
             </SmartLink>
           );
         })}
