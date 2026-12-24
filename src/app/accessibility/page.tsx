@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ALL_A11Y_LANGUAGES, getCmsAndA11y } from '@/lib/cms';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 
 export const dynamic = 'force-dynamic';
 
@@ -236,6 +237,7 @@ export default async function AccessibilityPage() {
           </div>
         </section>
       </main>
+      <PublicFooter cms={cms} />
     </div>
   );
 }

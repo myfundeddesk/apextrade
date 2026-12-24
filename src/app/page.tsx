@@ -30,6 +30,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { TerminalPreviewImage } from '@/components/TerminalPreviewImage';
 import { PublicFooter } from '@/components/layout/PublicFooter';
 import { InstrumentIcon } from '@/components/InstrumentIcon';
 import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
@@ -1533,41 +1534,40 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="rounded-2xl bg-[#131317] border border-[#E2DDD2] dark:border-white/[0.09] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)] overflow-hidden">
-                <div className="px-4 sm:px-5 h-11 border-b border-white/[0.075] bg-[#1A1A20] flex items-center justify-between gap-3">
+              <div className="rounded-2xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-white/[0.09] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.22)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)] overflow-hidden transition-colors">
+                <div className="px-4 sm:px-5 h-11 border-b border-[#E2DDD2] dark:border-white/[0.075] bg-[#F3F1EC] dark:bg-[#1A1A20] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#171614]/15 dark:bg-white/20" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#171614]/15 dark:bg-white/20" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#171614]/15 dark:bg-white/20" />
                   </div>
-                  <div className="px-3 py-1 rounded-full bg-[#0A0A0C] border border-white/[0.08] text-[11px] font-mono text-[#9E9A90] truncate max-w-[65%]">
+                  <div className="px-3 py-1 rounded-full bg-[#FCFBFA] dark:bg-[#0A0A0C] border border-[#E2DDD2] dark:border-white/[0.08] text-[11px] font-mono text-[#5F5B52] dark:text-[#9E9A90] truncate max-w-[65%]">
                     tv.goltree.com · Live Execution Terminal
                   </div>
-                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#34D399]">
+                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-medium text-[#067663] dark:text-[#34D399]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                     <span>Connected</span>
                   </div>
                 </div>
 
-                <div className="relative bg-[#0A0A0C]">
-                  <img
-                    src="/images/terminal-preview.png"
-                    alt="Goltree Web Trading Terminal with live TradingView charts and one-click order ticket"
+                <div className="relative bg-[#FCFBFA] dark:bg-[#0A0A0C]">
+                  <TerminalPreviewImage
+                    alt="Goltree Web Trading Terminal with TradingView Advanced Charts v34.0.0 and live tick-by-tick execution"
                     className="w-full h-auto block object-cover"
                   />
                 </div>
 
-                <div className="px-4 sm:px-6 py-4 bg-[#1A1A20] border-t border-white/[0.075] flex flex-wrap items-center justify-between gap-3">
+                <div className="px-4 sm:px-6 py-4 bg-[#F3F1EC] dark:bg-[#1A1A20] border-t border-[#E2DDD2] dark:border-white/[0.075] flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {[
-                      'TradingView Advanced Charts',
-                      '1-Click Buy / Sell Ticket',
-                      '< 18ms Execution',
-                      '32 Global Instruments',
+                      'TradingView v34.0 Advanced Charts',
+                      '1–8 Multi-Chart Layouts & Sync',
+                      'Live Tick-by-Tick Feed',
+                      'Bid / Ask + Bar Replay',
                     ].map((chip) => (
                       <span
                         key={chip}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C8AC70]/12 border border-[#C8AC70]/28 text-[11px] font-semibold text-[#D8BE86]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#947840]/12 dark:bg-[#C8AC70]/12 border border-[#947840]/28 dark:border-[#C8AC70]/28 text-[11px] font-semibold text-[#745B2B] dark:text-[#D8BE86]"
                       >
                         <Check className="w-3 h-3" />
                         <span>{chip}</span>
@@ -1576,7 +1576,7 @@ export default function HomePage() {
                   </div>
                   <Link
                     href={urls.terminal}
-                    className="text-xs font-semibold text-[#D8BE86] hover:text-[#F4F2EC] inline-flex items-center gap-1 transition-colors"
+                    className="text-xs font-semibold text-[#745B2B] dark:text-[#D8BE86] hover:text-[#171614] dark:hover:text-[#F4F2EC] inline-flex items-center gap-1 transition-colors"
                   >
                     <span>Open live workspace</span>
                     <ArrowRight className="w-3.5 h-3.5" />

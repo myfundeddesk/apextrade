@@ -25,6 +25,7 @@ import {
   Home,
   Layers,
   LayoutDashboard,
+  LayoutGrid,
   List,
   Lock,
   LogOut,
@@ -36,8 +37,10 @@ import {
   Plus,
   PlusCircle,
   Redo2,
+  Rewind,
   RotateCcw,
   Rows2,
+  Save,
   Search,
   Settings,
   SlidersHorizontal,
@@ -97,6 +100,23 @@ import {
   BottomAccountManager,
   type AccountManagerTab,
 } from './_components/BottomAccountManager';
+import {
+  ActiveLayoutIcon,
+  DEFAULT_SYNC_OPTIONS,
+  LayoutPickerPopover,
+  PANE_AREA_NAMES,
+  getLayoutDef,
+  getLayoutGridStyle,
+  type LayoutSyncOptions,
+} from './_components/LayoutPickerMenu';
+import {
+  BUILTIN_INDICATOR_PRESETS,
+  BarReplayControls,
+  IndicatorTemplatesPopover,
+  SaveLayoutPopover,
+  type CustomIndicatorTemplate,
+  type SavedChartLayout,
+} from './_components/TemplatesAndSaveMenus';
 
 type TerminalInterval =
   | '1'
@@ -123,7 +143,9 @@ type PhoneTabId = 'chart' | 'watchlist' | 'order' | 'positions';
 type HeaderMenuId =
   | 'interval'
   | 'chartType'
+  | 'templates'
   | 'layout'
+  | 'save'
   | 'account'
   | 'more'
   | null;
@@ -199,10 +221,14 @@ const DEFAULT_TERMINAL_CONTROLS: TerminalControls = {
 
 const DEFAULT_FAVORITES = ['XAUUSD', 'BTCUSD', 'EURUSD', 'GBPUSD', 'ETHUSD', 'US500'] as const;
 const DEFAULT_PANES: TerminalPane[] = [
-  { id: 'pane-0', symbol: 'XAUUSD', interval: '15', chartType: 1 },
+  { id: 'pane-0', symbol: 'XAUUSD', interval: '1', chartType: 1 },
   { id: 'pane-1', symbol: 'BTCUSD', interval: '15', chartType: 1 },
-  { id: 'pane-2', symbol: 'EURUSD', interval: '60', chartType: 1 },
+  { id: 'pane-2', symbol: 'EURUSD', interval: '15', chartType: 1 },
   { id: 'pane-3', symbol: 'US500', interval: '15', chartType: 1 },
+  { id: 'pane-4', symbol: 'GBPUSD', interval: '15', chartType: 1 },
+  { id: 'pane-5', symbol: 'ETHUSD', interval: '15', chartType: 1 },
+  { id: 'pane-6', symbol: 'USDJPY', interval: '60', chartType: 1 },
+  { id: 'pane-7', symbol: 'USTEC', interval: '15', chartType: 1 },
 ];
 
 const POPULAR_SYMBOLS = new Set([
@@ -236,7 +262,10 @@ const LOT_PRESETS = ['0.01', '0.05', '0.10', '0.50', '1.00'] as const;
 
 const FAVORITES_STORAGE_KEY = 'goltree-webtrading-favorites';
 const SOUND_STORAGE_KEY = 'goltree-webtrading-sound';
-const LAYOUT_STORAGE_KEY = 'goltree_tv_layout_v3';
+const LAYOUT_STORAGE_KEY = 'goltree_tv_layout_v4';
+const SAVED_LAYOUTS_STORAGE_KEY = 'goltree_tv_saved_layouts_v1';
+const INDICATOR_TPLS_STORAGE_KEY = 'goltree_tv_indicator_tpls_v1';
+const BID_ASK_HINT_STORAGE_KEY = 'goltree_tv_bidask_hint_dismissed_v1';
 const ALERTS_STORAGE_KEY = 'goltree_tv_alerts_v1';
 
 const SIDE_TITLES: Record<SideViewId, string> = {
@@ -439,8 +468,24 @@ function WebTradingInner() {
   const [favorites, setFavorites] = useState<string[]>([...DEFAULT_FAVORITES]);
   const [storageHydrated, setStorageHydrated] = useState(false);
 
-  // Multi-Chart Workspace Layout State
-  const [layoutMode, setLayoutMode] = useState<ChartLayoutMode>('1');
+  // Multi-Chart Workspace Layout State (1..8 layouts + sync toggles + saved layouts)
+  const [layoutMode, setLayoutMode] = useState<string>('1');
+  const [layoutSync, setLayoutSync] = useState<LayoutSyncOptions>(DEFAULT_SYNC_OPTIONS);
+  const [activeLayoutName, setActiveLayoutName] = useState<string>('Default Workspace');
+  const [autosaveLayout, setAutosaveLayout] = useState<boolean>(true);
+  const [savedLayouts, setSavedLayouts] = useState<SavedChartLayout[]>([]);
+  const [customTemplates, setCustomTemplates] = useState<CustomIndicatorTemplate[]>([]);
+  const [priceType, setPriceType] = useState<'bid' | 'ask'>('bid');
+  const [showBidAskHint, setShowBidAskHint] = useState(false);
+  const [syncedCrosshairTime, setSyncedCrosshairTime] = useState<number | null>(null);
+
+  // Bar Replay State (native TradingView CL v34.0.0 IBarReplayApi)
+  const [replayOpen, setReplayOpen] = useState(false);
+  const [replayActive, setReplayActive] = useState(false);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySelecting, setReplaySelecting] = useState(false);
+  const [replaySpeedMs, setReplaySpeedMs] = useState(1000);
+
   const [panes, setPanes] = useState<TerminalPane[]>(() =>
     urlSymbol
       ? [{ ...DEFAULT_PANES[0], symbol: urlSymbol }, ...DEFAULT_PANES.slice(1)]
@@ -628,37 +673,51 @@ function WebTradingInner() {
       const savedLayout = localStorage.getItem(LAYOUT_STORAGE_KEY);
       if (savedLayout) {
         const parsed = JSON.parse(savedLayout) as {
-          layoutMode?: ChartLayoutMode;
+          layoutMode?: string;
+          layoutSync?: Partial<LayoutSyncOptions>;
+          activeLayoutName?: string;
+          autosaveLayout?: boolean;
+          priceType?: 'bid' | 'ask';
           panes?: Partial<TerminalPane>[];
           activePaneIndex?: number;
         };
-        if (
-          parsed.layoutMode === '1' ||
-          parsed.layoutMode === '2-v' ||
-          parsed.layoutMode === '2-h' ||
-          parsed.layoutMode === '4'
-        ) {
-          setLayoutMode(parsed.layoutMode);
+        if (typeof parsed.layoutMode === 'string' && parsed.layoutMode.trim()) {
+          setLayoutMode(getLayoutDef(parsed.layoutMode).id);
         }
-        if (Array.isArray(parsed.panes) && parsed.panes.length === 4) {
-          const validPanes: TerminalPane[] = parsed.panes.map((p, idx) => ({
-            id: `pane-${idx}`,
-            symbol:
-              typeof p?.symbol === 'string' && p.symbol.trim()
-                ? p.symbol.trim().toUpperCase()
-                : DEFAULT_PANES[idx].symbol,
-            interval: (VALID_INTERVALS.has(String(p?.interval))
-              ? String(p?.interval)
-              : DEFAULT_PANES[idx].interval) as TerminalInterval,
-            chartType: typeof p?.chartType === 'number' ? p.chartType : 1,
-          }));
+        if (parsed.layoutSync && typeof parsed.layoutSync === 'object') {
+          setLayoutSync({ ...DEFAULT_SYNC_OPTIONS, ...parsed.layoutSync });
+        }
+        if (typeof parsed.activeLayoutName === 'string' && parsed.activeLayoutName.trim()) {
+          setActiveLayoutName(parsed.activeLayoutName.trim());
+        }
+        if (typeof parsed.autosaveLayout === 'boolean') {
+          setAutosaveLayout(parsed.autosaveLayout);
+        }
+        if (parsed.priceType === 'bid' || parsed.priceType === 'ask') {
+          setPriceType(parsed.priceType);
+        }
+        if (Array.isArray(parsed.panes) && parsed.panes.length >= 1) {
+          const validPanes: TerminalPane[] = DEFAULT_PANES.map((def, idx) => {
+            const p = parsed.panes?.[idx];
+            return {
+              id: `pane-${idx}`,
+              symbol:
+                typeof p?.symbol === 'string' && p.symbol.trim()
+                  ? p.symbol.trim().toUpperCase()
+                  : def.symbol,
+              interval: (VALID_INTERVALS.has(String(p?.interval))
+                ? String(p?.interval)
+                : def.interval) as TerminalInterval,
+              chartType: typeof p?.chartType === 'number' ? p.chartType : def.chartType,
+            };
+          });
           if (urlSymbol) {
             validPanes[0] = { ...validPanes[0], symbol: urlSymbol };
             setActivePaneIndex(0);
           } else if (
             typeof parsed.activePaneIndex === 'number' &&
             parsed.activePaneIndex >= 0 &&
-            parsed.activePaneIndex < 4
+            parsed.activePaneIndex < 8
           ) {
             setActivePaneIndex(parsed.activePaneIndex);
           }
@@ -666,6 +725,23 @@ function WebTradingInner() {
         }
       } else if (urlSymbol) {
         setPanes((prev) => [{ ...prev[0], symbol: urlSymbol }, ...prev.slice(1)]);
+      }
+
+      const rawSaved = localStorage.getItem(SAVED_LAYOUTS_STORAGE_KEY);
+      if (rawSaved) {
+        const parsedSaved = JSON.parse(rawSaved);
+        if (Array.isArray(parsedSaved)) setSavedLayouts(parsedSaved);
+      }
+
+      const rawTpls = localStorage.getItem(INDICATOR_TPLS_STORAGE_KEY);
+      if (rawTpls) {
+        const parsedTpls = JSON.parse(rawTpls);
+        if (Array.isArray(parsedTpls)) setCustomTemplates(parsedTpls);
+      }
+
+      const bidAskDismissed = localStorage.getItem(BID_ASK_HINT_STORAGE_KEY);
+      if (!bidAskDismissed && typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        setShowBidAskHint(true);
       }
 
       const savedAlerts = localStorage.getItem(ALERTS_STORAGE_KEY);
@@ -695,14 +771,36 @@ function WebTradingInner() {
   }, [soundEnabled, storageHydrated]);
 
   useEffect(() => {
-    if (!storageHydrated) return;
+    if (!storageHydrated || !autosaveLayout) return;
     try {
       localStorage.setItem(
         LAYOUT_STORAGE_KEY,
-        JSON.stringify({ layoutMode, panes, activePaneIndex })
+        JSON.stringify({
+          layoutMode,
+          layoutSync,
+          activeLayoutName,
+          autosaveLayout,
+          priceType,
+          panes,
+          activePaneIndex,
+        })
       );
     } catch {}
-  }, [layoutMode, panes, activePaneIndex, storageHydrated]);
+  }, [layoutMode, layoutSync, activeLayoutName, autosaveLayout, priceType, panes, activePaneIndex, storageHydrated]);
+
+  useEffect(() => {
+    if (!storageHydrated) return;
+    try {
+      localStorage.setItem(SAVED_LAYOUTS_STORAGE_KEY, JSON.stringify(savedLayouts));
+    } catch {}
+  }, [savedLayouts, storageHydrated]);
+
+  useEffect(() => {
+    if (!storageHydrated) return;
+    try {
+      localStorage.setItem(INDICATOR_TPLS_STORAGE_KEY, JSON.stringify(customTemplates));
+    } catch {}
+  }, [customTemplates, storageHydrated]);
 
   useEffect(() => {
     if (!storageHydrated) return;
@@ -1139,21 +1237,133 @@ function WebTradingInner() {
 
   const toggleFullscreen = useCallback(async () => {
     try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-      else await document.exitFullscreen();
+      if (!document.fullscreenElement) {
+        // Exness Fullscreen: collapse right drawer & bottom account manager automatically so chart fills edge-to-edge
+        setSideView(null);
+        setAccountMgrOpen(false);
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
     } catch {}
   }, []);
 
+  const layoutDef = useMemo(() => getLayoutDef(layoutMode), [layoutMode]);
+
   const changeLayoutMode = useCallback(
-    (next: ChartLayoutMode) => {
-      setLayoutMode(next);
-      if (next === '2-v' || next === '2-h') {
-        setActivePaneIndex((prev) => (prev > 1 ? 0 : prev));
-      }
-      appendLog('SYSTEM', 'info', `Layout switched to ${next.toUpperCase()}`);
+    (next: string) => {
+      const def = getLayoutDef(next);
+      setLayoutMode(def.id);
+      setActivePaneIndex((prev) => (prev >= def.count ? 0 : prev));
+      appendLog('SYSTEM', 'info', `Layout switched to ${def.count} chart${def.count > 1 ? 's' : ''} (${def.label})`);
     },
     [appendLog]
   );
+
+  const toggleLayoutSync = useCallback((key: keyof LayoutSyncOptions) => {
+    setLayoutSync((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const handleSaveCurrentLayout = useCallback(async () => {
+    const activeApi = chartApisRef.current[activePaneIndex];
+    const chartState = activeApi ? await activeApi.saveState().catch(() => null) : null;
+    try {
+      localStorage.setItem(
+        LAYOUT_STORAGE_KEY,
+        JSON.stringify({
+          layoutMode,
+          layoutSync,
+          activeLayoutName,
+          autosaveLayout,
+          priceType,
+          panes,
+          activePaneIndex,
+        })
+      );
+    } catch {}
+    setSavedLayouts((prev) => {
+      const idx = prev.findIndex((l) => l.name === activeLayoutName);
+      const entry: SavedChartLayout = {
+        id: idx >= 0 ? prev[idx].id : `lay-${Date.now()}`,
+        name: activeLayoutName,
+        layoutId: layoutMode,
+        updatedAt: Date.now(),
+        panes: panes.map((p) => ({ symbol: p.symbol, interval: p.interval, chartType: p.chartType })),
+        chartState,
+      };
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = entry;
+        return copy;
+      }
+      return [entry, ...prev].slice(0, 20);
+    });
+    notifyUser('ok', `Saved layout "${activeLayoutName}"`, 'ok', 'SYSTEM');
+  }, [activePaneIndex, layoutMode, layoutSync, activeLayoutName, autosaveLayout, priceType, panes, notifyUser]);
+
+  const handleLoadSavedLayout = useCallback(
+    async (lay: SavedChartLayout) => {
+      setActiveLayoutName(lay.name);
+      setLayoutMode(getLayoutDef(lay.layoutId).id);
+      if (Array.isArray(lay.panes) && lay.panes.length) {
+        setPanes(
+          DEFAULT_PANES.map((def, idx) => {
+            const p = lay.panes[idx];
+            return {
+              id: `pane-${idx}`,
+              symbol: p?.symbol || def.symbol,
+              interval: (VALID_INTERVALS.has(String(p?.interval)) ? p?.interval : def.interval) as TerminalInterval,
+              chartType: typeof p?.chartType === 'number' ? p.chartType : def.chartType,
+            };
+          })
+        );
+      }
+      if (lay.chartState) {
+        setTimeout(() => {
+          void chartApisRef.current[0]?.loadState(lay.chartState!);
+        }, 450);
+      }
+      notifyUser('ok', `Loaded layout "${lay.name}"`, 'ok', 'SYSTEM');
+    },
+    [notifyUser]
+  );
+
+  const handleTogglePriceType = useCallback(() => {
+    setPriceType((prev) => {
+      const next = prev === 'bid' ? 'ask' : 'bid';
+      notifyUser('ok', `Chart switched to ${next.toUpperCase()} price feed`, 'ok', 'SYSTEM');
+      return next;
+    });
+    setShowBidAskHint(false);
+    try {
+      localStorage.setItem(BID_ASK_HINT_STORAGE_KEY, '1');
+    } catch {}
+  }, [notifyUser]);
+
+  const handleDismissBidAskHint = useCallback(() => {
+    setShowBidAskHint(false);
+    try {
+      localStorage.setItem(BID_ASK_HINT_STORAGE_KEY, '1');
+    } catch {}
+  }, []);
+
+  const handleStartReplay = useCallback(async () => {
+    setReplayOpen(true);
+    setReplaySelecting(true);
+    try {
+      await chartApisRef.current[activePaneIndex]?.selectReplayBar();
+    } finally {
+      setReplaySelecting(false);
+    }
+  }, [activePaneIndex]);
+
+  const handleExitReplay = useCallback(() => {
+    chartApisRef.current[activePaneIndex]?.stopReplay();
+    setReplayOpen(false);
+    setReplayActive(false);
+    setReplayPlaying(false);
+    setReplaySelecting(false);
+  }, [activePaneIndex]);
 
   const toggleMenu = (id: HeaderMenuId, e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -1163,9 +1373,14 @@ function WebTradingInner() {
 
   const closeMenu = useCallback(() => setOpenMenu({ id: null, rect: null }), []);
 
-  // Keyboard shortcuts (`P`, `Shift+F`, `1-4`, `B`, `S`, `?`, `Esc`)
+  // Keyboard shortcuts (`P`, `Shift+F`, `Ctrl+S`, `1-4`, `B`, `S`, `?`, `Esc`)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        void handleSaveCurrentLayout();
+        return;
+      }
       if (e.key === 'Escape') {
         closeMenu();
         setPhoneMoreOpen(false);
@@ -1216,7 +1431,7 @@ function WebTradingInner() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [closeMenu, toggleFullscreen, changeLayoutMode]);
+  }, [closeMenu, toggleFullscreen, changeLayoutMode, handleSaveCurrentLayout]);
 
   // Drag-resize right drawer width on desktop
   const handleSideResizeDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1248,7 +1463,11 @@ function WebTradingInner() {
     (sym: string, targetPaneIdx?: number) => {
       const upper = sym.toUpperCase();
       const idx = targetPaneIdx ?? activePaneIndex;
-      setPanes((prev) => prev.map((p, i) => (i === idx ? { ...p, symbol: upper } : p)));
+      if (layoutSync.symbol) {
+        setPanes((prev) => prev.map((p) => ({ ...p, symbol: upper })));
+      } else {
+        setPanes((prev) => prev.map((p, i) => (i === idx ? { ...p, symbol: upper } : p)));
+      }
       if (targetPaneIdx !== undefined) setActivePaneIndex(targetPaneIdx);
       setTriggerPrice('');
       setStopLoss('');
@@ -1260,15 +1479,20 @@ function WebTradingInner() {
         setSideView((prev) => (prev === 'watchlist' ? null : prev));
       }
     },
-    [activePaneIndex, isMobile]
+    [activePaneIndex, isMobile, layoutSync.symbol]
   );
 
   const setActiveInterval = useCallback(
     (next: TerminalInterval) => {
-      setPanes((prev) => prev.map((p, i) => (i === activePaneIndex ? { ...p, interval: next } : p)));
-      getActiveApi()?.setResolution(next);
+      if (layoutSync.interval) {
+        setPanes((prev) => prev.map((p) => ({ ...p, interval: next })));
+        Object.values(chartApisRef.current).forEach((api) => api?.setResolution(next));
+      } else {
+        setPanes((prev) => prev.map((p, i) => (i === activePaneIndex ? { ...p, interval: next } : p)));
+        getActiveApi()?.setResolution(next);
+      }
     },
-    [activePaneIndex, getActiveApi]
+    [activePaneIndex, getActiveApi, layoutSync.interval]
   );
 
   const setActiveChartType = useCallback(
@@ -1761,26 +1985,23 @@ function WebTradingInner() {
   const freeMarginCents = equityCents - usedMarginCents;
   const marginLevel = usedMarginCents > 0 ? (equityCents / usedMarginCents) * 100 : null;
 
-  // Visible panes
+  // Visible panes (supports all 42 layouts: 1 to 8 charts!)
   const visiblePaneEntries = useMemo(() => {
-    if (layoutMode === '1') {
-      return [{ pane: panes[activePaneIndex] || panes[0], idx: activePaneIndex }];
+    if (layoutDef.count === 1) {
+      return [{ pane: panes[activePaneIndex] || panes[0], idx: activePaneIndex, area: 'a' }];
     }
-    if (layoutMode === '2-v' || layoutMode === '2-h') {
-      return panes.slice(0, 2).map((pane, idx) => ({ pane, idx }));
-    }
-    return panes.slice(0, 4).map((pane, idx) => ({ pane, idx }));
-  }, [layoutMode, panes, activePaneIndex]);
+    return panes.slice(0, layoutDef.count).map((pane, idx) => ({
+      pane,
+      idx,
+      area: PANE_AREA_NAMES[idx] || 'a',
+    }));
+  }, [layoutDef, panes, activePaneIndex]);
 
-  const isMulti = layoutMode !== '1';
-  const gridClass =
-    layoutMode === '1'
-      ? 'grid-cols-1 grid-rows-1'
-      : layoutMode === '2-v'
-        ? 'grid-cols-1 md:grid-cols-2 grid-rows-1'
-        : layoutMode === '2-h'
-          ? 'grid-cols-1 md:grid-rows-2'
-          : 'grid-cols-1 md:grid-cols-2 md:grid-rows-2';
+  const isMulti = layoutDef.count > 1;
+  const gridStyle = useMemo(
+    () => (isMulti && !isMobile ? getLayoutGridStyle(layoutDef) : undefined),
+    [isMulti, isMobile, layoutDef]
+  );
 
   const handleTakeScreenshot = async () => {
     const chartApi = getActiveApi();
@@ -1970,36 +2191,54 @@ function WebTradingInner() {
           <span className="hidden xl:inline text-[#171614] dark:text-[#F4F2EC]">Indicators</span>
         </button>
 
-        <span className="hidden sm:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
-
-        {/* Multi-Chart Layout Picker (1 / 2V / 2H / 4G) */}
+        {/* 4-Squares Indicator Templates (Exness parity) */}
         <button
           type="button"
-          onClick={(e) => toggleMenu('layout', e)}
+          onClick={(e) => toggleMenu('templates', e)}
           aria-haspopup="menu"
-          title="Select chart layout"
-          className={`hidden sm:inline-flex h-[34px] px-2 rounded-md items-center gap-1 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
-            openMenu.id === 'layout' || isMulti
+          title="Indicator templates"
+          aria-label="Indicator templates"
+          className={`hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
+            openMenu.id === 'templates'
               ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
-              : ''
+              : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
           }`}
         >
-          {layoutMode === '1' && <Square className="w-4 h-4" />}
-          {layoutMode === '2-v' && <Columns2 className="w-4 h-4" />}
-          {layoutMode === '2-h' && <Rows2 className="w-4 h-4" />}
-          {layoutMode === '4' && <Grid2x2 className="w-4 h-4" />}
-          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
+          <LayoutGrid className="w-[16px] h-[16px]" />
         </button>
 
-        {/* Undo / Redo / Reset View (xl+) */}
-        <span className="hidden xl:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
+        {/* << Bar Replay (native TradingView CL v34.0.0) */}
+        <button
+          type="button"
+          onClick={() => {
+            closeMenu();
+            if (replayOpen) {
+              handleExitReplay();
+            } else {
+              void handleStartReplay();
+            }
+          }}
+          title="Bar Replay"
+          aria-label="Bar Replay"
+          aria-pressed={replayOpen}
+          className={`hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
+            replayOpen || replayActive
+              ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
+              : 'text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
+          }`}
+        >
+          <Rewind className="w-[16px] h-[16px]" />
+        </button>
+
+        {/* Undo / Redo / Reset View (lg+) */}
+        <span className="hidden lg:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
         <button
           type="button"
           disabled={!undoRedoState.enableUndo}
           onClick={() => getActiveApi()?.undo()}
           title="Undo"
           aria-label="Undo"
-          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
+          className="hidden lg:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
         >
           <Undo2 className="w-4 h-4" />
         </button>
@@ -2009,150 +2248,64 @@ function WebTradingInner() {
           onClick={() => getActiveApi()?.redo()}
           title="Redo"
           aria-label="Redo"
-          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
+          className="hidden lg:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC] disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default"
         >
           <Redo2 className="w-4 h-4" />
         </button>
+
+        {/* Center Flexible Spacer */}
+        <span className="flex-1 min-w-[4px]" />
+
+        {/* Exness Right Cluster: 1-8 Multi-Chart Layout Picker */}
         <button
           type="button"
-          onClick={() => getActiveApi()?.resetView()}
-          title="Reset chart view"
-          aria-label="Reset chart view"
-          className="hidden xl:grid w-[28px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#947840] dark:hover:text-[#D8BE86]"
+          onClick={(e) => toggleMenu('layout', e)}
+          aria-haspopup="menu"
+          title={`Select chart layout (${layoutDef.count} chart${layoutDef.count > 1 ? 's' : ''})`}
+          className={`hidden sm:inline-flex h-[32px] px-2 rounded-md items-center gap-1.5 shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
+            openMenu.id === 'layout' || isMulti
+              ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
+              : ''
+          }`}
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <ActiveLayoutIcon layoutId={layoutMode} />
         </button>
 
-        {/* Center Spacer + Scalper Toggle Pill (desktop centered) */}
-        <span className="flex-1 min-w-[4px]" />
+        {/* Save v Layout Menu (Exness parity) */}
+        <button
+          type="button"
+          onClick={(e) => toggleMenu('save', e)}
+          aria-haspopup="menu"
+          title={`Save or manage layout (${activeLayoutName})`}
+          className={`hidden lg:inline-flex h-[32px] px-2 rounded-md items-center gap-1 text-[12px] font-semibold shrink-0 hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] transition-colors ${
+            openMenu.id === 'save'
+              ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14]'
+              : 'text-[#171614] dark:text-[#F4F2EC]'
+          }`}
+        >
+          <span>Save</span>
+          <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90]" />
+        </button>
+
+        {/* Scalper Lightning Toggle (P) */}
         <button
           type="button"
           onClick={() => setScalperOpen((v) => !v)}
-          title="Scalper (P)"
+          title="Quick Execution Scalper (P)"
+          aria-label="Scalper"
           aria-pressed={scalperOpen}
-          className={`hidden md:inline-flex h-[30px] px-2.5 rounded-full items-center gap-2 text-[12px] font-semibold shrink-0 border transition-colors ${
+          className={`hidden md:grid w-[32px] h-[32px] rounded-md place-items-center shrink-0 transition-colors ${
             scalperOpen
-              ? 'bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] border-[#947840]/35 dark:border-[#C8AC70]/45 text-[#947840] dark:text-[#D8BE86]'
-              : 'bg-[#EFECE4] dark:bg-[#1A1A20] border-[#E2DDD2] dark:border-[#24242C] text-[#5F5B52] dark:text-[#9E9A90] hover:text-[#171614] dark:hover:text-[#F4F2EC]'
+              ? 'bg-[#947840]/14 dark:bg-[#C8AC70]/[0.18] text-[#947840] dark:text-[#D8BE86] ring-1 ring-[#947840]/35 dark:ring-[#C8AC70]/45'
+              : 'text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#947840] dark:hover:text-[#D8BE86]'
           }`}
         >
-          <Zap className={`w-3.5 h-3.5 ${scalperOpen ? 'fill-current' : ''}`} />
-          <span className="hidden lg:inline">Scalper</span>
-          <span
-            className={`w-[28px] h-[16px] rounded-full relative transition-colors ${
-              scalperOpen
-                ? 'bg-[#947840] dark:bg-[#C8AC70]'
-                : 'bg-[#D4CEC2] dark:bg-[#2E2E38]'
-            }`}
-          >
-            <span
-              className={`absolute top-[2px] left-[2px] w-[12px] h-[12px] rounded-full bg-white shadow-sm transition-transform ${
-                scalperOpen ? 'translate-x-[12px]' : 'translate-x-0'
-              }`}
-            />
-          </span>
-        </button>
-        <span className="flex-1 min-w-[4px]" />
-
-        {/* Right Quick Trade Pill: SELL bid | spread | BUY ask (desktop lg+) */}
-        {activeQuote && (
-          <div className="hidden lg:inline-flex items-stretch h-[28px] rounded-md overflow-hidden shrink-0 border border-[#E2DDD2] dark:border-[#24242C]">
-            <button
-              type="button"
-              disabled={isSideDisabled('SELL')}
-              onClick={() => handleQuickPillTrade('SELL')}
-              className="px-2.5 bg-[#F23645] hover:bg-[#D62839] text-white flex flex-col justify-center leading-[1.05] text-[11px] font-mono font-bold tabular-nums disabled:opacity-45 transition-colors"
-              title={oneClick ? `1-Click Sell ${parsedVol.toFixed(2)} ${activeSymbol}` : `Sell ${activeSymbol}`}
-            >
-              <small className="font-sans text-[8.5px] font-semibold opacity-90 uppercase tracking-wider">
-                Sell
-              </small>
-              <span>{activeQuote.bid.toFixed(activeQuote.digits)}</span>
-            </button>
-            <span className="px-1.5 bg-[#EFECE4] dark:bg-[#0A0A0C] text-[#5F5B52] dark:text-[#9E9A90] text-[10px] font-mono font-semibold flex items-center tabular-nums">
-              {spreadPips.toFixed(1)}
-            </span>
-            <button
-              type="button"
-              disabled={isSideDisabled('BUY')}
-              onClick={() => handleQuickPillTrade('BUY')}
-              className="px-2.5 bg-[#089981] hover:bg-[#067A66] text-white flex flex-col justify-center leading-[1.05] text-[11px] font-mono font-bold tabular-nums disabled:opacity-45 transition-colors"
-              title={oneClick ? `1-Click Buy ${parsedVol.toFixed(2)} ${activeSymbol}` : `Buy ${activeSymbol}`}
-            >
-              <small className="font-sans text-[8.5px] font-semibold opacity-90 uppercase tracking-wider">
-                Buy
-              </small>
-              <span>{activeQuote.ask.toFixed(activeQuote.digits)}</span>
-            </button>
-          </div>
-        )}
-
-        <span className="hidden lg:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-1 shrink-0" />
-
-        {/* Sound (xl+) */}
-        <button
-          type="button"
-          onClick={() => setSoundEnabled((s) => !s)}
-          title={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
-          aria-label="Toggle sound"
-          className="hidden xl:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20]"
-        >
-          {soundEnabled ? (
-            <Volume2 className="w-4 h-4 text-[#947840] dark:text-[#C8AC70]" />
-          ) : (
-            <VolumeX className="w-4 h-4" />
-          )}
+          <Zap className={`w-4 h-4 ${scalperOpen ? 'fill-current' : ''}`} />
         </button>
 
-        {/* Chart Settings (lg+) */}
-        <button
-          type="button"
-          onClick={() => getActiveApi()?.openSettings()}
-          title="Chart settings"
-          aria-label="Chart settings"
-          className="hidden lg:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
+        <span className="hidden lg:block w-px h-[20px] bg-[#E2DDD2] dark:bg-[#24242C] mx-0.5 shrink-0" />
 
-        {/* Fullscreen (lg+) */}
-        <button
-          type="button"
-          onClick={() => void toggleFullscreen()}
-          title="Fullscreen (Shift+F)"
-          aria-label="Fullscreen"
-          className="hidden lg:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
-        >
-          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-        </button>
-
-        {/* 1-Tap Chart Snapshot (desktop/tablet; on mobile inside ⋯ popover) */}
-        <button
-          type="button"
-          onClick={() => void handleTakeScreenshot()}
-          title="Take chart snapshot"
-          aria-label="Take chart snapshot"
-          className="hidden md:grid w-[32px] h-[34px] rounded-md place-items-center shrink-0 text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-all"
-        >
-          <Camera className="w-4 h-4" />
-        </button>
-
-        {/* Theme Toggle (desktop/tablet) */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          aria-label="Toggle theme"
-          className="hidden md:grid w-[30px] h-[34px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
-        >
-          {resolvedTheme === 'dark' ? (
-            <Sun className="w-4 h-4 text-[#D8BE86]" />
-          ) : (
-            <Moon className="w-4 h-4 text-[#947840]" />
-          )}
-        </button>
-
-        {/* Account Switcher Pill / Open Account CTA (desktop/tablet; on mobile inside More sheet + compact indicator) */}
+        {/* Account Switcher Pill / Open Account CTA (Exness right cluster) */}
         {authRequired ? (
           <TerminalLink
             href={loginHref}
@@ -2175,34 +2328,142 @@ function WebTradingInner() {
             type="button"
             onClick={(e) => toggleMenu('account', e)}
             aria-haspopup="menu"
-            className={`hidden md:inline-flex h-[30px] px-2 rounded-md bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#2E2E38] items-center gap-1.5 text-[11.5px] shrink-0 whitespace-nowrap hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 transition-colors ${
+            className={`hidden md:inline-flex h-[30px] px-2.5 rounded-md bg-[#EFECE4] dark:bg-[#1A1A20] border border-[#E2DDD2] dark:border-[#2E2E38] items-center gap-1.5 text-[11.5px] shrink-0 whitespace-nowrap hover:border-[#947840]/60 dark:hover:border-[#C8AC70]/60 transition-colors ${
               openMenu.id === 'account' ? 'border-[#947840] dark:border-[#C8AC70]' : ''
             }`}
           >
-            {selectedAccount && (
-              <>
-                <span
-                  className={`px-1 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider leading-none ${
-                    selectedAccount.mode === 'REAL'
-                      ? 'bg-[#089981]/15 text-[#089981]'
-                      : 'bg-[#947840]/[0.12] text-[#745B2B] dark:bg-[#C8AC70]/20 dark:text-[#D8BE86]'
-                  }`}
-                >
-                  {selectedAccount.mode}
-                </span>
-                <span className="hidden xl:inline font-mono text-[#5F5B52] dark:text-[#9E9A90] font-semibold tabular-nums">
-                  #{selectedAccount.number}
-                </span>
-              </>
-            )}
             <span className="font-mono font-bold tabular-nums text-[#171614] dark:text-[#F4F2EC]">
               {selectedAccount
-                ? formatUsdCents(equityCents, { hide: hideBalance })
-                : '$0.00'}
+                ? `${formatUsdCents(equityCents, { hide: hideBalance }).replace('$', '')} USD`
+                : '0.00 USD'}
             </span>
+            {selectedAccount && (
+              <span
+                className={`px-1.5 py-[2px] rounded text-[9px] font-bold uppercase tracking-wider leading-none ${
+                  selectedAccount.mode === 'REAL'
+                    ? 'bg-[#089981]/15 text-[#089981]'
+                    : 'bg-[#947840]/[0.14] text-[#745B2B] dark:bg-[#C8AC70]/22 dark:text-[#D8BE86]'
+                }`}
+              >
+                {selectedAccount.mode}
+              </span>
+            )}
             <ChevronDown className="w-3 h-3 text-[#5F5B52] dark:text-[#9E9A90] shrink-0" />
           </button>
         )}
+
+        {/* 1-Tap Chart Snapshot (Exness order: Account -> Camera -> Fullscreen -> Sell/Buy -> Bid/Ask) */}
+        <button
+          type="button"
+          onClick={() => void handleTakeScreenshot()}
+          title="Take chart snapshot"
+          aria-label="Take chart snapshot"
+          className="hidden md:grid w-[30px] h-[32px] rounded-md place-items-center shrink-0 text-[#947840] dark:text-[#D8BE86] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] active:scale-95 transition-all"
+        >
+          <Camera className="w-4 h-4" />
+        </button>
+
+        {/* Fullscreen (Shift+F — expands chart edge-to-edge matching Exness fullscreen!) */}
+        <button
+          type="button"
+          onClick={() => void toggleFullscreen()}
+          title={isFullscreen ? 'Exit fullscreen (Shift+F)' : 'Fullscreen (Shift+F)'}
+          aria-label="Fullscreen"
+          className="hidden md:grid w-[30px] h-[32px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
+        >
+          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+        </button>
+
+        {/* Top-Right Instant Execution Pill: Sell | Spread | Buy (exact Exness placement) */}
+        {activeQuote && (
+          <div className="hidden lg:inline-flex items-stretch h-[28px] rounded-[5px] overflow-hidden shrink-0 border border-[#E2DDD2] dark:border-[#24242C] ml-0.5">
+            <button
+              type="button"
+              disabled={isSideDisabled('SELL')}
+              onClick={() => handleQuickPillTrade('SELL')}
+              className="px-2.5 bg-[#E11D48] hover:bg-[#BE123C] dark:bg-[#F23645] dark:hover:bg-[#D62839] text-white inline-flex items-center gap-1 text-[11px] font-mono font-bold tabular-nums disabled:opacity-45 transition-colors"
+              title={oneClick ? `1-Click Sell ${parsedVol.toFixed(2)} ${activeSymbol}` : `Sell ${activeSymbol}`}
+            >
+              <span className="font-sans text-[10px] font-semibold opacity-90">Sell</span>
+              <span>{activeQuote.bid.toFixed(activeQuote.digits)}</span>
+            </button>
+            <span className="px-1.5 bg-[#EFECE4] dark:bg-[#0A0A0C] text-[#5F5B52] dark:text-[#9E9A90] text-[10px] font-mono font-semibold flex items-center tabular-nums">
+              {activeQuote.category === 'METALS' || activeQuote.category === 'CRYPTO' || activeQuote.category === 'STOCKS' || activeQuote.category === 'INDICES'
+                ? (activeQuote.ask - activeQuote.bid).toFixed(Math.min(activeQuote.digits, 2))
+                : spreadPips.toFixed(1)}
+            </span>
+            <button
+              type="button"
+              disabled={isSideDisabled('BUY')}
+              onClick={() => handleQuickPillTrade('BUY')}
+              className="px-2.5 bg-[#089981] hover:bg-[#067A66] text-white inline-flex items-center gap-1 text-[11px] font-mono font-bold tabular-nums disabled:opacity-45 transition-colors"
+              title={oneClick ? `1-Click Buy ${parsedVol.toFixed(2)} ${activeSymbol}` : `Buy ${activeSymbol}`}
+            >
+              <span className="font-sans text-[10px] font-semibold opacity-90">Buy</span>
+              <span>{activeQuote.ask.toFixed(activeQuote.digits)}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Bid / Ask Chart Basis Toggle (exact Exness top-right button) */}
+        <div className="relative hidden md:block shrink-0 ml-0.5">
+          <button
+            type="button"
+            onClick={handleTogglePriceType}
+            title="Switch between bid and ask charts to see your exact buy or sell price"
+            aria-label={`Chart price basis: ${priceType.toUpperCase()}. Click to toggle.`}
+            className={`h-[28px] px-2.5 rounded-[5px] text-[11.5px] font-bold border transition-colors ${
+              priceType === 'ask'
+                ? 'border-[#089981] bg-[#089981]/14 text-[#089981]'
+                : 'border-[#947840] dark:border-[#C8AC70] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] text-[#947840] dark:text-[#D8BE86]'
+            }`}
+          >
+            {priceType === 'bid' ? 'Bid' : 'Ask'}
+          </button>
+          {showBidAskHint && (
+            <div className="absolute right-0 top-[36px] z-[1050] w-[248px] rounded-xl bg-[#131317] text-[#F4F2EC] border border-[#C8AC70]/45 shadow-2xl p-3 text-left">
+              <p className="text-[12px] leading-snug text-[#EAE6DC]">
+                Switch between <strong className="text-[#D8BE86]">bid</strong> and{' '}
+                <strong className="text-[#D8BE86]">ask</strong> charts to see your exact buy or sell price.
+              </p>
+              <div className="mt-2.5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleDismissBidAskHint}
+                  className="h-[26px] px-3 rounded-md bg-[#C8AC70] text-[#0A0A0C] text-[11.5px] font-bold hover:bg-[#D8BE86] transition-colors"
+                >
+                  Got it
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Chart Settings (xl+) */}
+        <button
+          type="button"
+          onClick={() => getActiveApi()?.openSettings()}
+          title="Chart settings"
+          aria-label="Chart settings"
+          className="hidden xl:grid w-[28px] h-[32px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
+        >
+          <Settings className="w-4 h-4" />
+        </button>
+
+        {/* Theme Toggle (desktop/tablet) */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label="Toggle theme"
+          className="hidden md:grid w-[28px] h-[32px] rounded-md place-items-center shrink-0 text-[#5F5B52] dark:text-[#9E9A90] hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] hover:text-[#171614] dark:hover:text-[#F4F2EC]"
+        >
+          {resolvedTheme === 'dark' ? (
+            <Sun className="w-4 h-4 text-[#D8BE86]" />
+          ) : (
+            <Moon className="w-4 h-4 text-[#947840]" />
+          )}
+        </button>
 
         {/* Mobile ⋯ Overflow Popover Button (< md) */}
         <button
@@ -2272,19 +2533,21 @@ function WebTradingInner() {
             </div>
           )}
 
-          {/* Full-Height Chart Grid filling the unobstructed workspace */}
+          {/* Full-Height Chart Grid filling the unobstructed workspace (supports all 42 layouts: 1..8 charts!) */}
           <div
+            style={gridStyle}
             className={`absolute inset-x-0 bottom-0 grid gap-[1px] ${
               !terminalControls.ordersEnabled ? 'top-[26px]' : 'top-0'
-            } ${gridClass}`}
+            } ${!gridStyle ? 'grid-cols-1 grid-rows-1' : ''}`}
           >
-            {visiblePaneEntries.map(({ pane, idx }) => {
+            {visiblePaneEntries.map(({ pane, idx, area }) => {
               const isFocused = idx === activePaneIndex;
               const pQuote = quoteMap.get(pane.symbol);
               const pFlash = tickFlashes[pane.symbol];
               return (
                 <div
                   key={pane.id}
+                  style={gridStyle ? { gridArea: area } : undefined}
                   onPointerDown={() => {
                     if (idx !== activePaneIndex) setActivePaneIndex(idx);
                   }}
@@ -2360,6 +2623,7 @@ function WebTradingInner() {
                       symbol={pane.symbol}
                       interval={pane.interval}
                       chartType={pane.chartType}
+                      priceType={priceType}
                       theme={resolvedTheme}
                       accountType={accountType}
                       isMobile={isMobile}
@@ -2371,17 +2635,24 @@ function WebTradingInner() {
                         setActivePaneIndex(idx);
                       }}
                       onSymbolChange={(nextSym) => {
-                        setPanes((prev) =>
-                          prev.map((p, i) => (i === idx ? { ...p, symbol: nextSym } : p))
-                        );
+                        if (layoutSync.symbol) {
+                          setPanes((prev) => prev.map((p) => ({ ...p, symbol: nextSym })));
+                        } else {
+                          setPanes((prev) =>
+                            prev.map((p, i) => (i === idx ? { ...p, symbol: nextSym } : p))
+                          );
+                        }
                       }}
                       onIntervalChange={(nextRes) => {
                         if (VALID_INTERVALS.has(nextRes)) {
-                          setPanes((prev) =>
-                            prev.map((p, i) =>
-                              i === idx ? { ...p, interval: nextRes as TerminalInterval } : p
-                            )
-                          );
+                          const typedRes = nextRes as TerminalInterval;
+                          if (layoutSync.interval) {
+                            setPanes((prev) => prev.map((p) => ({ ...p, interval: typedRes })));
+                          } else {
+                            setPanes((prev) =>
+                              prev.map((p, i) => (i === idx ? { ...p, interval: typedRes } : p))
+                            );
+                          }
                         }
                       }}
                       onChartTypeChange={(nextType) => {
@@ -2393,11 +2664,40 @@ function WebTradingInner() {
                         undoRedoByPaneRef.current[idx] = st;
                         if (idx === activePaneIndexRef.current) setUndoRedoState(st);
                       }}
+                      onVisibleRangeChange={(range) => {
+                        if (!isMulti || idx !== activePaneIndexRef.current) return;
+                        if (layoutSync.dateRange || layoutSync.time) {
+                          Object.entries(chartApisRef.current).forEach(([paneKey, api]) => {
+                            if (Number(paneKey) !== idx && api) {
+                              api.setVisibleRange(range);
+                            }
+                          });
+                        }
+                      }}
+                      onCrosshairMove={(timeSec) => {
+                        if (layoutSync.crosshair && isMulti && idx === activePaneIndexRef.current) {
+                          setSyncedCrosshairTime(timeSec);
+                        }
+                      }}
+                      onReplayStateChange={(st) => {
+                        if (idx === activePaneIndexRef.current) {
+                          setReplayActive(st.active);
+                          setReplayPlaying(st.playing);
+                        }
+                      }}
                       positions={liveOpenPositions}
                       pendingOrders={pendingOrders}
                       onClosePosition={handleClosePosition}
                       onCancelOrder={handleCancelPending}
                     />
+                    {isMulti && layoutSync.crosshair && syncedCrosshairTime !== null && !isFocused && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1.5 left-1.5 z-[6] px-1.5 py-0.5 rounded bg-[#131317]/85 border border-[#C8AC70]/35 text-[9.5px] font-mono text-[#D8BE86] tabular-nums"
+                      >
+                        Sync {new Date(syncedCrosshairTime * 1000).toISOString().slice(11, 19)} UTC
+                      </div>
+                    )}
                   </div>
 
                   {/* Crisp 2px Brushed Champagne-Gold focus ring ONLY in multi-chart mode */}
@@ -3525,6 +3825,38 @@ function WebTradingInner() {
               type="button"
               role="menuitem"
               onClick={() => {
+                setPhoneMoreOpen(false);
+                handleTogglePriceType();
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Activity className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+              <span className="flex-1 font-medium">Chart price basis</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase leading-none ${
+                priceType === 'ask' ? 'bg-[#089981]/20 text-[#089981]' : 'bg-[#947840]/15 dark:bg-[#C8AC70]/20 text-[#745B2B] dark:text-[#D8BE86]'
+              }`}>
+                {priceType.toUpperCase()}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setPhoneMoreOpen(false);
+                if (replayOpen) handleExitReplay();
+                else void handleStartReplay();
+              }}
+              className="w-full h-[38px] px-3.5 flex items-center gap-3 text-left hover:bg-[#EFECE4]/80 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Rewind className="w-[16px] h-[16px] text-[#947840] dark:text-[#C8AC70] shrink-0" />
+              <span className="font-medium">{replayOpen ? 'Exit Bar Replay' : 'Bar Replay'}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
                 getActiveApi()?.resetView();
                 setPhoneMoreOpen(false);
               }}
@@ -3811,8 +4143,14 @@ function WebTradingInner() {
             role="menu"
             style={getPopoverStyle(
               openMenu.rect,
-              openMenu.id === 'account' || openMenu.id === 'more',
-              openMenu.id === 'account' ? 292 : openMenu.id === 'layout' ? 224 : 204
+              openMenu.id === 'account' || openMenu.id === 'more' || openMenu.id === 'layout' || openMenu.id === 'save',
+              openMenu.id === 'layout'
+                ? 312
+                : openMenu.id === 'account'
+                  ? 292
+                  : openMenu.id === 'templates' || openMenu.id === 'save'
+                    ? 264
+                    : 204
             )}
             className="fixed z-[1000] rounded-xl bg-[#FCFBFA] dark:bg-[#131317] border border-[#E2DDD2] dark:border-[#24242C] shadow-[0_10px_30px_rgba(23,22,20,0.16)] dark:shadow-[0_14px_38px_rgba(0,0,0,0.65)] py-1.5 max-h-[calc(100dvh-60px)] overflow-y-auto text-[13px] text-[#171614] dark:text-[#F4F2EC]"
           >
@@ -3871,42 +4209,91 @@ function WebTradingInner() {
                 );
               })}
 
+            {openMenu.id === 'templates' && (
+              <IndicatorTemplatesPopover
+                customTemplates={customTemplates}
+                onSaveCurrent={(tplName) => {
+                  const tpl = getActiveApi()?.createStudyTemplate();
+                  if (!tpl) {
+                    notifyUser('err', 'Chart not ready to save indicator template.');
+                    return;
+                  }
+                  setCustomTemplates((prev) => [
+                    { id: `tpl-${Date.now()}`, name: tplName, template: tpl, createdAt: Date.now() },
+                    ...prev,
+                  ]);
+                  notifyUser('ok', `Saved template "${tplName}"`, 'ok', 'SYSTEM');
+                }}
+                onApplyCustom={(tpl) => {
+                  getActiveApi()?.applyStudyTemplate(tpl.template);
+                  notifyUser('ok', `Applied "${tpl.name}"`, 'ok', 'SYSTEM');
+                }}
+                onDeleteCustom={(id) => {
+                  setCustomTemplates((prev) => prev.filter((t) => t.id !== id));
+                }}
+                onApplyPreset={(presetId) => {
+                  const preset = BUILTIN_INDICATOR_PRESETS.find((p) => p.id === presetId);
+                  if (!preset) return;
+                  void getActiveApi()?.applyStudies(preset.studies);
+                  notifyUser('ok', `Applied ${preset.name}`, 'ok', 'SYSTEM');
+                }}
+                onClose={closeMenu}
+              />
+            )}
+
+            {openMenu.id === 'save' && (
+              <SaveLayoutPopover
+                activeLayoutName={activeLayoutName}
+                autosave={autosaveLayout}
+                savedLayouts={savedLayouts}
+                onSaveNow={() => void handleSaveCurrentLayout()}
+                onToggleAutosave={() => setAutosaveLayout((v) => !v)}
+                onRename={(nextName) => {
+                  setActiveLayoutName(nextName);
+                  notifyUser('ok', `Renamed layout to "${nextName}"`, 'ok', 'SYSTEM');
+                }}
+                onMakeCopy={() => {
+                  const copyName = `${activeLayoutName} (Copy)`;
+                  setActiveLayoutName(copyName);
+                  setSavedLayouts((prev) => [
+                    {
+                      id: `lay-${Date.now()}`,
+                      name: copyName,
+                      layoutId: layoutMode,
+                      updatedAt: Date.now(),
+                      panes: panes.map((p) => ({
+                        symbol: p.symbol,
+                        interval: p.interval,
+                        chartType: p.chartType,
+                      })),
+                    },
+                    ...prev,
+                  ]);
+                  notifyUser('ok', `Copied layout as "${copyName}"`, 'ok', 'SYSTEM');
+                }}
+                onNewLayout={() => {
+                  setActiveLayoutName(`Layout ${savedLayouts.length + 1}`);
+                  setLayoutMode('1');
+                  setPanes(DEFAULT_PANES);
+                  setActivePaneIndex(0);
+                  notifyUser('ok', 'Created fresh chart layout', 'ok', 'SYSTEM');
+                }}
+                onLoadLayout={(lay) => void handleLoadSavedLayout(lay)}
+                onDeleteLayout={(id) => setSavedLayouts((prev) => prev.filter((l) => l.id !== id))}
+                onClose={closeMenu}
+              />
+            )}
+
             {openMenu.id === 'layout' && (
-              <div className="px-2 py-1 space-y-1">
-                <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#7C776D] dark:text-[#9E9A90]">
-                  Chart layout
-                </div>
-                {(
-                  [
-                    { id: '1' as const, label: 'Single chart (1)', key: '1', icon: Square },
-                    { id: '2-v' as const, label: '2 vertical (2V)', key: '2', icon: Columns2 },
-                    { id: '2-h' as const, label: '2 horizontal (2H)', key: '3', icon: Rows2 },
-                    { id: '4' as const, label: '4 quad grid (4G)', key: '4', icon: Grid2x2 },
-                  ] as const
-                ).map((opt) => {
-                  const Icon = opt.icon;
-                  const active = layoutMode === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        changeLayoutMode(opt.id);
-                        closeMenu();
-                      }}
-                      className={`w-full h-[32px] px-2 rounded-md flex items-center gap-2.5 text-left hover:bg-[#EFECE4] dark:hover:bg-[#1A1A20] ${
-                        active
-                          ? 'text-[#947840] dark:text-[#D8BE86] bg-[#947840]/10 dark:bg-[#C8AC70]/[0.14] font-semibold'
-                          : ''
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="flex-1">{opt.label}</span>
-                      <span className="font-mono text-[10px] text-[#7C776D] dark:text-[#9E9A90]">{opt.key}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <LayoutPickerPopover
+                layoutId={layoutMode}
+                sync={layoutSync}
+                onSelectLayout={(id) => {
+                  changeLayoutMode(id);
+                  closeMenu();
+                }}
+                onToggleSync={toggleLayoutSync}
+              />
             )}
 
             {openMenu.id === 'account' && (
@@ -4135,6 +4522,26 @@ function WebTradingInner() {
           </div>
         </>
       )}
+
+      {/* ===== BAR REPLAY FLOATING CONTROLLER (CL v34.0.0) ===== */}
+      <BarReplayControls
+        open={replayOpen}
+        active={replayActive}
+        playing={replayPlaying}
+        speedMs={replaySpeedMs}
+        selecting={replaySelecting}
+        onSelectBar={() => void handleStartReplay()}
+        onTogglePlay={() => {
+          if (replayPlaying) getActiveApi()?.pauseReplay();
+          else getActiveApi()?.playReplay();
+        }}
+        onStep={() => void getActiveApi()?.stepReplay()}
+        onSpeedChange={(ms) => {
+          setReplaySpeedMs(ms);
+          getActiveApi()?.setReplaySpeed(ms);
+        }}
+        onClose={handleExitReplay}
+      />
 
       {/* ===== FLOATING DRAGGABLE SCALPER PAD (`P`) ===== */}
       <ScalperPad

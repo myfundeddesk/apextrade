@@ -180,6 +180,8 @@ export interface DatafeedQuoteValues {
 	 * Required for the [Order Ticket](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket), [Depth of Market](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#depth-of-market), [Buy/Sell buttons](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#buysell-buttons-and-lines), and [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) and [Watchlist](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/Watch-List) widgets.
 	 */
 	lp?: number;
+	/** Time of the last price update ({@link lp}) as a Unix timestamp in seconds. When the market is not in its regular session, the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget displays this value as the last update time. */
+	lp_time?: number;
 	/** Ask price – the lowest price a seller is willing to accept for a security. The value is displayed in the [Order Ticket](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket) and [Buy/Sell buttons](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#buysell-buttons-and-lines). */
 	ask?: number;
 	/** Bid price – the highest price a buyer is willing to pay for a security. The value is displayed in the [Order Ticket](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket) and [Buy/Sell buttons](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#buysell-buttons-and-lines). */
@@ -204,7 +206,7 @@ export interface DatafeedQuoteValues {
 	original_name?: string;
 	/** Pre-/post-market price. This value is required to display the [pre-/post-market price line](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions#enable-the-price-line) on the chart and information on the extended session in the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget. */
 	rtc?: number;
-	/** Pre-/post-market price update time as a Unix timestamp in seconds. This value is required to display information on the [extended session](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions) in the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget. */
+	/** Time of the last pre-/post-market price update ({@link rtc}) as a Unix timestamp in seconds. During the pre-/post-market session, the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget displays this value as the last update time. See [Extended session in Details](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions#extended-session-in-details) for other requirements. */
 	rtc_time?: number;
 	/** Pre-/post-market price change. This value is required to display information on the [extended session](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions) in the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget. */
 	rch?: number;
@@ -371,7 +373,7 @@ export interface IDatafeedChartApi {
 	unsubscribeDepth?(subscriberUID: string): void;
 	/**
 	 * The library calls this function to get a detailed resolution for the Volume Profile Visible Range,
-	 * Volume Profile Fixed Range, and [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile)
+	 * Volume Profile Fixed Range, and [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile)
 	 * indicators. The `from` and `to` arguments describe the visible range, the selected fixed range, or the
 	 * range that the main series has loaded respectively.
 	 *
@@ -387,7 +389,7 @@ export interface IDatafeedChartApi {
 	 * resolution advertised by the symbol or datafeed, and a finer resolution returned by this function takes
 	 * precedence. On tick charts, it always uses `currentResolution` because finer tick bars cannot be mapped
 	 * completely to a displayed bar by timestamp. Refer to
-	 * [Detailed data](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile#detailed-data) for the full selection order.
+	 * [Detailed data](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile#detailed-data) for the full selection order.
 	 *
 	 * @param currentResolution Resolution of the chart the indicator is calculated on
 	 * @param from Unix timestamp in milliseconds at the start of the calculation range
@@ -675,6 +677,17 @@ export interface LibrarySymbolInfo {
 	 * @default false
 	 */
 	has_ticks?: boolean;
+	/**
+	 * A flag indicating whether your datafeed builds range bars for this symbol itself.
+	 *
+	 * If `true`, the library requests bars with the range resolution, such as `100R`, and displays them as they are.
+	 * The library does not build range bars for such a symbol: if the symbol specifies {@link LibrarySymbolInfo.supported_resolutions}, a range resolution that is not listed there is unavailable.
+	 * If `false`, the library builds range bars from the time bars of your datafeed.
+	 * In both cases, range resolutions should be listed in {@link LibrarySymbolInfo.supported_resolutions}.
+	 * Refer to the [Range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars#range-bars-built-by-the-datafeed) article for more information.
+	 * @default false
+	 */
+	has_range?: boolean;
 	/**
 	 * An array of seconds resolutions that your datafeed supports. Items in the array should be listed in ascending order and **should not** include letters, for example: `["1", "2"]`.
 	 * This property is required to enable seconds resolutions. Refer to the [Configure resolutions in datafeed](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/configure-datafeed-resolutions#resolution-in-seconds) article for more information.
@@ -1214,7 +1227,7 @@ export type QuotesCallback = (data: QuoteData[]) => void;
  */
 export type QuotesErrorCallback = (reason: string) => void;
 /**
- * Resolution or time interval is a time period of one bar. Advanced Charts supports tick, intraday (seconds, minutes, hours), and DWM (daily, weekly, monthly) resolutions. The table below describes how to specify different types of resolutions:
+ * Resolution or time interval is a time period of one bar. Advanced Charts supports tick, intraday (seconds, minutes, hours), DWM (daily, weekly, monthly), and range resolutions. The table below describes how to specify different types of resolutions:
  *
  * Resolution | Format | Example
  * ---------|----------|---------
@@ -1226,6 +1239,7 @@ export type QuotesErrorCallback = (reason: string) => void;
  * Weeks | `xW` | `1W` — one week
  * Months | `xM` | `1M` — one month
  * Years | `xM` months | `12M` — one year
+ * Ranges | `xR` | `100R` — one hundred ticks
  *
  * Refer to [Resolution](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Resolution) for more information.
  */

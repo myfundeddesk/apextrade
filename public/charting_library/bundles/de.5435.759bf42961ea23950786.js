@@ -1,1 +1,0 @@
-(self.webpackChunktradingview=self.webpackChunktradingview||[]).push([[5435],{1135(e){e.exports={en:["Close Position"],de:["Position Schließen"]}},3506(e){e.exports={en:["Protect Position"],de:["Position absichern"]}},98192(e){e.exports={en:["Reverse Position"],de:["Position Umkehren"]}}}]);

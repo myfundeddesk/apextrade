@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/client-api';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Button, Card } from '@/components/ui/AppleUI';
 
 function ForgotPasswordForm() {
@@ -169,6 +170,7 @@ function ForgotPasswordForm() {
           </p>
         </Card>
       </main>
+      <PublicFooter />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { formatUsdCents } from '@/lib/client-api';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Badge, Button, Card, IconBadge, type IconTone } from '@/components/ui/AppleUI';
 import { ACCOUNT_TYPES, CATEGORY_LABEL, CATEGORY_MAX_LEVERAGE, type AccountType, type InstrumentCategory } from '@/lib/types';
 
@@ -216,6 +217,7 @@ export default function PublicAccountsPage() {
           </div>
         </Card>
       </main>
+      <PublicFooter />
     </div>
   );
 }

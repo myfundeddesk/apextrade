@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
 
 export default function LegalPage() {
@@ -143,6 +144,7 @@ export default function LegalPage() {
           </Link>
         </Card>
       </main>
+      <PublicFooter />
     </div>
   );
 }

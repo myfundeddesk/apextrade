@@ -13,6 +13,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
+import { TerminalPreviewImage } from '@/components/TerminalPreviewImage';
 import { Badge, Button, Card, IconBadge } from '@/components/ui/AppleUI';
 
 export default function PlatformsPage() {
@@ -162,15 +164,15 @@ export default function PlatformsPage() {
               </Link>
             </div>
           </div>
-          <div className="rounded-xl overflow-hidden border border-stone-300/70 dark:border-white/[0.08] bg-[#0C0C0E]">
-            <img
-              src="/images/terminal-preview.png"
-              alt="Goltree Web Terminal Workspace"
+          <div className="rounded-xl overflow-hidden border border-stone-300/70 dark:border-white/[0.08] bg-[#FCFBFA] dark:bg-[#0A0A0C]">
+            <TerminalPreviewImage
+              alt="Goltree Web Terminal Workspace with TradingView Advanced Charts v34.0.0"
               className="w-full h-auto block object-cover"
             />
           </div>
         </Card>
       </main>
+      <PublicFooter />
     </div>
   );
 }

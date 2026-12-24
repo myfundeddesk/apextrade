@@ -29,7 +29,9 @@ declare enum DisconnectReason {
 	 * what [[DisconnectType]] it reports; nothing else sets it, so its presence is the only
 	 * signal analytics can trust for a deliberate disconnection.
 	 */
-	UserLogOut = 4
+	UserLogOut = 4,
+	/** The broker rejected the login, the password or the verification code the user entered: a user error, not a connection failure. */
+	InvalidCredentials = 5
 }
 declare enum DisconnectType {
 	LogOut = 0,
@@ -56,6 +58,16 @@ declare enum StopType {
 	StopLoss = 0,
 	TrailingStop = 1,
 	GuaranteedStop = 2
+}
+declare enum VolumeFootprintSummaryMode {
+	InfoBox = 0,
+	Table = 1
+}
+declare enum VolumeFootprintTypeValues {
+	BuyAndSell = "Buy and sell",
+	Delta = "Delta",
+	Total = "Total",
+	Ladder = "Ladder"
 }
 export declare const SaveChartError: {
 	readonly prototype: SaveChartError;
@@ -104,6 +116,14 @@ export declare const enum Status {
 	Error = 12,
 	CalculationError = 13,
 	UnsupportedResolution = 14
+}
+export declare const enum TPOSPlitByBlocksMode {
+	All = 0,
+	Last = 1
+}
+export declare const enum VolumeFootprintDisplayMode {
+	Cluster = 0,
+	Profile = 1
 }
 export declare const widget: ChartingLibraryWidgetConstructor;
 export declare enum ActionId {
@@ -306,17 +326,31 @@ export declare enum ChartStyle {
 	HeikinAshi = 8,
 	HollowCandle = 9,
 	Baseline = 10,
+	/**
+	 * [Range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars).
+	 */
+	Range = 11,
 	HiLo = 12,
 	Column = 13,
 	LineWithMarkers = 14,
 	Stepline = 15,
 	HLCArea = 16,
 	/**
+	 * [Volume Footprint](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/volume-footprint). Available in Trading Platform only.
+	 * Can be disabled with the `chart_style_volume_footprint` featureset.
+	 */
+	VolFootprint = 17,
+	/**
+	 * Time Price Opportunity. Requires intraday data and the [`chart_style_tpo`](https://www.tradingview.com/charting-library-docs/latest/customization/Featuresets#chart_style_tpo) featureset, which is enabled by default.
+	 * Refer to [Time Price Opportunity](https://www.tradingview.com/charting-library-docs/latest/ui_elements/time-price-opportunity) for more information.
+	 */
+	TPO = 18,
+	/**
 	 * Available in Trading Platform only.
 	 */
 	VolCandle = 19,
 	/**
-	 * [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile). Available in Trading Platform only.
+	 * [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile).
 	 */
 	SVP = 20,
 	HLCBars = 21
@@ -545,6 +579,15 @@ export declare enum PriceScaleMode {
 	/** Indexed to 100 mode of the price scale */
 	IndexedTo100 = 3
 }
+/**
+ * How [range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars) are drawn.
+ */
+export declare enum RangeBarStyle {
+	/** As bars */
+	Bars = 0,
+	/** As candles */
+	Candles = 1
+}
 export declare enum SeriesType {
 	Bars = 0,
 	Candles = 1,
@@ -559,11 +602,21 @@ export declare enum SeriesType {
 	Stepline = 15,
 	HLCArea = 16,
 	/**
+	 * [Volume Footprint](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/volume-footprint). Available in Trading Platform only.
+	 * Can be disabled with the `chart_style_volume_footprint` featureset.
+	 */
+	VolFootprint = 17,
+	/**
+	 * Time Price Opportunity. Requires intraday data and the [`chart_style_tpo`](https://www.tradingview.com/charting-library-docs/latest/customization/Featuresets#chart_style_tpo) featureset, which is enabled by default.
+	 * Refer to [Time Price Opportunity](https://www.tradingview.com/charting-library-docs/latest/ui_elements/time-price-opportunity) for more information.
+	 */
+	TPO = 18,
+	/**
 	 * Available in Trading Platform only.
 	 */
 	VolCandle = 19,
 	/**
-	 * [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile). Available in Trading Platform only.
+	 * [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile).
 	 */
 	SVP = 20,
 	HLCBars = 21,
@@ -582,7 +635,11 @@ export declare enum SeriesType {
 	/**
 	 * Available in Trading Platform only.
 	 */
-	LineBreak = 7
+	LineBreak = 7,
+	/**
+	 * [Range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars).
+	 */
+	Range = 11
 }
 export declare enum Side {
 	Buy = 1,
@@ -699,6 +756,70 @@ export declare function version(): string;
 export declare type DeepPartial<T> = {
 	[P in keyof T]?: T[P] extends (infer U)[] ? DeepPartial<U>[] : T[P] extends readonly (infer X)[] ? readonly DeepPartial<X>[] : DeepPartial<T[P]>;
 };
+/**
+ * Overrides for the 'ATR Bands' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface ATRBandsIndicatorOverrides {
+	/** Default value: `#2196F3` */
+	"plots background.color": string;
+	/** Default value: `95` */
+	"plots background.transparency": number;
+	/** Default value: `true` */
+	"plots background.visible": boolean;
+	/** Default value: `4294967295` */
+	"upper band.display": number;
+	/** Default value: `0` */
+	"upper band.linestyle": number;
+	/** Default value: `1` */
+	"upper band.linewidth": number;
+	/** Default value: `line` */
+	"upper band.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"upper band.trackprice": boolean;
+	/** Default value: `0` */
+	"upper band.transparency": number;
+	/** Default value: `#2196F3` */
+	"upper band.color": string;
+	/** Default value: `4294967295` */
+	"lower band.display": number;
+	/** Default value: `0` */
+	"lower band.linestyle": number;
+	/** Default value: `1` */
+	"lower band.linewidth": number;
+	/** Default value: `line` */
+	"lower band.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"lower band.trackprice": boolean;
+	/** Default value: `0` */
+	"lower band.transparency": number;
+	/** Default value: `#2196F3` */
+	"lower band.color": string;
+	[key: string]: StudyOverrideValueType;
+}
+/**
+ * Overrides for the 'ATR Trailing Stop' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface ATRTrailingStopIndicatorOverrides {
+	/** Default value: `4294967295` */
+	"trailing stop.display": number;
+	/** Default value: `0` */
+	"trailing stop.linestyle": number;
+	/** Default value: `1` */
+	"trailing stop.linewidth": number;
+	/** Default value: `circles` */
+	"trailing stop.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"trailing stop.trackprice": boolean;
+	/** Default value: `0` */
+	"trailing stop.transparency": number;
+	/** Default value: `#22AB94` */
+	"trailing stop.color": string;
+	[key: string]: StudyOverrideValueType;
+}
 /**
  * Override properties for the ABCD pattern drawing tool.
  */
@@ -1934,6 +2055,28 @@ export interface BaselineStylePreferences {
 	baseLevelPercentage: number;
 }
 /**
+ * Overrides for the 'Beta' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface BetaIndicatorOverrides {
+	/** Default value: `4294967295` */
+	"beta.display": number;
+	/** Default value: `0` */
+	"beta.linestyle": number;
+	/** Default value: `1` */
+	"beta.linewidth": number;
+	/** Default value: `line` */
+	"beta.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"beta.trackprice": boolean;
+	/** Default value: `0` */
+	"beta.transparency": number;
+	/** Default value: `#2196F3` */
+	"beta.color": string;
+	[key: string]: StudyOverrideValueType;
+}
+/**
  * Override properties for the Bezier cubic drawing tool.
  */
 export interface BeziercubicLineToolOverrides {
@@ -3080,6 +3223,38 @@ export interface ChaikinVolatilityIndicatorOverrides {
 	/** Default value: `0` */
 	"plot.transparency": number;
 	/** Default value: `#AB47BC` */
+	"plot.color": string;
+	[key: string]: StudyOverrideValueType;
+}
+/**
+ * Overrides for the 'Chande Forecast Oscillator' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface ChandeForecastOscillatorIndicatorOverrides {
+	/** Default value: `#787B86` */
+	"zero.color": string;
+	/** Default value: `2` */
+	"zero.linestyle": number;
+	/** Default value: `1` */
+	"zero.linewidth": number;
+	/** Default value: `true` */
+	"zero.visible": boolean;
+	/** Default value: `0` */
+	"zero.value": number;
+	/** Default value: `4294967295` */
+	"plot.display": number;
+	/** Default value: `0` */
+	"plot.linestyle": number;
+	/** Default value: `1` */
+	"plot.linewidth": number;
+	/** Default value: `line` */
+	"plot.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"plot.trackprice": boolean;
+	/** Default value: `0` */
+	"plot.transparency": number;
+	/** Default value: `#2196F3` */
 	"plot.color": string;
 	[key: string]: StudyOverrideValueType;
 }
@@ -4427,6 +4602,85 @@ export interface ChartPropertiesOverrides {
 	 */
 	"mainSeriesProperties.pnfStyle.downColorProjection": string;
 	/**
+	 * Main series Range style: bars (`0`) or candles (`1`).
+	 *
+	 * @default 0
+	 */
+	"mainSeriesProperties.rangeStyle.barStyle": number;
+	/**
+	 * Main series Range style up color, when drawn as bars.
+	 *
+	 * @default "#089981"
+	 */
+	"mainSeriesProperties.rangeStyle.upColor": string;
+	/**
+	 * Main series Range style down color, when drawn as bars.
+	 *
+	 * @default "#F23645"
+	 */
+	"mainSeriesProperties.rangeStyle.downColor": string;
+	/**
+	 * Main series Range style up color of the bar in progress.
+	 *
+	 * @default "#a9dcc3"
+	 */
+	"mainSeriesProperties.rangeStyle.upColorProjection": string;
+	/**
+	 * Main series Range style down color of the bar in progress.
+	 *
+	 * @default "#f5a6ae"
+	 */
+	"mainSeriesProperties.rangeStyle.downColorProjection": string;
+	/**
+	 * Main series Range style thin bars, when drawn as bars.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.rangeStyle.thinBars": boolean;
+	/**
+	 * Main series Range style up candle color, when drawn as candles.
+	 *
+	 * @default "#089981"
+	 */
+	"mainSeriesProperties.rangeStyle.candlesUpColor": string;
+	/**
+	 * Main series Range style down candle color, when drawn as candles.
+	 *
+	 * @default "#F23645"
+	 */
+	"mainSeriesProperties.rangeStyle.candlesDownColor": string;
+	/**
+	 * Main series Range style up candle border color, when drawn as candles.
+	 *
+	 * @default "#089981"
+	 */
+	"mainSeriesProperties.rangeStyle.candlesBorderUpColor": string;
+	/**
+	 * Main series Range style down candle border color, when drawn as candles.
+	 *
+	 * @default "#F23645"
+	 */
+	"mainSeriesProperties.rangeStyle.candlesBorderDownColor": string;
+	/**
+	 * Main series Range style up candle wick color, when drawn as candles.
+	 *
+	 * @default "#089981"
+	 */
+	"mainSeriesProperties.rangeStyle.candlesWickUpColor": string;
+	/**
+	 * Main series Range style down candle wick color, when drawn as candles.
+	 *
+	 * @default "#F23645"
+	 */
+	"mainSeriesProperties.rangeStyle.candlesWickDownColor": string;
+	/**
+	 * Main series Range style phantom bars: fills the gap between two range bars with bars of zero volume.
+	 * Applies to range bars that the library builds.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.rangeStyle.inputs.phantomBars": boolean;
+	/**
 	 * Session Volume Profile — whether the volume histogram is drawn.
 	 *
 	 * @default true
@@ -4638,6 +4892,330 @@ export interface ChartPropertiesOverrides {
 	 * @default 1
 	 */
 	"mainSeriesProperties.svpStyle.developingVA.linewidth": number;
+	/**
+	 * Time Price Opportunity: the unit of the period that one profile covers.
+	 *
+	 * @default "Day"
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.period": TPOStylePreferences["inputs"]["period"];
+	/**
+	 * Time Price Opportunity: the number of periods that one profile covers, up to one year in all.
+	 *
+	 * @default 1
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.periodsNum": number;
+	/**
+	 * Time Price Opportunity: the sessions or session phases used to build profiles when the period is one day: `All`, `Each (pre-market, market, post-market)`, `Pre-market only`, `Market only`, `Post-market only`, `Night only`, or `Custom`.
+	 *
+	 * @default "All"
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.profilesSessions": TPOStylePreferences["inputs"]["profilesSessions"];
+	/**
+	 * Time Price Opportunity: custom session in `HHMM-HHMM` or `HHMM-HHMM:days` format, in the time zone of the chart. Applies when `profilesSessions` is `Custom`.
+	 *
+	 * @default "0930-1600"
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.customSession": TPOStylePreferences["inputs"]["customSession"];
+	/**
+	 * Time Price Opportunity: the duration of a time block. The chart type requests bars of this resolution.
+	 *
+	 * @default "30m"
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.blockSize": TPOStylePreferences["inputs"]["blockSize"];
+	/**
+	 * Time Price Opportunity: whether the height of a price row is automatic or set by `ticksPerRow`.
+	 *
+	 * @default "Auto"
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.rowSize": TPOStylePreferences["inputs"]["rowSize"];
+	/**
+	 * Time Price Opportunity: the height of a price row in ticks. Applies when `rowSize` is `Manual`.
+	 *
+	 * @default 100
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.ticksPerRow": number;
+	/**
+	 * Time Price Opportunity: percentage of the blocks included in the Value Area.
+	 *
+	 * @default 70
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.vaPercent": number;
+	/**
+	 * Time Price Opportunity: extend the Point of Control to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendPOC": boolean;
+	/**
+	 * Time Price Opportunity: extend the Value Area High to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendTpoVah": boolean;
+	/**
+	 * Time Price Opportunity: extend the Value Area Low to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendTpoVal": boolean;
+	/**
+	 * Time Price Opportunity: extend the poor high to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendPoorHigh": boolean;
+	/**
+	 * Time Price Opportunity: extend the poor low to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendPoorLow": boolean;
+	/**
+	 * Time Price Opportunity: extend the single prints to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendSingleprints": boolean;
+	/**
+	 * Time Price Opportunity: extend the Point of Control of the volume profile to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendVolumePoc": boolean;
+	/**
+	 * Time Price Opportunity: extend the Value Area High of the volume profile to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendVolumeVah": boolean;
+	/**
+	 * Time Price Opportunity: extend the Value Area Low of the volume profile to the right until the price crosses it.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.inputs.extendVolumeVal": boolean;
+	/**
+	 * Time Price Opportunity: whether the profiles are expanded into their blocks: the _Expand blocks_ setting.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.styles.splitByBlocks": boolean;
+	/**
+	 * Time Price Opportunity: whether the blocks are drawn as boxes.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.tpo.showBlocks": boolean;
+	/**
+	 * Time Price Opportunity: whether the blocks are drawn as letters.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.tpo.showLetters": boolean;
+	/**
+	 * Time Price Opportunity: transparency (0 to 100, 100 is invisible) of the blocks outside the Value Area.
+	 *
+	 * @default 30
+	 */
+	"mainSeriesProperties.tpoStyle.tpo.nonVaOpacity": number;
+	/**
+	 * Time Price Opportunity: whether the Point of Control is shown.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showPOC": boolean;
+	/**
+	 * Time Price Opportunity: color of the Point of Control. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.levels.pocColor": string;
+	/**
+	 * Time Price Opportunity: whether the Value Area High is shown.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showVAH": boolean;
+	/**
+	 * Time Price Opportunity: color of the Value Area High. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.levels.vahColor": string;
+	/**
+	 * Time Price Opportunity: whether the Value Area Low is shown.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showVAL": boolean;
+	/**
+	 * Time Price Opportunity: color of the Value Area Low. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.levels.valColor": string;
+	/**
+	 * Time Price Opportunity: whether the poor high is shown.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showPoorHigh": boolean;
+	/**
+	 * Time Price Opportunity: color of the poor high. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.levels.poorHighColor": string;
+	/**
+	 * Time Price Opportunity: whether the poor low is shown.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showPoorLow": boolean;
+	/**
+	 * Time Price Opportunity: color of the poor low. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.levels.poorLowColor": string;
+	/**
+	 * Time Price Opportunity: whether the single prints is shown.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showSingleprints": boolean;
+	/**
+	 * Time Price Opportunity: color of the single prints. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.levels.singleprintsColor": string;
+	/**
+	 * Time Price Opportunity: whether the midpoint of the price range of a profile is shown.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showMidpoint": boolean;
+	/**
+	 * Time Price Opportunity: whether the open price of a profile is shown.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showOpenPrice": boolean;
+	/**
+	 * Time Price Opportunity: whether the close price of a profile is shown.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.levels.showClosePrice": boolean;
+	/**
+	 * Time Price Opportunity: whether the initial balance range, the price range of the first blocks of a profile, is shown.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.levels.initialBalanceRange.visible": boolean;
+	/**
+	 * Time Price Opportunity: the number of blocks that the initial balance range covers.
+	 *
+	 * @default 2
+	 */
+	"mainSeriesProperties.tpoStyle.levels.initialBalanceRange.levels": number;
+	/**
+	 * Time Price Opportunity: whether the volume profile is drawn next to the blocks.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.visible": boolean;
+	/**
+	 * Time Price Opportunity: whether the volume of each row is shown.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.showValues": boolean;
+	/**
+	 * Time Price Opportunity: color of the volume values. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.valuesColor": string;
+	/**
+	 * Time Price Opportunity: color of the volume outside the Value Area. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.volumeColor": string;
+	/**
+	 * Time Price Opportunity: color of the volume within the Value Area. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.valueAreaColor": string;
+	/**
+	 * Time Price Opportunity: the side the volume profile grows from.
+	 *
+	 * @default "left_to_right"
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.placement": "left_to_right" | "right_to_left";
+	/**
+	 * Time Price Opportunity: whether the Point of Control line of the volume profile is visible.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.poc.visible": boolean;
+	/**
+	 * Time Price Opportunity: Point of Control line color of the volume profile. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.poc.color": string;
+	/**
+	 * Time Price Opportunity: Point of Control line style of the volume profile.
+	 *
+	 * @default LineStyle.Solid
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.poc.linestyle": OverrideLineStyle;
+	/**
+	 * Time Price Opportunity: Point of Control line width of the volume profile.
+	 *
+	 * @default 2
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.poc.linewidth": number;
+	/**
+	 * Time Price Opportunity: whether the Value Area High line of the volume profile is visible.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.vah.visible": boolean;
+	/**
+	 * Time Price Opportunity: Value Area High line color of the volume profile. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.vah.color": string;
+	/**
+	 * Time Price Opportunity: Value Area High line style of the volume profile.
+	 *
+	 * @default LineStyle.Dashed
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.vah.linestyle": OverrideLineStyle;
+	/**
+	 * Time Price Opportunity: Value Area High line width of the volume profile.
+	 *
+	 * @default 2
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.vah.linewidth": number;
+	/**
+	 * Time Price Opportunity: whether the Value Area Low line of the volume profile is visible.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.val.visible": boolean;
+	/**
+	 * Time Price Opportunity: Value Area Low line color of the volume profile. Default is theme-dependent.
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.val.color": string;
+	/**
+	 * Time Price Opportunity: Value Area Low line style of the volume profile.
+	 *
+	 * @default LineStyle.Dashed
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.val.linestyle": OverrideLineStyle;
+	/**
+	 * Time Price Opportunity: Value Area Low line width of the volume profile.
+	 *
+	 * @default 2
+	 */
+	"mainSeriesProperties.tpoStyle.volumeProfile.val.linewidth": number;
+	/**
+	 * Time Price Opportunity: whether the summary of every profile is shown in a pane of its own.
+	 *
+	 * @default false
+	 */
+	"mainSeriesProperties.tpoStyle.summary.visible": boolean;
+	/**
+	 * Time Price Opportunity: whether the summary pane is below the chart. Otherwise it is above the chart.
+	 *
+	 * @default true
+	 */
+	"mainSeriesProperties.tpoStyle.summary.belowSeries": boolean;
 	/**
 	 * Main series Baseline style baseline color.
 	 *
@@ -5143,6 +5721,9 @@ export interface ChartingLibraryWidgetOptions {
 	 * Use this property to initialize the chart with a specific layout saved using the [low-level save/load API](https://www.tradingview.com/charting-library-docs/latest/saving_loading/low-level-api).
 	 *
 	 * To apply a saved layout after the chart is initialized, use the {@link IChartingLibraryWidget.load} instead.
+	 *
+	 * Note that the {@link symbol} property takes precedence over the symbol stored in `saved_data`.
+	 * To keep the saved symbol, leave `symbol` undefined. The {@link interval} property does not override the saved interval.
 	 */
 	saved_data?: object;
 	/**
@@ -5189,7 +5770,7 @@ export interface ChartingLibraryWidgetOptions {
 	symbol_search_request_delay?: number;
 	/**
 	 * Settings of the volume profile indicators, including the
-	 * [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile) chart type and indicator.
+	 * [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile) chart type and indicator.
 	 *
 	 * ```javascript
 	 * volume_profile: {
@@ -6248,7 +6829,7 @@ export interface CreateMultipointShapeOptions<TOverrides extends object> extends
 	/**
 	 * A drawing to create.
 	 */
-	shape?: Exclude<SupportedLineTools, "cursor" | "dot" | "arrow_cursor" | "eraser" | "measure" | "zoom">;
+	shape?: Exclude<SupportedLineTools, "cursor" | "horizontal_cursor" | "vertical_cursor" | "dot" | "arrow_cursor" | "eraser" | "measure" | "zoom">;
 }
 /**
  * Options for creating a drawing.
@@ -6906,6 +7487,8 @@ export interface DatafeedQuoteValues {
 	 * Required for the [Order Ticket](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket), [Depth of Market](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#depth-of-market), [Buy/Sell buttons](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#buysell-buttons-and-lines), and [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) and [Watchlist](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/Watch-List) widgets.
 	 */
 	lp?: number;
+	/** Time of the last price update ({@link lp}) as a Unix timestamp in seconds. When the market is not in its regular session, the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget displays this value as the last update time. */
+	lp_time?: number;
 	/** Ask price – the lowest price a seller is willing to accept for a security. The value is displayed in the [Order Ticket](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket) and [Buy/Sell buttons](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#buysell-buttons-and-lines). */
 	ask?: number;
 	/** Bid price – the highest price a buyer is willing to pay for a security. The value is displayed in the [Order Ticket](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/order-ticket) and [Buy/Sell buttons](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#buysell-buttons-and-lines). */
@@ -6930,7 +7513,7 @@ export interface DatafeedQuoteValues {
 	original_name?: string;
 	/** Pre-/post-market price. This value is required to display the [pre-/post-market price line](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions#enable-the-price-line) on the chart and information on the extended session in the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget. */
 	rtc?: number;
-	/** Pre-/post-market price update time as a Unix timestamp in seconds. This value is required to display information on the [extended session](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions) in the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget. */
+	/** Time of the last pre-/post-market price update ({@link rtc}) as a Unix timestamp in seconds. During the pre-/post-market session, the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget displays this value as the last update time. See [Extended session in Details](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions#extended-session-in-details) for other requirements. */
 	rtc_time?: number;
 	/** Pre-/post-market price change. This value is required to display information on the [extended session](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/Extended-Sessions) in the [Details](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/#details) widget. */
 	rch?: number;
@@ -7458,6 +8041,14 @@ export interface EditObjectDialogEventParams {
 	scriptTitle: string;
 }
 /**
+ * Overrides for the 'Elder Impulse System' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface ElderImpulseSystemIndicatorOverrides {
+	[key: string]: StudyOverrideValueType;
+}
+/**
  * Overrides for the 'Elder's Force Index' indicator.
  *
  * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
@@ -7719,6 +8310,14 @@ export interface Execution extends WithExtraData {
 	commission?: number;
 	/** Fee amount for executed trade */
 	fee?: number;
+	/** Realized gross P&L of a closing execution before charges, in the account currency */
+	grossPnl?: number;
+	/** Realized net P&L of a closing execution after all charges, in the account currency */
+	netPnl?: number;
+	/** Overnight financing attributed to a closing execution, in the account currency */
+	swap?: number;
+	/** Currency conversion charge applied to the execution result, in the account currency */
+	conversion?: number;
 	/** Net amount for executed trade */
 	netAmount?: number;
 	/** The conversion rate between account and symbol currency */
@@ -10557,6 +11156,144 @@ export interface IAction extends IMenuItem, IDestroyable {
 	 */
 	onUpdate(): ISubscription<OnActionUpdateHandler>;
 }
+/**
+ * An API for controlling Bar Replay. To retrieve this interface, call the {@link IChartingLibraryWidget.barReplay} method.
+ * Bar Replay requires the [`bar_replay`](https://www.tradingview.com/charting-library-docs/latest/customization/Featuresets#bar_replay) featureset.
+ * For more information, refer to the [Bar Replay](https://www.tradingview.com/charting-library-docs/latest/ui_elements/bar-replay/) article.
+ *
+ * **Example:**
+ * ```js
+ * widget.chartReady().then(() => {
+ *     const replay = widget.barReplay();
+ *     // Replay the market from 1 July 2026
+ *     replay.start(Date.UTC(2026, 6, 1) / 1000);
+ *     replay.setAutoplayDelay(500);
+ *     replay.play();
+ *     replay.onEndOfDataReached().subscribe(null, () => replay.stop());
+ * });
+ * ```
+ */
+export interface IBarReplayApi {
+	/**
+	 * Tells whether a replay is active.
+	 * While it is, every chart of the layout shows the data up to the {@link currentTime | current replay time} only.
+	 * The replay toolbar can stay open after the replay stops: the value is then `false`.
+	 *
+	 * @returns A watched value that is `true` while a replay is active.
+	 */
+	isActive(): IWatchedValueReadonly<boolean>;
+	/**
+	 * Tells whether the replay moves forward by itself.
+	 *
+	 * @returns A watched value that is `true` while the replay is playing.
+	 */
+	isPlaying(): IWatchedValueReadonly<boolean>;
+	/**
+	 * The time the replay has reached.
+	 * The charts show no bar that closes after this time.
+	 *
+	 * @returns A watched value with the UNIX timestamp in seconds, or `null` when no replay is active.
+	 */
+	currentTime(): IWatchedValueReadonly<number | null>;
+	/**
+	 * Start a replay at the given time, or move the active replay to this time.
+	 * The charts request their data again and show the bars that are closed at this time only.
+	 * The method pauses the playback and cancels the selection of the starting point if one is in progress.
+	 *
+	 * @param time The UNIX timestamp in seconds. A time inside a bar works too: the charts show the bars that are closed at this time, and the next steps bring the bar in progress. A time in the future is replaced with the current time.
+	 * @throws An error if the time is not a finite number.
+	 */
+	start(time: number): void;
+	/**
+	 * Ask the user to click a bar on the active chart, then start a replay right after this bar,
+	 * so that the bar is the last one the chart shows. A click on the last bar of the chart, which is not closed yet, starts the replay at the current time.
+	 *
+	 * @returns A promise that resolves when the replay starts. It is rejected when the selection is cancelled or when another selection is already in progress.
+	 */
+	selectStartPoint(): Promise<void>;
+	/**
+	 * Cancel the selection that the {@link selectStartPoint} method started.
+	 */
+	cancelSelectStartPoint(): void;
+	/**
+	 * Stop the replay. The charts request their data again and show the real&#8209;time data. The replay toolbar hides unless the user opened it with the *Replay* button.
+	 */
+	stop(): void;
+	/**
+	 * Make the replay move forward by itself, one step per {@link autoplayDelay | autoplay delay}.
+	 * The replay pauses when it reaches the end of the data.
+	 * The method does nothing when no replay is active.
+	 */
+	play(): void;
+	/**
+	 * Make the replay stop moving forward by itself.
+	 */
+	pause(): void;
+	/**
+	 * Move the replay one step forward.
+	 * One step is one bar of the active chart, or one {@link updateInterval | update interval} when it is set and can build this bar.
+	 *
+	 * @returns A promise that resolves when the step is made and the charts have received the new bars. Charts that are still loading their data get the bars once they are ready. The promise is rejected if no replay is active, or if no symbol of the layout gets its bars: the datafeed fails or does not answer within 30 seconds. If only some symbols fail, the promise resolves and {@link onError} reports the failures.
+	 */
+	step(): Promise<void>;
+	/**
+	 * The time between two steps while the replay is playing.
+	 *
+	 * @returns A watched value with the delay in milliseconds. The default value is `1000`.
+	 */
+	autoplayDelay(): IWatchedValueReadonly<number>;
+	/**
+	 * Set the time between two steps while the replay is playing.
+	 *
+	 * @param delay The delay in milliseconds. A value out of the range from `100` to `60000` is replaced with the nearest limit.
+	 * @throws An error if the delay is not a finite number.
+	 */
+	setAutoplayDelay(delay: number): void;
+	/**
+	 * The resolution of the data that one step adds.
+	 *
+	 * @returns A watched value with the resolution, or `null` when one step adds one bar of the active chart.
+	 */
+	updateInterval(): IWatchedValueReadonly<ResolutionString | null>;
+	/**
+	 * Set the resolution of the data that one step adds.
+	 * With an update interval shorter than the chart resolution, the last bar of the chart is built step by step, as it was in real time.
+	 * A resolution in ticks replays the symbol tick by tick. The datafeed should provide the data in the specified resolution.
+	 * Bars in days are built from an update interval in minutes, hours, or days. Bars in weeks are built from an update interval in days or shorter weeks, and bars in months from an update interval in days or shorter months.
+	 * When the update interval cannot build the bars of the active chart, one step adds one bar of this chart.
+	 *
+	 * **Example:**
+	 * ```js
+	 * // One step adds one minute of data to a chart with a longer intraday resolution
+	 * widget.barReplay().setUpdateInterval('1');
+	 * ```
+	 *
+	 * @param resolution The resolution of the update. Pass `null` to add one bar of the active chart per step.
+	 * @throws An error if the resolution is not valid.
+	 */
+	setUpdateInterval(resolution: ResolutionString | null): void;
+	/**
+	 * Get a subscription to the moment when the replay reaches the last closed bar and can go no further. The playback pauses at this moment.
+	 *
+	 * @returns A subscription object.
+	 */
+	onEndOfDataReached(): ISubscription<() => void>;
+	/**
+	 * Get a subscription to the errors that happen during a replay: the datafeed fails to provide the bars of a symbol,
+	 * or does not answer a request within 30 seconds.
+	 * The library also prints these errors to the browser console as warnings.
+	 *
+	 * **Example:**
+	 * ```js
+	 * widget.barReplay().onError().subscribe(null, (reason) => {
+	 *     showNotification(reason);
+	 * });
+	 * ```
+	 *
+	 * @returns A subscription object. The callback gets a description of the error in English.
+	 */
+	onError(): ISubscription<(reason: string) => void>;
+}
 export interface IBoxedValue<T> extends IBoxedValueReadOnly<T> {
 	/**
 	 * Set boxed value
@@ -10788,8 +11525,9 @@ export interface IBrokerConnectionAdapterHost {
 	/**
 	 * Call this method to notify the chart that it needs to update information after an order is added or changed.
 	 * @param  {Order} order - order which was added or changed
+	 * @param  {OrderUpdateParams} [params] - additional parameters of the update
 	 */
-	orderUpdate(order: Order): void;
+	orderUpdate(order: Order, params?: OrderUpdateParams): void;
 	/**
 	 * Call this method to clear the current cache for orders and notify the chart that it needs to request orders again.
 	 * Use this method only in cases such as ID mismatches.
@@ -11422,7 +12160,8 @@ export interface IChartWidgetApi {
 	 *
 	 * @param type A chart type.
 	 * @returns A promise that resolves when the chart type has changed and data has loaded.
-	 * @throws {Error} If the new chart type cannot load data. The error is created within the
+	 * @throws {Error} If the new chart type cannot load data, or if it is the [Time Price Opportunity](https://www.tradingview.com/charting-library-docs/latest/ui_elements/time-price-opportunity) type while the
+	 * [`chart_style_tpo`](https://www.tradingview.com/charting-library-docs/latest/customization/Featuresets#chart_style_tpo) featureset is disabled. The error is created within the
 	 * library iframe, so an `instanceof Error` check in the embedding page will fail. Check the
 	 * `name` and `message` properties instead.
 	 */
@@ -12056,7 +12795,8 @@ export interface IChartWidgetApi {
 	 *     const dragImage = createDragImage();
 	 *     // set drag image
 	 *     params.setDragImage(dragImage, 0, 0);
-	 *     const exportData = widget.activeChart().exportData();
+	 *     // export synchronously: the drag data must be set before the handler returns
+	 *     const exportData = params.exportData({});
 	 *     // transform export data to csv
 	 *     const csvData = transformExportDataToCsv(exportData);
 	 *     params.setData('text/plain', csvData);
@@ -13084,6 +13824,22 @@ export interface IChartingLibraryWidget {
 	 */
 	customThemes(): Promise<ICustomThemesApi>;
 	/**
+	 * Get an API object for controlling [Bar Replay](https://www.tradingview.com/charting-library-docs/latest/ui_elements/bar-replay/).
+	 * The method throws an error if the [`bar_replay`](https://www.tradingview.com/charting-library-docs/latest/customization/Featuresets#bar_replay) featureset is disabled.
+	 * Call it when the chart is ready, that is, when the {@link chartReady} promise is resolved.
+	 *
+	 * **Example:**
+	 * ```js
+	 * widget.chartReady().then(() => {
+	 *     const replay = widget.barReplay();
+	 *     replay.selectStartPoint().then(() => replay.play());
+	 * });
+	 * ```
+	 *
+	 * @returns An API object for controlling Bar Replay.
+	 */
+	barReplay(): IBarReplayApi;
+	/**
 	 * Reset cached bar data from the datafeed, for all symbols.
 	 *
 	 * This has the same effect as calling [`onResetCacheNeededCallback`](https://www.tradingview.com/charting-library-docs/latest/api/interfaces/Charting_Library.IDatafeedChartApi#subscribebars) for all symbol and resolution combinations at once.
@@ -13447,7 +14203,7 @@ export interface IDatafeedChartApi {
 	unsubscribeDepth?(subscriberUID: string): void;
 	/**
 	 * The library calls this function to get a detailed resolution for the Volume Profile Visible Range,
-	 * Volume Profile Fixed Range, and [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile)
+	 * Volume Profile Fixed Range, and [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile)
 	 * indicators. The `from` and `to` arguments describe the visible range, the selected fixed range, or the
 	 * range that the main series has loaded respectively.
 	 *
@@ -13463,7 +14219,7 @@ export interface IDatafeedChartApi {
 	 * resolution advertised by the symbol or datafeed, and a finer resolution returned by this function takes
 	 * precedence. On tick charts, it always uses `currentResolution` because finer tick bars cannot be mapped
 	 * completely to a displayed bar by timestamp. Refer to
-	 * [Detailed data](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile#detailed-data) for the full selection order.
+	 * [Detailed data](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile#detailed-data) for the full selection order.
 	 *
 	 * @param currentResolution Resolution of the chart the indicator is calculated on
 	 * @param from Unix timestamp in milliseconds at the start of the calculation range
@@ -14870,7 +15626,7 @@ export interface IProjectionStudyResult {
  * // Prints all selection changes to the console
  * chart.selection().onChanged().subscribe(null, s => console.log(chart.selection().allItems()));
  * // Creates an indicator and saves its ID
- * var studyId = chart.createStudy("Moving Average", false, false, { length: 10 });
+ * var studyId = await chart.createStudy("Moving Average", false, false, { length: 10 });
  * // Adds the indicator to the selection ([<id>] is printed to the console)
  * chart.selection().add(studyId);
  * // Clears the selection ([] is printed to the console)
@@ -15617,6 +16373,9 @@ export interface IWatchedValueReadonly<T> extends IObservableValueReadOnly<T> {
 }
 /**
  * An API object used to change the settings of the [watermark](https://www.tradingview.com/charting-library-docs/latest/ui_elements/watermarks).
+ *
+ * **Note:** The watermark is intended solely for instrument and chart metadata.
+ * Do not use it for branding, partner attribution, or company, exchange, or product names and logos.
  */
 export interface IWatermarkApi {
 	/**
@@ -15647,6 +16406,10 @@ export interface IWatermarkApi {
 	/**
 	 * Set a custom content provider for the watermark content.
 	 * Set any part visible to turn custom watermark visibility on.
+	 *
+	 * **Note:** Use this method only to customize how symbol and chart information is presented,
+	 * for example, by combining `symbolInfo.description` and `interval`.
+	 * Do not use it to display brand names, partner names, or promotional text on the chart.
 	 *
 	 * @param provider - Custom watermark content provider, use `null` if you would like to revert back to the default content for the watermark.
 	 */
@@ -16141,6 +16904,82 @@ export interface IsTradableResult {
 	 */
 	confirmButtonText?: string;
 }
+/**
+ * Overrides for the 'KDJ' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface KDJIndicatorOverrides {
+	/** Default value: `#2196F3` */
+	"hlines background.color": string;
+	/** Default value: `90` */
+	"hlines background.transparency": number;
+	/** Default value: `true` */
+	"hlines background.visible": boolean;
+	/** Default value: `#787B86` */
+	"overbought.color": string;
+	/** Default value: `2` */
+	"overbought.linestyle": number;
+	/** Default value: `1` */
+	"overbought.linewidth": number;
+	/** Default value: `true` */
+	"overbought.visible": boolean;
+	/** Default value: `80` */
+	"overbought.value": number;
+	/** Default value: `#787B86` */
+	"oversold.color": string;
+	/** Default value: `2` */
+	"oversold.linestyle": number;
+	/** Default value: `1` */
+	"oversold.linewidth": number;
+	/** Default value: `true` */
+	"oversold.visible": boolean;
+	/** Default value: `20` */
+	"oversold.value": number;
+	/** Default value: `4294967295` */
+	"k.display": number;
+	/** Default value: `0` */
+	"k.linestyle": number;
+	/** Default value: `1` */
+	"k.linewidth": number;
+	/** Default value: `line` */
+	"k.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"k.trackprice": boolean;
+	/** Default value: `0` */
+	"k.transparency": number;
+	/** Default value: `#2196F3` */
+	"k.color": string;
+	/** Default value: `4294967295` */
+	"d.display": number;
+	/** Default value: `0` */
+	"d.linestyle": number;
+	/** Default value: `1` */
+	"d.linewidth": number;
+	/** Default value: `line` */
+	"d.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"d.trackprice": boolean;
+	/** Default value: `0` */
+	"d.transparency": number;
+	/** Default value: `#FF6D00` */
+	"d.color": string;
+	/** Default value: `4294967295` */
+	"j.display": number;
+	/** Default value: `0` */
+	"j.linestyle": number;
+	/** Default value: `1` */
+	"j.linewidth": number;
+	/** Default value: `line` */
+	"j.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"j.trackprice": boolean;
+	/** Default value: `0` */
+	"j.transparency": number;
+	/** Default value: `#AB47BC` */
+	"j.color": string;
+	[key: string]: StudyOverrideValueType;
+}
 export interface KagiStylePreferences {
 	/** Up line color */
 	upColor: string;
@@ -16414,7 +17253,7 @@ export interface LibraryPineStudy<TPineStudyResult> {
 	 * ```
 	 * this.init = function(context, inputCallback) {
 	 *     var symbol = '#EQUITY';
-	 *     var period = PineJS.Std.period(this._context);
+	 *     var period = PineJS.Std.period(context);
 	 *     context.new_sym(symbol, period);
 	 * };
 	 * ```
@@ -16680,6 +17519,17 @@ export interface LibrarySymbolInfo {
 	 * @default false
 	 */
 	has_ticks?: boolean;
+	/**
+	 * A flag indicating whether your datafeed builds range bars for this symbol itself.
+	 *
+	 * If `true`, the library requests bars with the range resolution, such as `100R`, and displays them as they are.
+	 * The library does not build range bars for such a symbol: if the symbol specifies {@link LibrarySymbolInfo.supported_resolutions}, a range resolution that is not listed there is unavailable.
+	 * If `false`, the library builds range bars from the time bars of your datafeed.
+	 * In both cases, range resolutions should be listed in {@link LibrarySymbolInfo.supported_resolutions}.
+	 * Refer to the [Range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars#range-bars-built-by-the-datafeed) article for more information.
+	 * @default false
+	 */
+	has_range?: boolean;
 	/**
 	 * An array of seconds resolutions that your datafeed supports. Items in the array should be listed in ascending order and **should not** include letters, for example: `["1", "2"]`.
 	 * This property is required to enable seconds resolutions. Refer to the [Configure resolutions in datafeed](https://www.tradingview.com/charting-library-docs/latest/connecting_data/time-and-sessions/configure-datafeed-resolutions#resolution-in-seconds) article for more information.
@@ -17510,6 +18360,28 @@ export interface MovingAverageChannelIndicatorOverrides {
 	[key: string]: StudyOverrideValueType;
 }
 /**
+ * Overrides for the 'Moving Average Deviation' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface MovingAverageDeviationIndicatorOverrides {
+	/** Default value: `4294967295` */
+	"histogram.display": number;
+	/** Default value: `0` */
+	"histogram.linestyle": number;
+	/** Default value: `1` */
+	"histogram.linewidth": number;
+	/** Default value: `histogram` */
+	"histogram.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"histogram.trackprice": boolean;
+	/** Default value: `0` */
+	"histogram.transparency": number;
+	/** Default value: `#22AB94` */
+	"histogram.color": string;
+	[key: string]: StudyOverrideValueType;
+}
+/**
  * Overrides for the 'Moving Average Double' indicator.
  *
  * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
@@ -17804,6 +18676,42 @@ export interface NegativeBaseInputFieldValidatorResult extends BaseInputFieldVal
 	valid: false;
 	/** Reason why base input value is invalid  */
 	errorMessage: string;
+}
+/**
+ * Overrides for the 'Negative Volume Index' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface NegativeVolumeIndexIndicatorOverrides {
+	/** Default value: `4294967295` */
+	"nvi.display": number;
+	/** Default value: `0` */
+	"nvi.linestyle": number;
+	/** Default value: `1` */
+	"nvi.linewidth": number;
+	/** Default value: `line` */
+	"nvi.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"nvi.trackprice": boolean;
+	/** Default value: `0` */
+	"nvi.transparency": number;
+	/** Default value: `#2196F3` */
+	"nvi.color": string;
+	/** Default value: `4294967295` */
+	"signal.display": number;
+	/** Default value: `0` */
+	"signal.linestyle": number;
+	/** Default value: `1` */
+	"signal.linewidth": number;
+	/** Default value: `line` */
+	"signal.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"signal.trackprice": boolean;
+	/** Default value: `0` */
+	"signal.transparency": number;
+	/** Default value: `#FF6D00` */
+	"signal.color": string;
+	[key: string]: StudyOverrideValueType;
 }
 /**
  * Overrides for the 'Net Volume' indicator.
@@ -18178,6 +19086,11 @@ export interface OrderTicketSettings {
 	showRelativePriceControl: boolean;
 	/** If true, the order preview dialog appears before users place or modify orders. Users can change this setting via *Show order confirmation* in the ellipsis menu. */
 	showOrderPreview: boolean;
+}
+/**
+ * Additional parameters of {@link IBrokerConnectionAdapterHost.orderUpdate}.
+ */
+export interface OrderUpdateParams {
 }
 export interface OverlayIndicatorOverrides {
 	/**
@@ -20123,6 +21036,42 @@ export interface QuoteOkData extends QuoteDataResponse {
 	v: DatafeedQuoteValues;
 }
 /**
+ * Overrides for the 'Random Walk Index' indicator.
+ *
+ * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
+ */
+export interface RandomWalkIndexIndicatorOverrides {
+	/** Default value: `4294967295` */
+	"rwi high.display": number;
+	/** Default value: `0` */
+	"rwi high.linestyle": number;
+	/** Default value: `1` */
+	"rwi high.linewidth": number;
+	/** Default value: `line` */
+	"rwi high.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"rwi high.trackprice": boolean;
+	/** Default value: `0` */
+	"rwi high.transparency": number;
+	/** Default value: `#22AB94` */
+	"rwi high.color": string;
+	/** Default value: `4294967295` */
+	"rwi low.display": number;
+	/** Default value: `0` */
+	"rwi low.linestyle": number;
+	/** Default value: `1` */
+	"rwi low.linewidth": number;
+	/** Default value: `line` */
+	"rwi low.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"rwi low.trackprice": boolean;
+	/** Default value: `0` */
+	"rwi low.transparency": number;
+	/** Default value: `#FF5252` */
+	"rwi low.color": string;
+	[key: string]: StudyOverrideValueType;
+}
+/**
  * Options for specifying a Range which includes a resolution, and a time frame.
  */
 export interface RangeOptions {
@@ -20134,6 +21083,35 @@ export interface RangeOptions {
 	 * Resolution for the range.
 	 */
 	res: ResolutionString;
+}
+/**
+ * [Range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars) style preferences.
+ */
+export interface RangeStylePreferences {
+	/** Whether range bars are drawn as bars or as candles */
+	barStyle: RangeBarStyle;
+	/** Up bar color, when drawn as bars */
+	upColor: string;
+	/** Down bar color, when drawn as bars */
+	downColor: string;
+	/** Color of the bar in progress while it is up */
+	upColorProjection: string;
+	/** Color of the bar in progress while it is down */
+	downColorProjection: string;
+	/** Draw thin bars, when drawn as bars */
+	thinBars: boolean;
+	/** Up candle body color, when drawn as candles */
+	candlesUpColor: string;
+	/** Down candle body color, when drawn as candles */
+	candlesDownColor: string;
+	/** Up candle border color, when drawn as candles */
+	candlesBorderUpColor: string;
+	/** Down candle border color, when drawn as candles */
+	candlesBorderDownColor: string;
+	/** Up candle wick color, when drawn as candles */
+	candlesWickUpColor: string;
+	/** Down candle wick color, when drawn as candles */
+	candlesWickDownColor: string;
 }
 /**
  * Overrides for the 'Rank Correlation Index' indicator.
@@ -21323,9 +22301,18 @@ export interface SeriesPreferencesMap {
 	[ChartStyle.Column]: ColumnStylePreferences;
 	/** HLC bars Style Preferences */
 	[ChartStyle.HLCBars]: HLCBarsStylePreferences;
+	/** [Range bars](https://www.tradingview.com/charting-library-docs/latest/ui_elements/range-bars) Style Preferences. */
+	[ChartStyle.Range]: RangeStylePreferences;
+	/**
+	 * [Volume Footprint](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/volume-footprint) Style Preferences. Available in Trading Platform only.
+	 * Can be disabled with the `chart_style_volume_footprint` featureset.
+	 */
+	[ChartStyle.VolFootprint]: VolumeFootprintStylePreferences;
+	/** Time Price Opportunity Style Preferences. Refer to [Time Price Opportunity](https://www.tradingview.com/charting-library-docs/latest/ui_elements/time-price-opportunity) for more information. */
+	[ChartStyle.TPO]: TPOStylePreferences;
 	/** Volume Candle Style Preferences. Available in Trading Platform only. */
 	[ChartStyle.VolCandle]: CandleStylePreferences;
-	/** [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile) Style Preferences. Available in Trading Platform only. */
+	/** [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile) Style Preferences. */
 	[ChartStyle.SVP]: SVPStylePreferences;
 }
 /**
@@ -21395,9 +22382,10 @@ export interface SessionVolumeStyleInputs {
 	/**
 	 * Which session, or session phase, each profile covers. One of `All`,
 	 * `Each (pre-market, market, post-market)`, `Pre-market only`, `Market only`,
-	 * `Post-market only`, `Custom`.
+	 * `Post-market only`, `Night only`, `Custom`. `Each (pre-market, market, post-market)` includes the
+	 * night phase on the 24-hour session.
 	 */
-	profilesSessions: "All" | "Each (pre-market, market, post-market)" | "Pre-market only" | "Market only" | "Post-market only" | "Custom";
+	profilesSessions: "All" | "Each (pre-market, market, post-market)" | "Pre-market only" | "Market only" | "Post-market only" | "Night only" | "Custom";
 	/** Share of the profile's total volume that forms the Value Area, in percent. */
 	vaVolume: number;
 	/** Which volume the histogram splits into rows: up/down, total, or the delta. */
@@ -22604,6 +23592,93 @@ export interface StudyOverrides {
 	 * - Options: `["close","low"]`
 	 */
 	"52 week high/low.low source": string;
+	/** Default value: `#2196F3` */
+	"atr bands.plots background.color": string;
+	/** Default value: `95` */
+	"atr bands.plots background.transparency": number;
+	/** Default value: `true` */
+	"atr bands.plots background.visible": boolean;
+	/** Default value: `4294967295` */
+	"atr bands.upper band.display": number;
+	/** Default value: `0` */
+	"atr bands.upper band.linestyle": number;
+	/** Default value: `1` */
+	"atr bands.upper band.linewidth": number;
+	/** Default value: `line` */
+	"atr bands.upper band.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"atr bands.upper band.trackprice": boolean;
+	/** Default value: `0` */
+	"atr bands.upper band.transparency": number;
+	/** Default value: `#2196F3` */
+	"atr bands.upper band.color": string;
+	/** Default value: `4294967295` */
+	"atr bands.lower band.display": number;
+	/** Default value: `0` */
+	"atr bands.lower band.linestyle": number;
+	/** Default value: `1` */
+	"atr bands.lower band.linewidth": number;
+	/** Default value: `line` */
+	"atr bands.lower band.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"atr bands.lower band.trackprice": boolean;
+	/** Default value: `0` */
+	"atr bands.lower band.transparency": number;
+	/** Default value: `#2196F3` */
+	"atr bands.lower band.color": string;
+	/**
+	 * - Default value: `5`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"atr bands.atr length": number;
+	/**
+	 * - Default value: `3`
+	 * - Input type: `float`
+	 * - Min: `0.001`
+	 * - Max: `50`
+	 */
+	"atr bands.multiplier": number;
+	/**
+	 * - Default value: `close`
+	 * - Input type: `source`
+	 * - Options: `["open","high","low","close","hl2","hlc3","ohlc4"]`
+	 */
+	"atr bands.source": string;
+	/** Default value: `4294967295` */
+	"atr trailing stop.trailing stop.display": number;
+	/** Default value: `0` */
+	"atr trailing stop.trailing stop.linestyle": number;
+	/** Default value: `1` */
+	"atr trailing stop.trailing stop.linewidth": number;
+	/** Default value: `circles` */
+	"atr trailing stop.trailing stop.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"atr trailing stop.trailing stop.trackprice": boolean;
+	/** Default value: `0` */
+	"atr trailing stop.trailing stop.transparency": number;
+	/** Default value: `#22AB94` */
+	"atr trailing stop.trailing stop.color": string;
+	/**
+	 * - Default value: `21`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"atr trailing stop.period": number;
+	/**
+	 * - Default value: `3`
+	 * - Input type: `float`
+	 * - Min: `0.001`
+	 * - Max: `50`
+	 */
+	"atr trailing stop.multiplier": number;
+	/**
+	 * - Default value: `false`
+	 * - Input type: `bool`
+	 */
+	"atr trailing stop.high/low": boolean;
 	/** Default value: `15` */
 	"accelerator oscillator.plot.display": number;
 	/** Default value: `0` */
@@ -23005,6 +24080,33 @@ export interface StudyOverrides {
 	"balance of power.plot.transparency": number;
 	/** Default value: `#FF5252` */
 	"balance of power.plot.color": string;
+	/** Default value: `4294967295` */
+	"beta.beta.display": number;
+	/** Default value: `0` */
+	"beta.beta.linestyle": number;
+	/** Default value: `1` */
+	"beta.beta.linewidth": number;
+	/** Default value: `line` */
+	"beta.beta.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"beta.beta.trackprice": boolean;
+	/** Default value: `0` */
+	"beta.beta.transparency": number;
+	/** Default value: `#2196F3` */
+	"beta.beta.color": string;
+	/**
+	 * - Default value: `undefined`
+	 * - Input type: `symbol`
+	 * - Confirm: `true`
+	 */
+	"beta.benchmark": string;
+	/**
+	 * - Default value: `20`
+	 * - Input type: `integer`
+	 * - Min: `2`
+	 * - Max: `2000`
+	 */
+	"beta.length": number;
 	/** Default value: `#2196F3` */
 	"bollinger bands.plots background.color": string;
 	/** Default value: `95` */
@@ -23259,6 +24361,43 @@ export interface StudyOverrides {
 	 * - Input type: `integer`
 	 */
 	"chaikin volatility.rate of change lookback": number;
+	/** Default value: `#787B86` */
+	"chande forecast oscillator.zero.color": string;
+	/** Default value: `2` */
+	"chande forecast oscillator.zero.linestyle": number;
+	/** Default value: `1` */
+	"chande forecast oscillator.zero.linewidth": number;
+	/** Default value: `true` */
+	"chande forecast oscillator.zero.visible": boolean;
+	/** Default value: `0` */
+	"chande forecast oscillator.zero.value": number;
+	/** Default value: `4294967295` */
+	"chande forecast oscillator.plot.display": number;
+	/** Default value: `0` */
+	"chande forecast oscillator.plot.linestyle": number;
+	/** Default value: `1` */
+	"chande forecast oscillator.plot.linewidth": number;
+	/** Default value: `line` */
+	"chande forecast oscillator.plot.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"chande forecast oscillator.plot.trackprice": boolean;
+	/** Default value: `0` */
+	"chande forecast oscillator.plot.transparency": number;
+	/** Default value: `#2196F3` */
+	"chande forecast oscillator.plot.color": string;
+	/**
+	 * - Default value: `14`
+	 * - Input type: `integer`
+	 * - Min: `2`
+	 * - Max: `2000`
+	 */
+	"chande forecast oscillator.period": number;
+	/**
+	 * - Default value: `close`
+	 * - Input type: `source`
+	 * - Options: `["open","high","low","close","hl2","hlc3","ohlc4"]`
+	 */
+	"chande forecast oscillator.source": string;
 	/** Default value: `15` */
 	"chande kroll stop.long.display": number;
 	/** Default value: `0` */
@@ -23925,6 +25064,34 @@ export interface StudyOverrides {
 	 * - Max: `2000`
 	 */
 	"ease of movement.length": number;
+	/**
+	 * - Default value: `13`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"elder impulse system.ema length": number;
+	/**
+	 * - Default value: `12`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"elder impulse system.fast length": number;
+	/**
+	 * - Default value: `26`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"elder impulse system.slow length": number;
+	/**
+	 * - Default value: `9`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `50`
+	 */
+	"elder impulse system.signal length": number;
 	/** Default value: `#787B86` */
 	"elder's force index.zero.color": string;
 	/** Default value: `2` */
@@ -24582,6 +25749,95 @@ export interface StudyOverrides {
 	 * - Max: `1000000000000`
 	 */
 	"ichimoku cloud.leading shift periods": number;
+	/** Default value: `#2196F3` */
+	"kdj.hlines background.color": string;
+	/** Default value: `90` */
+	"kdj.hlines background.transparency": number;
+	/** Default value: `true` */
+	"kdj.hlines background.visible": boolean;
+	/** Default value: `#787B86` */
+	"kdj.overbought.color": string;
+	/** Default value: `2` */
+	"kdj.overbought.linestyle": number;
+	/** Default value: `1` */
+	"kdj.overbought.linewidth": number;
+	/** Default value: `true` */
+	"kdj.overbought.visible": boolean;
+	/** Default value: `80` */
+	"kdj.overbought.value": number;
+	/** Default value: `#787B86` */
+	"kdj.oversold.color": string;
+	/** Default value: `2` */
+	"kdj.oversold.linestyle": number;
+	/** Default value: `1` */
+	"kdj.oversold.linewidth": number;
+	/** Default value: `true` */
+	"kdj.oversold.visible": boolean;
+	/** Default value: `20` */
+	"kdj.oversold.value": number;
+	/** Default value: `4294967295` */
+	"kdj.k.display": number;
+	/** Default value: `0` */
+	"kdj.k.linestyle": number;
+	/** Default value: `1` */
+	"kdj.k.linewidth": number;
+	/** Default value: `line` */
+	"kdj.k.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"kdj.k.trackprice": boolean;
+	/** Default value: `0` */
+	"kdj.k.transparency": number;
+	/** Default value: `#2196F3` */
+	"kdj.k.color": string;
+	/** Default value: `4294967295` */
+	"kdj.d.display": number;
+	/** Default value: `0` */
+	"kdj.d.linestyle": number;
+	/** Default value: `1` */
+	"kdj.d.linewidth": number;
+	/** Default value: `line` */
+	"kdj.d.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"kdj.d.trackprice": boolean;
+	/** Default value: `0` */
+	"kdj.d.transparency": number;
+	/** Default value: `#FF6D00` */
+	"kdj.d.color": string;
+	/** Default value: `4294967295` */
+	"kdj.j.display": number;
+	/** Default value: `0` */
+	"kdj.j.linestyle": number;
+	/** Default value: `1` */
+	"kdj.j.linewidth": number;
+	/** Default value: `line` */
+	"kdj.j.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"kdj.j.trackprice": boolean;
+	/** Default value: `0` */
+	"kdj.j.transparency": number;
+	/** Default value: `#AB47BC` */
+	"kdj.j.color": string;
+	/**
+	 * - Default value: `9`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `10000`
+	 */
+	"kdj.%k length": number;
+	/**
+	 * - Default value: `3`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `10000`
+	 */
+	"kdj.%k smoothing": number;
+	/**
+	 * - Default value: `3`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `10000`
+	 */
+	"kdj.%d smoothing": number;
 	/** Default value: `#2196F3` */
 	"keltner channels.plots background.color": string;
 	/** Default value: `95` */
@@ -25356,6 +26612,45 @@ export interface StudyOverrides {
 	 * - Max: `10000`
 	 */
 	"moving average channel.lower offset": number;
+	/** Default value: `4294967295` */
+	"moving average deviation.histogram.display": number;
+	/** Default value: `0` */
+	"moving average deviation.histogram.linestyle": number;
+	/** Default value: `1` */
+	"moving average deviation.histogram.linewidth": number;
+	/** Default value: `histogram` */
+	"moving average deviation.histogram.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"moving average deviation.histogram.trackprice": boolean;
+	/** Default value: `0` */
+	"moving average deviation.histogram.transparency": number;
+	/** Default value: `#22AB94` */
+	"moving average deviation.histogram.color": string;
+	/**
+	 * - Default value: `12`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"moving average deviation.length": number;
+	/**
+	 * - Default value: `Simple`
+	 * - Input type: `text`
+	 * - Options: `["Simple","Exponential","Weighted"]`
+	 */
+	"moving average deviation.method": string;
+	/**
+	 * - Default value: `Points`
+	 * - Input type: `text`
+	 * - Options: `["Points","Percent"]`
+	 */
+	"moving average deviation.units": string;
+	/**
+	 * - Default value: `close`
+	 * - Input type: `source`
+	 * - Options: `["open","high","low","close","hl2","hlc3","ohlc4"]`
+	 */
+	"moving average deviation.source": string;
 	/** Default value: `15` */
 	"moving average double.plot 1.display": number;
 	/** Default value: `0` */
@@ -25726,6 +27021,53 @@ export interface StudyOverrides {
 	 * - Max: `10000`
 	 */
 	"moving average weighted.offset": number;
+	/** Default value: `4294967295` */
+	"negative volume index.nvi.display": number;
+	/** Default value: `0` */
+	"negative volume index.nvi.linestyle": number;
+	/** Default value: `1` */
+	"negative volume index.nvi.linewidth": number;
+	/** Default value: `line` */
+	"negative volume index.nvi.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"negative volume index.nvi.trackprice": boolean;
+	/** Default value: `0` */
+	"negative volume index.nvi.transparency": number;
+	/** Default value: `#2196F3` */
+	"negative volume index.nvi.color": string;
+	/** Default value: `4294967295` */
+	"negative volume index.signal.display": number;
+	/** Default value: `0` */
+	"negative volume index.signal.linestyle": number;
+	/** Default value: `1` */
+	"negative volume index.signal.linewidth": number;
+	/** Default value: `line` */
+	"negative volume index.signal.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"negative volume index.signal.trackprice": boolean;
+	/** Default value: `0` */
+	"negative volume index.signal.transparency": number;
+	/** Default value: `#FF6D00` */
+	"negative volume index.signal.color": string;
+	/**
+	 * - Default value: `255`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `10000`
+	 */
+	"negative volume index.signal line length": number;
+	/**
+	 * - Default value: `Simple`
+	 * - Input type: `text`
+	 * - Options: `["Simple","Exponential","Weighted"]`
+	 */
+	"negative volume index.signal line ma type": string;
+	/**
+	 * - Default value: `close`
+	 * - Input type: `source`
+	 * - Options: `["open","high","low","close","hl2","hlc3","ohlc4"]`
+	 */
+	"negative volume index.source": string;
 	/** Default value: `15` */
 	"net volume.plot.display": number;
 	/** Default value: `0` */
@@ -25995,6 +27337,41 @@ export interface StudyOverrides {
 	"price volume trend.pvt.transparency": number;
 	/** Default value: `#2196F3` */
 	"price volume trend.pvt.color": string;
+	/** Default value: `4294967295` */
+	"random walk index.rwi high.display": number;
+	/** Default value: `0` */
+	"random walk index.rwi high.linestyle": number;
+	/** Default value: `1` */
+	"random walk index.rwi high.linewidth": number;
+	/** Default value: `line` */
+	"random walk index.rwi high.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"random walk index.rwi high.trackprice": boolean;
+	/** Default value: `0` */
+	"random walk index.rwi high.transparency": number;
+	/** Default value: `#22AB94` */
+	"random walk index.rwi high.color": string;
+	/** Default value: `4294967295` */
+	"random walk index.rwi low.display": number;
+	/** Default value: `0` */
+	"random walk index.rwi low.linestyle": number;
+	/** Default value: `1` */
+	"random walk index.rwi low.linewidth": number;
+	/** Default value: `line` */
+	"random walk index.rwi low.plottype": LineStudyPlotStyleName;
+	/** Default value: `false` */
+	"random walk index.rwi low.trackprice": boolean;
+	/** Default value: `0` */
+	"random walk index.rwi low.transparency": number;
+	/** Default value: `#FF5252` */
+	"random walk index.rwi low.color": string;
+	/**
+	 * - Default value: `14`
+	 * - Input type: `integer`
+	 * - Min: `1`
+	 * - Max: `2000`
+	 */
+	"random walk index.length": number;
 	/** Default value: `#787B86` */
 	"rank correlation index.zero line.color": string;
 	/** Default value: `2` */
@@ -26452,7 +27829,8 @@ export interface StudyOverrides {
 	/**
 	 * - Default value: `All`
 	 * - Input type: `text`
-	 * - Options: `["All","Each (pre-market, market, post-market)","Pre-market only","Market only","Post-market only","Custom"]`
+	 * - Options: `["All","Each (pre-market, market, post-market)","Pre-market only","Market only","Post-market only","Night only","Custom"]`
+	 * - OptionsTitles: `{"Each (pre-market, market, post-market)":"Each (pre-market, market, post-market, night)"}`
 	 * - Tooltip: `"Determines the sessions used to build the profile: \"All\" builds one profile per day. \"Each\" builds one profile per session. \"Custom\" builds one profile for the selected period. The other choices build a profile only for that session."`
 	 */
 	"session volume profile.sessions": string;
@@ -28482,6 +29860,7 @@ export interface SubscribeEventsMap {
 	onScreenshotReady: (url: string) => void;
 	/**
 	 * User has clicked on a 'mark on a bar'.
+	 * Not raised for a click on a [grouped mark](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Marks#grouped-marks).
 	 * @param  {Mark['id']} markId - ID of the clicked mark
 	 */
 	onMarkClick: (markId: Mark["id"]) => void;
@@ -28492,6 +29871,7 @@ export interface SubscribeEventsMap {
 	onPlusClick: (params: PlusClickParams) => void;
 	/**
 	 * User clicked a 'timescale mark'.
+	 * Not raised for a click on a [grouped mark](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Marks#grouped-marks).
 	 * @param  {TimescaleMark['id']} markId - ID of the clicked timescale mark
 	 */
 	onTimescaleMarkClick: (markId: TimescaleMark["id"]) => void;
@@ -28832,6 +30212,174 @@ export interface TAFunctions {
 	wma(source: IPineSeries, length: number): IPineSeries;
 }
 /**
+ * Style and input preferences of the Time Price Opportunity chart type. These map to the
+ * `mainSeriesProperties.tpoStyle.*` chart overrides.
+ * Refer to [Time Price Opportunity](https://www.tradingview.com/charting-library-docs/latest/ui_elements/time-price-opportunity) for more information.
+ */
+export interface TPOStylePreferences extends LineStylePreferencesWithoutGradient {
+	/**
+	 * Inputs of the profiles: the period, the sessions, the block size, the rows, and the value area.
+	 *
+	 * The custom session is read in the time zone of the chart. To choose a different one, use the
+	 * _Session time price opportunity_ indicator.
+	 */
+	inputs: TpoPeriodicStudyInputs & Omit<TpoSessionsStudyInputs, "customSessionTZ">;
+	/** How a profile is split into its blocks: the _Expand blocks_ setting. */
+	styles: {
+		/** Whether the profiles are split into their blocks. */
+		splitByBlocks: boolean;
+		/** Whether the split applies to all the profiles or to the last one only. */
+		splitByBlocksMode: TPOSPlitByBlocksMode;
+	};
+	/** Appearance of the blocks. */
+	tpo: {
+		colors: {
+			/** The four colors of the gradient of the blocks. */
+			gradientColors: [
+				string,
+				string,
+				string,
+				string
+			];
+		};
+		/** Whether the blocks are drawn as boxes. */
+		showBlocks: boolean;
+		/** Whether the blocks are drawn as letters. */
+		showLetters: boolean;
+		/** Transparency (0 to 100, 100 is invisible) of the blocks outside the Value Area. */
+		nonVaOpacity: number;
+	};
+	/** Visibility and colors of the levels of a profile. */
+	levels: {
+		/** Whether the Point of Control, the price row with the most blocks, is shown. */
+		showPOC: boolean;
+		/** Color of the Point of Control. */
+		pocColor: string;
+		/** Whether a poor high, a high that two blocks or more share, is shown. */
+		showPoorHigh: boolean;
+		/** Color of the poor high. */
+		poorHighColor: string;
+		/** Whether a poor low, a low that two blocks or more share, is shown. */
+		showPoorLow: boolean;
+		/** Color of the poor low. */
+		poorLowColor: string;
+		/** Whether the single prints, the rows of one block inside a profile, are shown. */
+		showSingleprints: boolean;
+		/** Color of the single prints. */
+		singleprintsColor: string;
+		/** Whether the Value Area High is shown. */
+		showVAH: boolean;
+		/** Color of the Value Area High. */
+		vahColor: string;
+		/** Whether the Value Area Low is shown. */
+		showVAL: boolean;
+		/** Color of the Value Area Low. */
+		valColor: string;
+		/** Whether the midpoint of the price range of a profile is shown. */
+		showMidpoint: boolean;
+		/** Whether the open price of a profile is shown. */
+		showOpenPrice: boolean;
+		/** Whether the close price of a profile is shown. */
+		showClosePrice: boolean;
+		/** The initial balance range: the price range of the first blocks of a profile. */
+		initialBalanceRange: {
+			/** The number of blocks the range covers. */
+			levels: number;
+			/** Whether the range is shown. */
+			visible: boolean;
+		};
+	};
+	/** The volume profile drawn next to the blocks. */
+	volumeProfile: {
+		/** Whether the volume profile is drawn. */
+		visible: boolean;
+		/** Color of the volume values. */
+		valuesColor: string;
+		/** Whether the volume of each row is shown. */
+		showValues: boolean;
+		/** Value Area High line of the volume profile. */
+		vah: LineStylePreferencesWithoutGradient & {
+			visible: boolean;
+		};
+		/** Value Area Low line of the volume profile. */
+		val: LineStylePreferencesWithoutGradient & {
+			visible: boolean;
+		};
+		/** Point of Control line of the volume profile. */
+		poc: LineStylePreferencesWithoutGradient & {
+			visible: boolean;
+		};
+		/** Color of the volume outside the Value Area. */
+		volumeColor: string;
+		/** Color of the volume within the Value Area. */
+		valueAreaColor: string;
+		/** The side the volume profile grows from. */
+		placement: HHistDirection;
+	};
+	/** The summary of every profile, in a pane of its own. */
+	summary: {
+		/** Whether the summary pane is shown. */
+		visible: boolean;
+		/** Whether the summary pane is below the chart. Otherwise it is above the chart. */
+		belowSeries: boolean;
+		/** The rows of the summary, each with its visibility. */
+		infoBlocks: {
+			/** The difference between the high and the low of a profile. */
+			hlRange: {
+				visible: boolean;
+			};
+			/** The price of the Point of Control. */
+			pocPrice: {
+				visible: boolean;
+			};
+			/** The rotation factor: how the blocks of a profile moved up or down. */
+			rotationFactor: {
+				visible: boolean;
+			};
+			/** The volume of a profile. */
+			totalVolume: {
+				visible: boolean;
+			};
+			/** The number of blocks above the Point of Control. */
+			tpoCountAbovePoc: {
+				visible: boolean;
+			};
+			/** The number of blocks below the Point of Control. */
+			tpoCountBelowPoc: {
+				visible: boolean;
+			};
+			/** The number of blocks of a profile. */
+			tpoCountTotal: {
+				visible: boolean;
+			};
+			/** The difference between the Value Area High and Low. */
+			vaRange: {
+				visible: boolean;
+			};
+			/** The price of the Value Area High. */
+			vahPrice: {
+				visible: boolean;
+			};
+			/** The price of the Value Area Low. */
+			valPrice: {
+				visible: boolean;
+			};
+			/** The high of the initial balance range. */
+			initialBalanceHigh: {
+				visible: boolean;
+			};
+			/** The low of the initial balance range. */
+			initialBalanceLow: {
+				visible: boolean;
+			};
+			/** The difference between the high and the low of the initial balance range. */
+			initialBalanceRange: {
+				visible: boolean;
+			};
+		};
+	};
+}
+/**
  * Overrides for the 'TRIX' indicator.
  *
  * Use these properties to customize indicator via {@link IChartWidgetApi.createStudy} and {@link IStudyApi.applyOverrides}.
@@ -29160,6 +30708,35 @@ export interface TimezoneInfo {
 	 */
 	alias?: TimezoneId | GmtTimezoneId;
 }
+export interface TpoPeriodicStudyInputs extends TpoStudyInputsBase {
+	period: "Day" | "Week" | "Month";
+	periodsNum: number;
+}
+export interface TpoSessionsStudyInputs extends TpoStudyInputsBase {
+	profilesSessions: string;
+	customSession: string;
+	customSessionTZ: string;
+	customSession2: string;
+	customSession3: string;
+	customSession4: string;
+	customSession5: string;
+}
+export interface TpoStudyInputsBase extends StudyInputsSimple {
+	blockSize: "5m" | "10m" | "15m" | "30m" | "1h" | "2h" | "4h";
+	mergePoints: string;
+	rowSize: "Auto" | "Manual";
+	ticksPerRow: number;
+	vaPercent: number;
+	extendPoorHigh: boolean;
+	extendPoorLow: boolean;
+	extendPOC: boolean;
+	extendTpoVah: boolean;
+	extendTpoVal: boolean;
+	extendVolumePoc: boolean;
+	extendVolumeVah: boolean;
+	extendVolumeVal: boolean;
+	extendSingleprints: boolean;
+}
 export interface TradableSolutionsTypes {
 	changeAccountSolution: ChangeAccountSolution;
 	changeSymbolSolution: ChangeSymbolSolution;
@@ -29361,6 +30938,8 @@ export interface TradingTerminalWidgetOptions extends Omit<ChartingLibraryWidget
 	trading_customization?: TradingCustomization;
 	/**
 	 * Use this field to pass the function that returns a new object which implements Broker API. This is a function that accepts the Trading Host ({@link IBrokerConnectionAdapterHost}).
+	 *
+	 * The library calls the function again with a new Trading Host each time it recreates the broker, for example, when the browser goes back online after losing the connection. Return a new object on every call.
 	 *
 	 * @example
 	 * ```javascript
@@ -30285,6 +31864,162 @@ export interface VolatilityZeroTrendClosetoCloseIndicatorOverrides {
 	"plot.color": string;
 	[key: string]: StudyOverrideValueType;
 }
+/** Row background colors of the Volume Footprint chart type. */
+export interface VolumeFootprintBackgroundColors {
+	/**
+	 * Buy row shades used when {@link VolumeFootprintStylePreferences.deltaAdjust} is on, from the lowest quarter of
+	 * the bar's volume range to the highest.
+	 */
+	adjBuyBgColors: [
+		string,
+		string,
+		string,
+		string
+	];
+	/** Sell row shades used when {@link VolumeFootprintStylePreferences.deltaAdjust} is on, lowest quarter first. */
+	adjSellBgColors: [
+		string,
+		string,
+		string,
+		string
+	];
+	/** Total row shades used when {@link VolumeFootprintStylePreferences.deltaAdjust} is on, lowest quarter first. */
+	adjTotalBgColors: [
+		string,
+		string,
+		string,
+		string
+	];
+	/** Buy row background. */
+	buyBgColor: string;
+	/** Sell row background. */
+	sellBgColor: string;
+	/** Total row background. */
+	totalBgColor: string;
+	/** Point of Control highlight. */
+	pocColor: string;
+}
+/** Inputs of the Volume Footprint calculation. */
+export interface VolumeFootprintStudyInputs extends StudyInputsSimple {
+	/** Builds rows from ticks instead of lower-timeframe bars. Not supported in the library: keep it `false`. */
+	tickData: boolean;
+	/** How the row height is chosen: from the ATR (`Auto`) or from {@link ticksPerRow} (`Manual`). */
+	rowSize: "Auto" | "Manual";
+	/** ATR length (1–100) used when {@link rowSize} is `Auto`. */
+	atrLength: number;
+	/** Imbalance threshold, as a percentage of the opposite side's volume one row away. */
+	imbalancePercent: number;
+	/** Row height in ticks (1–1 000 000) used when {@link rowSize} is `Manual`. */
+	ticksPerRow: number;
+	/** Whether the Value Area is shown. */
+	showVA: boolean;
+	/** Share of the bar volume (0–100) that the Value Area holds. */
+	vaPercent: number;
+	/** Whether stacked imbalance levels are drawn. */
+	calcStackedImbalance: boolean;
+	/** Whether unfinished auctions are marked. */
+	showUnfinishedAuction: boolean;
+	/** Number of consecutive imbalanced rows that make a stacked imbalance. */
+	stackedImbalanceCount: number;
+	/** Whether rows with zero volume on the opposite side are skipped when imbalances are found. */
+	ignore_zero_volume_for_imbalance_calc: boolean;
+	/** Minimal row volume for an imbalance. */
+	minimal_imbalance_volume: number;
+}
+/**
+ * Style and input preferences for the [Volume Footprint](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/volume-footprint) chart type. These map to the
+ * `mainSeriesProperties.volFootprintStyle.*` chart overrides. The candle fields come from {@link CandleStylePreferences}.
+ */
+export interface VolumeFootprintStylePreferences extends CandleStylePreferences {
+	/** What each row shows: buy and sell volume, their delta, the total, or a buy/sell ladder. */
+	type: VolumeFootprintTypeValues;
+	/** Whether rows are drawn as numbers in a cluster (0) or as a horizontal profile (1). */
+	displayMode: VolumeFootprintDisplayMode;
+	/** Whether a row's background shade follows its volume relative to the bar's volume range ("Apply gradient to background"). */
+	deltaAdjust: boolean;
+	/** Whether the per-bar statistics are shown. */
+	showSummary: boolean;
+	/** Where the per-bar statistics are shown: an info box under each bar (0) or a table in its own pane (1). */
+	summaryMode: VolumeFootprintSummaryMode;
+	/** Rows of the statistics table. The open interest rows are not shown in Trading Platform: the library has no open interest data. */
+	extendedSummary: {
+		/** Whether the table pane is placed below the chart pane. */
+		belowSeries: boolean;
+		blockInfo: {
+			volume: {
+				visible: boolean;
+			};
+			volumePercentage: {
+				visible: boolean;
+			};
+			buyVolume: {
+				visible: boolean;
+			};
+			buyVolumePercentage: {
+				visible: boolean;
+			};
+			sellVolume: {
+				visible: boolean;
+			};
+			sellVolumePercentage: {
+				visible: boolean;
+			};
+			delta: {
+				visible: boolean;
+			};
+			deltaPercentage: {
+				visible: boolean;
+			};
+			minDelta: {
+				visible: boolean;
+			};
+			maxDelta: {
+				visible: boolean;
+			};
+			sessionCVD: {
+				visible: boolean;
+			};
+			pocPrice: {
+				visible: boolean;
+			};
+			hlRange: {
+				visible: boolean;
+			};
+		};
+		/** Has no effect in Trading Platform. */
+		openInterestBlockInfo: {
+			openInterest: {
+				visible: boolean;
+			};
+		};
+		/** Has no effect in Trading Platform. */
+		extendedOpenInterestBlockInfo: {
+			openInterestHigh: {
+				visible: boolean;
+			};
+			openInterestLow: {
+				visible: boolean;
+			};
+		};
+	};
+	/** Whether the Point of Control row of each bar is highlighted. */
+	pointOfControl: boolean;
+	/** Row background colors. */
+	bgColors: VolumeFootprintBackgroundColors;
+	/** Highlight of buy and sell imbalances. The threshold is {@link VolumeFootprintStudyInputs.imbalancePercent}. */
+	imbalanceHighlight: {
+		buyColor: string;
+		sellColor: string;
+		visible: boolean;
+	};
+	/** Colors of the unfinished auction marks at the bar high and low. */
+	unfinishedAuction: {
+		highColor: string;
+		lowColor: string;
+	};
+	/** Inputs of the footprint calculation. */
+	inputs: VolumeFootprintStudyInputs;
+}
 /**
  * Overrides for the 'Volume' indicator.
  *
@@ -30420,7 +32155,7 @@ export interface VolumeProfileFixedRangeIndicatorOverrides {
 export interface VolumeProfileOptions {
 	/**
 	 * Maximum number of histogram rows a volume profile indicator keeps in total, across all of the profiles
-	 * it has drawn. It applies to every volume profile indicator — [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile), Volume Profile
+	 * it has drawn. It applies to every volume profile indicator — [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile), Volume Profile
 	 * Fixed Range, and Volume Profile Visible Range. For a multi-profile indicator, once new profiles
 	 * would push the total past this limit, the oldest profiles are dropped, which is what bounds how far
 	 * back it draws. A single-profile indicator whose one histogram would exceed the limit reports an error
@@ -30433,7 +32168,7 @@ export interface VolumeProfileOptions {
 	 */
 	max_total_rows?: number;
 	/**
-	 * How many trading sessions of history [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/session-volume-profile)
+	 * How many trading sessions of history [Session Volume Profile](https://www.tradingview.com/charting-library-docs/latest/ui_elements/session-volume-profile)
 	 * should cover. Only Session Volume Profile reads this; the fixed and visible range indicators define
 	 * their own range.
 	 *
@@ -30833,7 +32568,7 @@ export type CellAlignment = "left" | "right";
 /**
  * A chart action ID.
  */
-export type ChartActionId = "addPlusButton" | "chartProperties" | "compareOrAdd" | "scalesProperties" | "paneObjectTree" | "insertIndicator" | "symbolSearch" | "changeInterval" | "timeScaleReset" | "chartReset" | "seriesHide" | "studyHide" | "lineToggleLock" | "lineHide" | "scaleSeriesOnly" | "drawingToolbarAction" | "stayInDrawingModeAction" | "hideAllMarks" | "showCountdown" | "showSeriesLastValue" | "showSymbolLabelsAction" | "showStudyLastValue" | "showStudyPlotNamesAction" | "undo" | "redo" | "paneRemoveAllStudiesDrawingTools" | "showSymbolInfoDialog";
+export type ChartActionId = "addPlusButton" | "chartProperties" | "compareOrAdd" | "scalesProperties" | "paneObjectTree" | "insertIndicator" | "symbolSearch" | "changeInterval" | "timeScaleReset" | "chartReset" | "seriesHide" | "studyHide" | "lineToggleLock" | "lineHide" | "scaleSeriesOnly" | "drawingToolbarAction" | "stayInDrawingModeAction" | "hideAllMarks" | "showCountdown" | "showSeriesLastValue" | "showSymbolLabelsAction" | "showStudyLastValue" | "showStudyPlotNamesAction" | "undo" | "redo" | "paneRemoveAllStudiesDrawingTools" | "showSymbolInfoDialog" | "openTableView";
 /**
  * Function to provide a description of the chart described by the context data
  */
@@ -30923,6 +32658,10 @@ export type ChartingLibraryFeatureset =
 "two_character_bar_marks_labels" | 
 /** Reveals a bar mark tooltip only when the user clicks (or taps) the mark, instead of on hover. The tooltip then stays pinned open until the user clicks elsewhere, clicks the mark again, scrolls the chart, or changes the symbol @default false */
 "pin_bar_mark_tooltips_on_click" | 
+/** Merges the timescale marks of neighbouring bars into one icon showing their count when the chart is compressed, on intervals of 1 hour and more. Its tooltip lists the marks of the group, and clicking it does not raise `onTimescaleMarkClick` @default true */
+"group_timescale_marks" | 
+/** Merges the bar marks of neighbouring bars into one mark showing their count when the chart is compressed, on intervals of 1 hour and more. Its tooltip lists the marks of the group, and clicking it does not raise `onMarkClick` @default true */
+"group_bar_marks" | 
 /** By default many chart layouts can be saved with the same name. If this feature is enabled then the library will prompt to confirm overwriting chart layouts with the same name when saving, renaming, or cloning ("Save as") @default false */
 "confirm_overwrite_if_chart_layout_with_name_exists" | 
 /** By default the chart will request a small (fixed) number of bars for the initial data request when the chart is first created. If this feature is enabled then the library will rather calculate the request size based on the amount of bars which will be visible on the chart @default false */
@@ -31053,6 +32792,8 @@ export type ChartingLibraryFeatureset =
 "chart_style_hilo" | 
 /** Enables last price line and price axis label on High-low chart style @default false */
 "chart_style_hilo_last_price" | 
+/** Adds the Time Price Opportunity option to chart style controls. The chart type requests intraday data of the block size in addition to the chart data. When disabled, `setChartType` rejects this chart type. @default true */
+"chart_style_tpo" | 
 /** Displays the currency in which the instrument is traded on the price axes @default false */
 "pricescale_currency" | 
 /** Displays the unit in which the instrument is traded on the price axes @default false */
@@ -31193,6 +32934,43 @@ export type ChartingLibraryFeatureset =
  * @default false
  */
 "disable_pulse_animation" | 
+/**
+ * Disables the smooth chart animations: the coast of the chart after a mouse drag, the eased mouse wheel zoom,
+ * the eased price scale in the auto scale mode and the fading tick labels of the scales. The chart then moves,
+ * zooms and changes its tick labels at once. The animations are also disabled when the operating system asks
+ * for reduced motion.
+ *
+ * @default false
+ */
+"disable_smooth_animations" | 
+/**
+ * Enables [Bar Replay](https://www.tradingview.com/charting-library-docs/latest/ui_elements/bar-replay/): the charts show the market as it was at a past moment
+ * and move forward bar by bar. The featureset adds the Replay button to the top toolbar, shows the replay toolbar
+ * at the bottom of the chart while Bar Replay is on, and makes the {@link IChartingLibraryWidget.barReplay} method available.
+ *
+ * @default false
+ */
+"bar_replay" | 
+/**
+ * Shows the *Replay* button on the top toolbar. It has an effect only when the `bar_replay` featureset is enabled.
+ * Disable it to start Bar Replay from your own UI through the {@link IBarReplayApi | Bar Replay API}.
+ *
+ * @default true
+ */
+"header_bar_replay" | 
+/**
+ * Shows the replay toolbar at the bottom of the chart while Bar Replay is on. It has an effect only when the `bar_replay` featureset is enabled.
+ * Disable it together with `header_bar_replay` to control Bar Replay from your own UI through the {@link IBarReplayApi | Bar Replay API} only.
+ *
+ * @default true
+ */
+"bar_replay_toolbar" | 
+/**
+ * Shows *Replay* as a watermark on the charts while Bar Replay is on. It has an effect only when the `bar_replay` featureset is enabled.
+ *
+ * @default true
+ */
+"bar_replay_watermark" | 
 /**
  * Loads the library iframe from `library_path + 'sameorigin.html'`, so the iframe document has a
  * real same-origin URL instead of a `blob:` one. Like `iframe_loading_compatibility_mode`, it builds
@@ -31375,7 +33153,7 @@ export type DrawingEventType = "click" | "move" | "remove" | "hide" | "show" | "
  *   - MONEY = 'money'
  */
 export type DrawingOverrides = FivepointspatternLineToolOverrides | AbcdLineToolOverrides | AnchoredvpLineToolOverrides | AnchoredvwapLineToolOverrides | ArcLineToolOverrides | ArrowLineToolOverrides | ArrowmarkdownLineToolOverrides | ArrowmarkerLineToolOverrides | ArrowmarkleftLineToolOverrides | ArrowmarkrightLineToolOverrides | ArrowmarkupLineToolOverrides | BalloonLineToolOverrides | BarspatternLineToolOverrides | BeziercubicLineToolOverrides | BezierquadroLineToolOverrides | BrushLineToolOverrides | CalloutLineToolOverrides | CircleLineToolOverrides | CommentLineToolOverrides | CrosslineLineToolOverrides | CypherpatternLineToolOverrides | DateandpricerangeLineToolOverrides | DaterangeLineToolOverrides | DisjointangleLineToolOverrides | ElliottcorrectionLineToolOverrides | ElliottdoublecomboLineToolOverrides | ElliottimpulseLineToolOverrides | ElliotttriangleLineToolOverrides | ElliotttriplecomboLineToolOverrides | EllipseLineToolOverrides | EmojiLineToolOverrides | ExecutionLineToolOverrides | ExtendedLineToolOverrides | FibchannelLineToolOverrides | FibcirclesLineToolOverrides | FibretracementLineToolOverrides | FibspeedresistancearcsLineToolOverrides | FibspeedresistancefanLineToolOverrides | FibtimezoneLineToolOverrides | FibwedgeLineToolOverrides | FlagmarkLineToolOverrides | FlatbottomLineToolOverrides | GanncomplexLineToolOverrides | GannfanLineToolOverrides | GannfixedLineToolOverrides | GannsquareLineToolOverrides | GhostfeedLineToolOverrides | HeadandshouldersLineToolOverrides | HighlighterLineToolOverrides | HorzlineLineToolOverrides | HorzrayLineToolOverrides | IconLineToolOverrides | ImageLineToolOverrides | InfolineLineToolOverrides | InsidepitchforkLineToolOverrides | OrderLineToolOverrides | ParallelchannelLineToolOverrides | PathLineToolOverrides | PitchfanLineToolOverrides | PitchforkLineToolOverrides | PolylineLineToolOverrides | PositionLineToolOverrides | PredictionLineToolOverrides | PricelabelLineToolOverrides | ProjectionLineToolOverrides | RayLineToolOverrides | RegressiontrendLineToolOverrides | RiskrewardlongLineToolOverrides | RiskrewardshortLineToolOverrides | RotatedrectangleLineToolOverrides | SchiffpitchforkLineToolOverrides | Schiffpitchfork2LineToolOverrides | SignpostLineToolOverrides | SinelineLineToolOverrides | StickerLineToolOverrides | TextLineToolOverrides | TextabsoluteLineToolOverrides | ThreedriversLineToolOverrides | TimecyclesLineToolOverrides | TrendangleLineToolOverrides | TrendbasedfibextensionLineToolOverrides | TrendbasedfibtimeLineToolOverrides | TrendlineLineToolOverrides | TriangleLineToolOverrides | TrianglepatternLineToolOverrides | VertlineLineToolOverrides;
-export type DrawingToolIdentifier = "arrow" | "cursor" | "dot" | "eraser" | "LineTool5PointsPattern" | "LineToolABCD" | "LineToolArc" | "LineToolArrow" | "LineToolArrowMarkDown" | "LineToolArrowMarker" | "LineToolArrowMarkLeft" | "LineToolArrowMarkRight" | "LineToolArrowMarkUp" | "LineToolBarsPattern" | "LineToolBezierCubic" | "LineToolBezierQuadro" | "LineToolBrush" | "LineToolCallout" | "LineToolCircle" | "LineToolCircleLines" | "LineToolComment" | "LineToolCrossLine" | "LineToolCypherPattern" | "LineToolDateAndPriceRange" | "LineToolDateRange" | "LineToolDisjointAngle" | "LineToolElliottCorrection" | "LineToolElliottDoubleCombo" | "LineToolElliottImpulse" | "LineToolElliottTriangle" | "LineToolElliottTripleCombo" | "LineToolEllipse" | "LineToolExtended" | "LineToolFibChannel" | "LineToolFibCircles" | "LineToolFibRetracement" | "LineToolFibSpeedResistanceArcs" | "LineToolFibSpeedResistanceFan" | "LineToolFibSpiral" | "LineToolFibTimeZone" | "LineToolFibWedge" | "LineToolFixedRangeVolumeProfile" | "LineToolFlagMark" | "LineToolFlatBottom" | "LineToolGannComplex" | "LineToolGannFan" | "LineToolGannFixed" | "LineToolGannSquare" | "LineToolGhostFeed" | "LineToolHeadAndShoulders" | "LineToolHighlighter" | "LineToolHorzLine" | "LineToolHorzRay" | "LineToolInfoLine" | "LineToolInsidePitchfork" | "LineToolNote" | "LineToolNoteAbsolute" | "LineToolParallelChannel" | "LineToolPath" | "LineToolPitchfan" | "LineToolPitchfork" | "LineToolPolyline" | "LineToolPrediction" | "LineToolPriceLabel" | "LineToolTextNote" | "LineToolPriceRange" | "LineToolPriceRange" | "LineToolProjection" | "LineToolRay" | "LineToolRectangle" | "LineToolRegressionTrend" | "LineToolRiskRewardLong" | "LineToolRiskRewardShort" | "LineToolRotatedRectangle" | "LineToolSchiffPitchfork" | "LineToolSchiffPitchfork2" | "LineToolSignpost" | "LineToolSineLine" | "LineToolText" | "LineToolTextAbsolute" | "LineToolThreeDrivers" | "LineToolTimeCycles" | "LineToolTrendAngle" | "LineToolTrendBasedFibExtension" | "LineToolTrendBasedFibTime" | "LineToolTrendLine" | "LineToolTriangle" | "LineToolTrianglePattern" | "LineToolVertLine";
+export type DrawingToolIdentifier = "arrow" | "cursor" | "horizontal_cursor" | "vertical_cursor" | "dot" | "eraser" | "LineTool5PointsPattern" | "LineToolABCD" | "LineToolArc" | "LineToolArrow" | "LineToolArrowMarkDown" | "LineToolArrowMarker" | "LineToolArrowMarkLeft" | "LineToolArrowMarkRight" | "LineToolArrowMarkUp" | "LineToolBarsPattern" | "LineToolBezierCubic" | "LineToolBezierQuadro" | "LineToolBrush" | "LineToolCallout" | "LineToolCircle" | "LineToolCircleLines" | "LineToolComment" | "LineToolCrossLine" | "LineToolCypherPattern" | "LineToolDateAndPriceRange" | "LineToolDateRange" | "LineToolDisjointAngle" | "LineToolElliottCorrection" | "LineToolElliottDoubleCombo" | "LineToolElliottImpulse" | "LineToolElliottTriangle" | "LineToolElliottTripleCombo" | "LineToolEllipse" | "LineToolExtended" | "LineToolFibChannel" | "LineToolFibCircles" | "LineToolFibRetracement" | "LineToolFibSpeedResistanceArcs" | "LineToolFibSpeedResistanceFan" | "LineToolFibSpiral" | "LineToolFibTimeZone" | "LineToolFibWedge" | "LineToolFixedRangeVolumeProfile" | "LineToolFlagMark" | "LineToolFlatBottom" | "LineToolGannComplex" | "LineToolGannFan" | "LineToolGannFixed" | "LineToolGannSquare" | "LineToolGhostFeed" | "LineToolHeadAndShoulders" | "LineToolHighlighter" | "LineToolHorzLine" | "LineToolHorzRay" | "LineToolInfoLine" | "LineToolInsidePitchfork" | "LineToolNote" | "LineToolNoteAbsolute" | "LineToolParallelChannel" | "LineToolPath" | "LineToolPitchfan" | "LineToolPitchfork" | "LineToolPolyline" | "LineToolPrediction" | "LineToolPriceLabel" | "LineToolTextNote" | "LineToolPriceRange" | "LineToolPriceRange" | "LineToolProjection" | "LineToolRay" | "LineToolRectangle" | "LineToolRegressionTrend" | "LineToolRiskRewardLong" | "LineToolRiskRewardShort" | "LineToolRotatedRectangle" | "LineToolSchiffPitchfork" | "LineToolSchiffPitchfork2" | "LineToolSignpost" | "LineToolSineLine" | "LineToolText" | "LineToolTextAbsolute" | "LineToolThreeDrivers" | "LineToolTimeCycles" | "LineToolTrendAngle" | "LineToolTrendBasedFibExtension" | "LineToolTrendBasedFibTime" | "LineToolTrendLine" | "LineToolTriangle" | "LineToolTrianglePattern" | "LineToolVertLine";
 /** Dropdown options which can be adjusted on an existing menu. */
 export type DropdownUpdateParams = Partial<Omit<DropdownParams, "align">>;
 export type EditObjectDialogObjectType = "mainSeries" | "drawing" | "study" | "other";
@@ -31568,7 +33346,7 @@ export type RawStudyMetaInformation = Omit<RawStudyMetaInfo, "defaults" | "plots
 	readonly defaults?: Readonly<DeepPartial<StudyDefaults>>;
 };
 /**
- * Resolution or time interval is a time period of one bar. Advanced Charts supports tick, intraday (seconds, minutes, hours), and DWM (daily, weekly, monthly) resolutions. The table below describes how to specify different types of resolutions:
+ * Resolution or time interval is a time period of one bar. Advanced Charts supports tick, intraday (seconds, minutes, hours), DWM (daily, weekly, monthly), and range resolutions. The table below describes how to specify different types of resolutions:
  *
  * Resolution | Format | Example
  * ---------|----------|---------
@@ -31580,6 +33358,7 @@ export type RawStudyMetaInformation = Omit<RawStudyMetaInfo, "defaults" | "plots
  * Weeks | `xW` | `1W` — one week
  * Months | `xM` | `1M` — one month
  * Years | `xM` months | `12M` — one year
+ * Ranges | `xR` | `100R` — one hundred ticks
  *
  * Refer to [Resolution](https://www.tradingview.com/charting-library-docs/latest/ui_elements/Resolution) for more information.
  */
@@ -31617,7 +33396,7 @@ export type SetVisibleTimeRange = Omit<VisibleTimeRange, "to"> & Partial<Pick<Vi
 export type ShapePoint = StickedPoint | PricedPoint | TimePoint;
 export type ShapesGroupId = Nominal<string, "ShapesGroupId">;
 export type SingleChartLayoutType = "s";
-export type SingleIndicatorOverrides = FiftyTwoWeekHighLowIndicatorOverrides | AcceleratorOscillatorIndicatorOverrides | AccumulationDistributionIndicatorOverrides | AccumulativeSwingIndexIndicatorOverrides | AdvanceDeclineIndicatorOverrides | AnchoredVWAPIndicatorOverrides | ArnaudLegouxMovingAverageIndicatorOverrides | AroonIndicatorOverrides | AverageDirectionalIndexIndicatorOverrides | AveragePriceIndicatorOverrides | AverageTrueRangeIndicatorOverrides | AwesomeOscillatorIndicatorOverrides | BalanceofPowerIndicatorOverrides | BollingerBandsIndicatorOverrides | BollingerBandsBIndicatorOverrides | BollingerBandsWidthIndicatorOverrides | ChaikinMoneyFlowIndicatorOverrides | ChaikinOscillatorIndicatorOverrides | ChaikinVolatilityIndicatorOverrides | ChandeKrollStopIndicatorOverrides | ChandeMomentumOscillatorIndicatorOverrides | ChopZoneIndicatorOverrides | ChoppinessIndexIndicatorOverrides | CommodityChannelIndexIndicatorOverrides | CompareIndicatorOverrides | ConnorsRSIIndicatorOverrides | CoppockCurveIndicatorOverrides | CorrelationLogIndicatorOverrides | CorrelationCoefficientIndicatorOverrides | DetrendedPriceOscillatorIndicatorOverrides | DirectionalMovementIndicatorOverrides | DonchianChannelsIndicatorOverrides | DoubleEMAIndicatorOverrides | EMACrossIndicatorOverrides | EaseOfMovementIndicatorOverrides | EldersForceIndexIndicatorOverrides | EnvelopesIndicatorOverrides | FisherTransformIndicatorOverrides | FixedRangeIndicatorOverrides | GuppyMultipleMovingAverageIndicatorOverrides | HistoricalVolatilityIndicatorOverrides | HullMovingAverageIndicatorOverrides | IchimokuCloudIndicatorOverrides | KeltnerChannelsIndicatorOverrides | KlingerOscillatorIndicatorOverrides | KnowSureThingIndicatorOverrides | LeastSquaresMovingAverageIndicatorOverrides | LinearRegressionCurveIndicatorOverrides | LinearRegressionSlopeIndicatorOverrides | MACrossIndicatorOverrides | MAwithEMACrossIndicatorOverrides | MACDIndicatorOverrides | MajorityRuleIndicatorOverrides | MassIndexIndicatorOverrides | McGinleyDynamicIndicatorOverrides | MedianPriceIndicatorOverrides | MomentumIndicatorOverrides | MoneyFlowIndexIndicatorOverrides | MovingAverageIndicatorOverrides | MovingAverageAdaptiveIndicatorOverrides | MovingAverageChannelIndicatorOverrides | MovingAverageDoubleIndicatorOverrides | MovingAverageExponentialIndicatorOverrides | MovingAverageHammingIndicatorOverrides | MovingAverageMultipleIndicatorOverrides | MovingAverageTripleIndicatorOverrides | MovingAverageWeightedIndicatorOverrides | NetVolumeIndicatorOverrides | OnBalanceVolumeIndicatorOverrides | OverlayIndicatorOverrides | ParabolicSARIndicatorOverrides | PivotPointsStandardIndicatorOverrides | PriceChannelIndicatorOverrides | PriceOscillatorIndicatorOverrides | PriceVolumeTrendIndicatorOverrides | RankCorrelationIndexIndicatorOverrides | RateOfChangeIndicatorOverrides | RatioIndicatorOverrides | RegressionTrendIndicatorOverrides | RelativeStrengthIndexIndicatorOverrides | RelativeVigorIndexIndicatorOverrides | RelativeVolatilityIndexIndicatorOverrides | SMIErgodicIndicatorOscillatorIndicatorOverrides | SessionVolumeProfileIndicatorOverrides | SessionsIndicatorOverrides | SmoothedMovingAverageIndicatorOverrides | SpreadIndicatorOverrides | StandardDeviationIndicatorOverrides | StandardErrorIndicatorOverrides | StandardErrorBandsIndicatorOverrides | StochasticIndicatorOverrides | StochasticRSIIndicatorOverrides | SuperTrendIndicatorOverrides | TRIXIndicatorOverrides | TrendStrengthIndexIndicatorOverrides | TripleEMAIndicatorOverrides | TrueStrengthIndexIndicatorOverrides | TypicalPriceIndicatorOverrides | UltimateOscillatorIndicatorOverrides | VWAPIndicatorOverrides | VWMAIndicatorOverrides | VolatilityClosetoCloseIndicatorOverrides | VolatilityIndexIndicatorOverrides | VolatilityOHLCIndicatorOverrides | VolatilityZeroTrendClosetoCloseIndicatorOverrides | VolumeIndicatorOverrides | VolumeOscillatorIndicatorOverrides | VolumeProfileFixedRangeIndicatorOverrides | VolumeProfileVisibleRangeIndicatorOverrides | VortexIndicatorIndicatorOverrides | WilliamsRIndicatorOverrides | WilliamsAlligatorIndicatorOverrides | WilliamsFractalIndicatorOverrides | ZigZagIndicatorOverrides | OverlayIndicatorOverridesAll;
+export type SingleIndicatorOverrides = FiftyTwoWeekHighLowIndicatorOverrides | ATRBandsIndicatorOverrides | ATRTrailingStopIndicatorOverrides | AcceleratorOscillatorIndicatorOverrides | AccumulationDistributionIndicatorOverrides | AccumulativeSwingIndexIndicatorOverrides | AdvanceDeclineIndicatorOverrides | AnchoredVWAPIndicatorOverrides | ArnaudLegouxMovingAverageIndicatorOverrides | AroonIndicatorOverrides | AverageDirectionalIndexIndicatorOverrides | AveragePriceIndicatorOverrides | AverageTrueRangeIndicatorOverrides | AwesomeOscillatorIndicatorOverrides | BalanceofPowerIndicatorOverrides | BetaIndicatorOverrides | BollingerBandsIndicatorOverrides | BollingerBandsBIndicatorOverrides | BollingerBandsWidthIndicatorOverrides | ChaikinMoneyFlowIndicatorOverrides | ChaikinOscillatorIndicatorOverrides | ChaikinVolatilityIndicatorOverrides | ChandeForecastOscillatorIndicatorOverrides | ChandeKrollStopIndicatorOverrides | ChandeMomentumOscillatorIndicatorOverrides | ChopZoneIndicatorOverrides | ChoppinessIndexIndicatorOverrides | CommodityChannelIndexIndicatorOverrides | CompareIndicatorOverrides | ConnorsRSIIndicatorOverrides | CoppockCurveIndicatorOverrides | CorrelationLogIndicatorOverrides | CorrelationCoefficientIndicatorOverrides | DetrendedPriceOscillatorIndicatorOverrides | DirectionalMovementIndicatorOverrides | DonchianChannelsIndicatorOverrides | DoubleEMAIndicatorOverrides | EMACrossIndicatorOverrides | EaseOfMovementIndicatorOverrides | ElderImpulseSystemIndicatorOverrides | EldersForceIndexIndicatorOverrides | EnvelopesIndicatorOverrides | FisherTransformIndicatorOverrides | FixedRangeIndicatorOverrides | GuppyMultipleMovingAverageIndicatorOverrides | HistoricalVolatilityIndicatorOverrides | HullMovingAverageIndicatorOverrides | IchimokuCloudIndicatorOverrides | KDJIndicatorOverrides | KeltnerChannelsIndicatorOverrides | KlingerOscillatorIndicatorOverrides | KnowSureThingIndicatorOverrides | LeastSquaresMovingAverageIndicatorOverrides | LinearRegressionCurveIndicatorOverrides | LinearRegressionSlopeIndicatorOverrides | MACrossIndicatorOverrides | MAwithEMACrossIndicatorOverrides | MACDIndicatorOverrides | MajorityRuleIndicatorOverrides | MassIndexIndicatorOverrides | McGinleyDynamicIndicatorOverrides | MedianPriceIndicatorOverrides | MomentumIndicatorOverrides | MoneyFlowIndexIndicatorOverrides | MovingAverageIndicatorOverrides | MovingAverageAdaptiveIndicatorOverrides | MovingAverageChannelIndicatorOverrides | MovingAverageDeviationIndicatorOverrides | MovingAverageDoubleIndicatorOverrides | MovingAverageExponentialIndicatorOverrides | MovingAverageHammingIndicatorOverrides | MovingAverageMultipleIndicatorOverrides | MovingAverageTripleIndicatorOverrides | MovingAverageWeightedIndicatorOverrides | NegativeVolumeIndexIndicatorOverrides | NetVolumeIndicatorOverrides | OnBalanceVolumeIndicatorOverrides | OverlayIndicatorOverrides | ParabolicSARIndicatorOverrides | PivotPointsStandardIndicatorOverrides | PriceChannelIndicatorOverrides | PriceOscillatorIndicatorOverrides | PriceVolumeTrendIndicatorOverrides | RandomWalkIndexIndicatorOverrides | RankCorrelationIndexIndicatorOverrides | RateOfChangeIndicatorOverrides | RatioIndicatorOverrides | RegressionTrendIndicatorOverrides | RelativeStrengthIndexIndicatorOverrides | RelativeVigorIndexIndicatorOverrides | RelativeVolatilityIndexIndicatorOverrides | SMIErgodicIndicatorOscillatorIndicatorOverrides | SessionVolumeProfileIndicatorOverrides | SessionsIndicatorOverrides | SmoothedMovingAverageIndicatorOverrides | SpreadIndicatorOverrides | StandardDeviationIndicatorOverrides | StandardErrorIndicatorOverrides | StandardErrorBandsIndicatorOverrides | StochasticIndicatorOverrides | StochasticRSIIndicatorOverrides | SuperTrendIndicatorOverrides | TRIXIndicatorOverrides | TrendStrengthIndexIndicatorOverrides | TripleEMAIndicatorOverrides | TrueStrengthIndexIndicatorOverrides | TypicalPriceIndicatorOverrides | UltimateOscillatorIndicatorOverrides | VWAPIndicatorOverrides | VWMAIndicatorOverrides | VolatilityClosetoCloseIndicatorOverrides | VolatilityIndexIndicatorOverrides | VolatilityOHLCIndicatorOverrides | VolatilityZeroTrendClosetoCloseIndicatorOverrides | VolumeIndicatorOverrides | VolumeOscillatorIndicatorOverrides | VolumeProfileFixedRangeIndicatorOverrides | VolumeProfileVisibleRangeIndicatorOverrides | VortexIndicatorIndicatorOverrides | WilliamsRIndicatorOverrides | WilliamsAlligatorIndicatorOverrides | WilliamsFractalIndicatorOverrides | ZigZagIndicatorOverrides | OverlayIndicatorOverridesAll;
 /** An event related to a study. */
 export type StudyEventType = "create" | "remove" | "price_scale_changed" | "paste_study";
 export type StudyFilledAreaStyle = StudyFilledAreaSolidColorStyle | StudyFilledAreaGradientColorStyle;
@@ -31663,7 +33442,7 @@ export type StudyPrimitiveResult = (number | StudyResultValueWithOffset)[];
 export type StudyScript = (ctx: ScriptContext) => void;
 export type SubscribeBarsCallback = (bar: Bar) => void;
 export type SuggestedQtyChangedListener = (newQty: number) => void;
-export type SupportedLineTools = "text" | "anchored_text" | "note" | "anchored_note" | "signpost" | "double_curve" | "arc" | "icon" | "emoji" | "sticker" | "arrow_up" | "arrow_down" | "arrow_left" | "arrow_right" | "price_label" | "price_note" | "arrow_marker" | "flag" | "vertical_line" | "horizontal_line" | "cross_line" | "horizontal_ray" | "trend_line" | "info_line" | "trend_angle" | "arrow" | "ray" | "extended" | "parallel_channel" | "disjoint_angle" | "flat_bottom" | "anchored_vwap" | "pitchfork" | "schiff_pitchfork_modified" | "schiff_pitchfork" | "balloon" | "comment" | "inside_pitchfork" | "pitchfan" | "gannbox" | "gannbox_square" | "gannbox_fixed" | "gannbox_fan" | "fib_retracement" | "fib_trend_ext" | "fib_speed_resist_fan" | "fib_timezone" | "fib_trend_time" | "fib_circles" | "fib_spiral" | "fib_speed_resist_arcs" | "fib_channel" | "xabcd_pattern" | "cypher_pattern" | "abcd_pattern" | "callout" | "text_note" | "triangle_pattern" | "3divers_pattern" | "head_and_shoulders" | "fib_wedge" | "elliott_impulse_wave" | "elliott_triangle_wave" | "elliott_triple_combo" | "elliott_correction" | "elliott_double_combo" | "cyclic_lines" | "time_cycles" | "sine_line" | "long_position" | "short_position" | "forecast" | "date_range" | "price_range" | "date_and_price_range" | "bars_pattern" | "ghost_feed" | "projection" | "rectangle" | "rotated_rectangle" | "circle" | "ellipse" | "triangle" | "polyline" | "path" | "curve" | "cursor" | "dot" | "arrow_cursor" | "eraser" | "measure" | "zoom" | "brush" | "highlighter" | "regression_trend" | "fixed_range_volume_profile" | "table";
+export type SupportedLineTools = "text" | "anchored_text" | "note" | "anchored_note" | "signpost" | "double_curve" | "arc" | "icon" | "emoji" | "sticker" | "arrow_up" | "arrow_down" | "arrow_left" | "arrow_right" | "price_label" | "price_note" | "arrow_marker" | "flag" | "vertical_line" | "horizontal_line" | "cross_line" | "horizontal_ray" | "trend_line" | "info_line" | "trend_angle" | "arrow" | "ray" | "extended" | "parallel_channel" | "disjoint_angle" | "flat_bottom" | "anchored_vwap" | "pitchfork" | "schiff_pitchfork_modified" | "schiff_pitchfork" | "balloon" | "comment" | "inside_pitchfork" | "pitchfan" | "gannbox" | "gannbox_square" | "gannbox_fixed" | "gannbox_fan" | "fib_retracement" | "fib_trend_ext" | "fib_speed_resist_fan" | "fib_timezone" | "fib_trend_time" | "fib_circles" | "fib_spiral" | "fib_speed_resist_arcs" | "fib_channel" | "xabcd_pattern" | "cypher_pattern" | "abcd_pattern" | "callout" | "text_note" | "triangle_pattern" | "3divers_pattern" | "head_and_shoulders" | "fib_wedge" | "elliott_impulse_wave" | "elliott_triangle_wave" | "elliott_triple_combo" | "elliott_correction" | "elliott_double_combo" | "cyclic_lines" | "time_cycles" | "sine_line" | "long_position" | "short_position" | "forecast" | "date_range" | "price_range" | "date_and_price_range" | "bars_pattern" | "ghost_feed" | "projection" | "rectangle" | "rotated_rectangle" | "circle" | "ellipse" | "triangle" | "polyline" | "path" | "curve" | "cursor" | "horizontal_cursor" | "vertical_cursor" | "dot" | "arrow_cursor" | "eraser" | "measure" | "zoom" | "brush" | "highlighter" | "regression_trend" | "fixed_range_volume_profile" | "table";
 /**
  * function to override the symbol input from symbol search dialogs
  * @param  {SymbolSearchCompleteData} symbol - input from the symbol search
@@ -31747,6 +33526,13 @@ export type TradingTerminalFeatureset = ChartingLibraryFeatureset |
 "chart_crosshair_menu" | 
 /** Enables context menu actions (Clone, Sync) related to Multiple Chart Layout @default true */
 "support_multicharts" | 
+/**
+ * Enables the [Volume Footprint](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/volume-footprint) chart type. When Volume Footprint is selected, the library
+ * requests history of finer resolutions through `getBars` and subscribes to them.
+ * If the featureset is disabled, the chart type is removed from the chart type menu and cannot be set through the API.
+ * @default true
+ */
+"chart_style_volume_footprint" | 
 /** Shows the Select Layout button in the header @default true */
 "header_layouttoggle" | 
 /** Enables "Add symbol to Watchlist" item in the menu @default true */
@@ -31884,7 +33670,19 @@ export type TradingTerminalFeatureset = ChartingLibraryFeatureset |
  *
  * @default false
  */
-"show_buy_sell_buttons_on_unsupported_resolution";
+"show_buy_sell_buttons_on_unsupported_resolution" | 
+/**
+ * Enables projected orders: an order a user is preparing is drawn on the chart and can be dragged to change the order price,
+ * an order placed from the chart does not open the Order Ticket,
+ * and existing orders and positions switch to an editable state on the chart when a user drags them instead of opening the Order Ticket
+ * or the Position dialog for each change.
+ * Order and position lines also get an updated design.
+ *
+ * Refer to [Projected orders and change confirmation](https://www.tradingview.com/charting-library-docs/latest/trading_terminal/trading-concepts/orders#projected-orders-and-change-confirmation) for more information.
+ *
+ * @default false
+ */
+"chart_trading";
 export type VisiblePlotsSet = "ohlcv" | "ohlc" | "c" | "hlc";
 export type WatchListSymbolListAddedCallback = (listId: string, symbols: string[]) => void;
 export type WatchListSymbolListChangedCallback = (listId: string) => void;

@@ -31,6 +31,8 @@ export interface TradingViewChartApi {
   openSettings: () => void;
   openCompare: () => void;
   openSymbolSearch: () => void;
+  openGoToDate: () => void;
+  openObjectTree: () => void;
   undo: () => void;
   redo: () => void;
   resetView: () => void;
@@ -38,6 +40,19 @@ export interface TradingViewChartApi {
   getChartType: () => number;
   setResolution: (resolution: string) => void;
   getResolution: () => string;
+  setVisibleRange: (range: { from: number; to: number }) => void;
+  getVisibleRange: () => { from: number; to: number } | null;
+  createStudyTemplate: () => object | null;
+  applyStudyTemplate: (template: object) => void;
+  applyStudies: (studies: { name: string; forceOverlay?: boolean; inputs?: Record<string, unknown> }[]) => Promise<void>;
+  saveState: () => Promise<object | null>;
+  loadState: (state: object) => Promise<void>;
+  selectReplayBar: () => Promise<void>;
+  playReplay: () => void;
+  pauseReplay: () => void;
+  stepReplay: () => Promise<void>;
+  stopReplay: () => void;
+  setReplaySpeed: (ms: number) => void;
   takeScreenshot: (symbolLabel?: string) => Promise<boolean>;
 }
 
@@ -45,6 +60,7 @@ interface TradingViewChartProps {
   symbol: string;
   interval?: string; // '1' | '3' | '5' | '15' | '30' | '60' | '120' | '240' | '1D' | '1W' | '1M'
   chartType?: number; // TradingView SeriesType enum (1 = Candles)
+  priceType?: 'bid' | 'ask';
   theme: 'light' | 'dark';
   accountType?: string;
   isMobile?: boolean;
@@ -53,6 +69,9 @@ interface TradingViewChartProps {
   onIntervalChange?: (interval: string) => void;
   onChartTypeChange?: (chartType: number) => void;
   onUndoRedoChange?: (state: { enableUndo: boolean; enableRedo: boolean }) => void;
+  onVisibleRangeChange?: (range: { from: number; to: number }) => void;
+  onCrosshairMove?: (timeSec: number | null) => void;
+  onReplayStateChange?: (state: { active: boolean; playing: boolean }) => void;
   onPointerActivate?: () => void;
   onReady?: (api: TradingViewChartApi) => void;
   positions?: ChartPosition[];
@@ -137,13 +156,35 @@ interface TVActiveChart {
   setChartType?: (type: number) => void | Promise<void>;
   chartType?: () => number;
   executeActionById?: (actionId: string) => void;
+  resetData?: () => void;
+  getVisibleRange?: () => { from: number; to: number };
+  setVisibleRange?: (range: { from: number; to: number }, options?: { applyDefaultRightMargin?: boolean }) => Promise<void>;
+  onVisibleRangeChanged?: () => { subscribe: (ctx: null, cb: (range: { from: number; to: number }) => void) => void };
+  crossHairMoved?: () => { subscribe: (ctx: null, cb: (params: { time?: number }) => void) => void };
   onSymbolChanged: () => { subscribe: (ctx: null, cb: () => void) => void };
   onIntervalChanged?: () => { subscribe: (ctx: null, cb: (res: string) => void) => void };
   onChartTypeChanged?: () => { subscribe: (ctx: null, cb: (type: number) => void) => void };
+  createStudyTemplate?: (options: { saveInterval?: boolean }) => object;
+  applyStudyTemplate?: (template: object) => void;
+  removeAllStudies?: () => void;
+  createStudy?: (name: string, forceOverlay?: boolean, lock?: boolean, inputs?: Record<string, unknown>) => Promise<string> | string;
   symbol: () => string;
   symbolExt?: () => { ticker?: string; symbol?: string } | null;
   createPositionLine?: () => Promise<TVPositionLine> | TVPositionLine;
   createOrderLine?: () => Promise<TVOrderLine> | TVOrderLine;
+}
+
+interface TVReplayApi {
+  isActive?: () => { value: () => boolean; subscribe: (cb: (v: boolean) => void) => void };
+  isPlaying?: () => { value: () => boolean; subscribe: (cb: (v: boolean) => void) => void };
+  selectStartPoint?: () => Promise<void>;
+  cancelSelectStartPoint?: () => void;
+  stop?: () => void;
+  play?: () => void;
+  pause?: () => void;
+  step?: () => Promise<void>;
+  setAutoplayDelay?: (ms: number) => void;
+  onEndOfDataReached?: () => { subscribe: (ctx: null, cb: () => void) => void };
 }
 
 interface TVWidgetInstance {
@@ -151,6 +192,10 @@ interface TVWidgetInstance {
   chartReady?: () => Promise<void>;
   changeTheme: (theme: 'light' | 'dark', options?: { disableUndo?: boolean }) => void | Promise<void>;
   applyOverrides?: (overrides: Record<string, unknown>) => void;
+  resetCache?: () => void;
+  save?: (cb?: (state: object) => void) => Promise<object> | void;
+  load?: (state: object) => Promise<void>;
+  barReplay?: () => TVReplayApi;
   activeChart: () => TVActiveChart;
   subscribe?: (event: string, cb: (...args: unknown[]) => void) => void;
   undoRedoState?: () => TVUndoRedoState;
@@ -480,6 +525,7 @@ function areChartPropsEqual(prev: TradingViewChartProps, next: TradingViewChartP
     prev.symbol !== next.symbol ||
     prev.interval !== next.interval ||
     prev.chartType !== next.chartType ||
+    prev.priceType !== next.priceType ||
     prev.theme !== next.theme ||
     prev.accountType !== next.accountType ||
     prev.isMobile !== next.isMobile ||
@@ -507,6 +553,7 @@ function TradingViewChartBase({
   symbol,
   interval = '15',
   chartType = 1,
+  priceType = 'bid',
   theme,
   accountType = 'STANDARD',
   isMobile,
@@ -515,6 +562,9 @@ function TradingViewChartBase({
   onIntervalChange,
   onChartTypeChange,
   onUndoRedoChange,
+  onVisibleRangeChange,
+  onCrosshairMove,
+  onReplayStateChange,
   onPointerActivate,
   onReady,
   positions = [],
@@ -544,6 +594,9 @@ function TradingViewChartBase({
   intervalRef.current = normalizeResolution(interval);
   const chartTypeRef = useRef(chartType);
   chartTypeRef.current = chartType;
+  const priceTypeRef = useRef<'bid' | 'ask'>(priceType);
+  const prevPriceTypeRef = useRef<'bid' | 'ask'>(priceType);
+  priceTypeRef.current = priceType;
   const themeRef = useRef(theme);
   themeRef.current = theme;
   const accountTypeRef = useRef(accountType);
@@ -561,8 +614,15 @@ function TradingViewChartBase({
   onChartTypeChangeRef.current = onChartTypeChange;
   const onUndoRedoChangeRef = useRef(onUndoRedoChange);
   onUndoRedoChangeRef.current = onUndoRedoChange;
+  const onVisibleRangeChangeRef = useRef(onVisibleRangeChange);
+  onVisibleRangeChangeRef.current = onVisibleRangeChange;
+  const onCrosshairMoveRef = useRef(onCrosshairMove);
+  onCrosshairMoveRef.current = onCrosshairMove;
+  const onReplayStateChangeRef = useRef(onReplayStateChange);
+  onReplayStateChangeRef.current = onReplayStateChange;
   const onPointerActivateRef = useRef(onPointerActivate);
   onPointerActivateRef.current = onPointerActivate;
+  const suppressRangeSyncRef = useRef(false);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const onClosePositionRef = useRef(onClosePosition);
@@ -602,6 +662,8 @@ function TradingViewChartBase({
     let sse: EventSource | null = null;
     let cachedQuotes: ApiQuote[] | null = null;
     let cachedQuotesAt = 0;
+    let cachedCalEvents: { title: string; country: string; date: string; impact: string; forecast?: string; previous?: string }[] | null = null;
+    let cachedCalAt = 0;
 
     // Safety fallback so mobile WebView never stays stuck on the loading overlay
     const loadingSafetyTimer = setTimeout(() => {
@@ -632,6 +694,9 @@ function TradingViewChartBase({
           () =>
             cb({
               supported_resolutions: SUPPORTED_RESOLUTIONS,
+              supports_timescale_marks: true,
+              supports_marks: false,
+              supports_time: true,
               exchanges: [{ value: 'GOLTREE', name: 'Goltree', desc: 'Goltree Live Feed' }],
               symbols_types: [
                 { name: 'All', value: '' },
@@ -707,10 +772,58 @@ function TradingViewChartBase({
         });
       },
 
+      getTimescaleMarks: async (
+        symbolInfo: { ticker?: string; name: string },
+        from: number,
+        to: number,
+        onDataCallback: (marks: Record<string, unknown>[]) => void
+      ) => {
+        try {
+          const now = Date.now();
+          if (!cachedCalEvents || now - cachedCalAt > 5 * 60_000) {
+            const res = await fetch('/api/market/calendar', { cache: 'no-store' });
+            if (res.ok) {
+              const json = (await res.json()) as { events?: typeof cachedCalEvents };
+              cachedCalEvents = Array.isArray(json.events) ? json.events : [];
+              cachedCalAt = now;
+            }
+          }
+          const sym = (symbolInfo.ticker || symbolInfo.name).replace(/^GOLTREE:/i, '').toUpperCase();
+          const relevantCcy = new Set<string>(['USD']);
+          if (sym.length === 6 && !sym.endsWith('USDT')) {
+            relevantCcy.add(sym.slice(0, 3));
+            relevantCcy.add(sym.slice(3, 6));
+          }
+          const marks: Record<string, unknown>[] = [];
+          (cachedCalEvents || []).forEach((ev, idx) => {
+            if (ev.impact !== 'High' && ev.impact !== 'Medium') return;
+            if (!relevantCcy.has((ev.country || '').toUpperCase())) return;
+            const tsSec = Math.floor(Date.parse(ev.date) / 1000);
+            if (!Number.isFinite(tsSec) || tsSec < from - 86400 || tsSec > to + 86400) return;
+            const isHigh = ev.impact === 'High';
+            marks.push({
+              id: `econ-${idx}-${tsSec}`,
+              time: tsSec,
+              color: isHigh ? 'red' : 'orange',
+              label: ev.country ? ev.country.slice(0, 2) : 'E',
+              tooltip: [
+                `${ev.country} · ${ev.impact} Impact`,
+                ev.title,
+                ev.forecast ? `Forecast: ${ev.forecast}` : '',
+                ev.previous ? `Previous: ${ev.previous}` : '',
+              ].filter(Boolean),
+            });
+          });
+          onDataCallback(marks.slice(0, 40));
+        } catch {
+          onDataCallback([]);
+        }
+      },
+
       getBars: async (
         symbolInfo: { ticker?: string; name: string },
         resolution: string,
-        periodParams: { from: number; to: number; firstDataRequest: boolean },
+        periodParams: { from: number; to: number; countBack?: number; firstDataRequest: boolean },
         onHistory: (bars: TVBar[], meta: { noData: boolean }) => void,
         onError: (reason: string) => void
       ) => {
@@ -722,10 +835,23 @@ function TradingViewChartBase({
             .toUpperCase();
           const tf = RES_TO_TF[normRes] || '15m';
           const fetchCandles = async (): Promise<ApiCandle[]> => {
-            const res = await fetch(
-              `/api/market/candles?symbol=${encodeURIComponent(sym)}&tf=${encodeURIComponent(tf)}`,
-              { cache: 'no-store' }
-            );
+            const qs = new URLSearchParams({
+              symbol: sym,
+              tf,
+              accountType: accountTypeRef.current,
+              priceType: priceTypeRef.current,
+              first: periodParams.firstDataRequest ? '1' : '0',
+            });
+            if (Number.isFinite(periodParams.from) && periodParams.from > 0) {
+              qs.set('from', String(Math.floor(periodParams.from)));
+            }
+            if (Number.isFinite(periodParams.to) && periodParams.to > 0) {
+              qs.set('to', String(Math.floor(periodParams.to)));
+            }
+            if (periodParams.countBack && periodParams.countBack > 0) {
+              qs.set('countBack', String(Math.floor(periodParams.countBack)));
+            }
+            const res = await fetch(`/api/market/candles?${qs.toString()}`, { cache: 'no-store' });
             if (!res.ok) return [];
             const data = (await res.json()) as { candles?: ApiCandle[] };
             return data.candles || [];
@@ -870,7 +996,7 @@ function TradingViewChartBase({
 
                 const resSec = RES_SECONDS[sub.resolution] || 900;
                 const rawBucketMs = Math.floor(nowSec / resSec) * resSec * 1000;
-                const price = q.bid;
+                const price = priceTypeRef.current === 'ask' && q.ask > 0 ? q.ask : q.bid;
                 const key = `${sub.symbol}::${sub.resolution}`;
 
                 if (!sub.lastBar) {
@@ -955,12 +1081,15 @@ function TradingViewChartBase({
 
         const enabledFeatures: string[] = [
           'study_templates',
+          'bar_replay',
+          'go_to_date',
           'timeframes_toolbar',
           'display_market_status',
           'countdown',
           'items_favoriting',
           'side_toolbar_in_fullscreen_mode',
           'create_volume_indicator_by_default',
+          'chart_property_page_trading',
         ];
         // Collapse drawing tools cleanly on phones & multi-chart panes while keeping the native < / > handle visible
         if (phone || isMultiRef.current) {
@@ -1036,6 +1165,20 @@ function TradingViewChartBase({
               /* ignore */
             }
           },
+          openGoToDate: () => {
+            try {
+              w.activeChart().executeActionById?.('Chart.Dialogs.ShowGoToDate');
+            } catch {
+              /* ignore */
+            }
+          },
+          openObjectTree: () => {
+            try {
+              w.activeChart().executeActionById?.('paneObjectTree');
+            } catch {
+              /* ignore */
+            }
+          },
           undo: () => {
             try {
               w.activeChart().executeActionById?.('undo');
@@ -1084,6 +1227,132 @@ function TradingViewChartBase({
               return normalizeResolution(w.activeChart().resolution?.() ?? intervalRef.current);
             } catch {
               return intervalRef.current;
+            }
+          },
+          setVisibleRange: (range: { from: number; to: number }) => {
+            try {
+              if (!Number.isFinite(range.from) || !Number.isFinite(range.to) || range.to <= range.from) return;
+              suppressRangeSyncRef.current = true;
+              void Promise.resolve(
+                w.activeChart().setVisibleRange?.(range, { applyDefaultRightMargin: false })
+              ).finally(() => {
+                setTimeout(() => {
+                  suppressRangeSyncRef.current = false;
+                }, 120);
+              });
+            } catch {
+              suppressRangeSyncRef.current = false;
+            }
+          },
+          getVisibleRange: () => {
+            try {
+              return w.activeChart().getVisibleRange?.() ?? null;
+            } catch {
+              return null;
+            }
+          },
+          createStudyTemplate: () => {
+            try {
+              return w.activeChart().createStudyTemplate?.({ saveInterval: false }) ?? null;
+            } catch {
+              return null;
+            }
+          },
+          applyStudyTemplate: (template: object) => {
+            try {
+              w.activeChart().applyStudyTemplate?.(template);
+            } catch {
+              /* ignore */
+            }
+          },
+          applyStudies: async (studies) => {
+            try {
+              const chart = w.activeChart();
+              chart.removeAllStudies?.();
+              for (const st of studies) {
+                await Promise.resolve(
+                  chart.createStudy?.(st.name, Boolean(st.forceOverlay), false, st.inputs)
+                );
+              }
+            } catch {
+              /* ignore */
+            }
+          },
+          saveState: async () => {
+            try {
+              if (typeof w.save !== 'function') return null;
+              return await new Promise<object | null>((resolve) => {
+                let settled = false;
+                const done = (st: object | null) => {
+                  if (settled) return;
+                  settled = true;
+                  resolve(st);
+                };
+                try {
+                  const maybe = w.save?.((st) => done(st));
+                  if (maybe && typeof (maybe as Promise<object>).then === 'function') {
+                    void (maybe as Promise<object>).then((st) => done(st)).catch(() => done(null));
+                  }
+                } catch {
+                  done(null);
+                }
+                setTimeout(() => done(null), 1500);
+              });
+            } catch {
+              return null;
+            }
+          },
+          loadState: async (state: object) => {
+            try {
+              await Promise.resolve(w.load?.(state));
+            } catch {
+              /* ignore */
+            }
+          },
+          selectReplayBar: async () => {
+            try {
+              const r = w.barReplay?.();
+              if (r?.selectStartPoint) {
+                await r.selectStartPoint();
+              }
+            } catch {
+              /* user cancelled selection */
+            }
+          },
+          playReplay: () => {
+            try {
+              w.barReplay?.().play?.();
+            } catch {
+              /* ignore */
+            }
+          },
+          pauseReplay: () => {
+            try {
+              w.barReplay?.().pause?.();
+            } catch {
+              /* ignore */
+            }
+          },
+          stepReplay: async () => {
+            try {
+              await w.barReplay?.().step?.();
+            } catch {
+              /* ignore */
+            }
+          },
+          stopReplay: () => {
+            try {
+              w.barReplay?.().cancelSelectStartPoint?.();
+              w.barReplay?.().stop?.();
+            } catch {
+              /* ignore */
+            }
+          },
+          setReplaySpeed: (ms: number) => {
+            try {
+              w.barReplay?.().setAutoplayDelay?.(ms);
+            } catch {
+              /* ignore */
             }
           },
           takeScreenshot: async (symbolLabel?: string) => {
@@ -1180,6 +1449,38 @@ function TradingViewChartBase({
               if (disposed) return;
               onChartTypeChangeRef.current?.(type);
             });
+
+            chart.onVisibleRangeChanged?.().subscribe(null, (range) => {
+              if (disposed || suppressRangeSyncRef.current) return;
+              if (range && Number.isFinite(range.from) && Number.isFinite(range.to)) {
+                onVisibleRangeChangeRef.current?.(range);
+              }
+            });
+
+            chart.crossHairMoved?.().subscribe(null, (params) => {
+              if (disposed) return;
+              onCrosshairMoveRef.current?.(
+                typeof params?.time === 'number' && Number.isFinite(params.time) ? params.time : null
+              );
+            });
+
+            try {
+              const replay = w.barReplay?.();
+              if (replay) {
+                const emitReplay = () => {
+                  if (disposed) return;
+                  onReplayStateChangeRef.current?.({
+                    active: Boolean(replay.isActive?.().value()),
+                    playing: Boolean(replay.isPlaying?.().value()),
+                  });
+                };
+                replay.isActive?.().subscribe(emitReplay);
+                replay.isPlaying?.().subscribe(emitReplay);
+                replay.onEndOfDataReached?.().subscribe(null, emitReplay);
+              }
+            } catch {
+              /* ignore replay event binding */
+            }
 
             w.subscribe?.('mouse_down', () => {
               if (!disposed) onPointerActivateRef.current?.();
@@ -1303,6 +1604,20 @@ function TradingViewChartBase({
       /* ignore */
     }
   }, [chartType]);
+
+  // Sync Bid / Ask chart price basis cleanly without destroying the widget
+  useEffect(() => {
+    const w = widgetRef.current;
+    if (!w || !chartReadyRef.current) return;
+    if (prevPriceTypeRef.current === priceType) return;
+    prevPriceTypeRef.current = priceType;
+    try {
+      w.resetCache?.();
+      w.activeChart().resetData?.();
+    } catch {
+      /* ignore */
+    }
+  }, [priceType]);
 
   // Sync Light/Dark theme live without destroying the widget (drawing toolbar, canvas, scales all update immediately)
   useEffect(() => {

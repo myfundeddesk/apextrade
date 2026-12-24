@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '@/lib/client-api';
 import { PublicHeader } from '@/components/layout/PublicHeader';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Badge, Button, Card, IconBadge, SegmentedControl, type IconTone } from '@/components/ui/AppleUI';
 import { CATEGORY_LABEL, type InstrumentCategory } from '@/lib/types';
 
@@ -223,6 +224,7 @@ function MarketsInner() {
           </div>
         </Card>
       </main>
+      <PublicFooter />
     </div>
   );
 }
